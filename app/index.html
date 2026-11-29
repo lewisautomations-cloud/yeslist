@@ -148,6 +148,9 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .opt:has(input:checked){border-color:var(--sky);background:var(--tint)}
 .info{background:var(--tint);border-radius:14px;padding:14px 16px;font-size:15px;margin:0 0 18px}
 .mini{font-size:14px;color:var(--muted);margin:6px 4px}
+.ask{background:var(--mark);border-radius:16px;padding:14px 16px;margin:16px 0 0}
+.askq{margin:0 0 10px;font-weight:600;font-size:16px}
+.ask .mini{margin:10px 0 0;color:var(--ink)}
 label .hint{font-weight:400}
 .spots{font-size:13px;color:var(--muted);margin:0 0 10px}.spots.full{color:var(--ink);font-weight:600}
 .chip[role=radio][aria-checked=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
@@ -192,6 +195,7 @@ if (window.POSTHOG_KEY) {
 // App name and school. Each school gets its own YesList; this one is Xavier's.
 const APP_NAME = "YesList";
 const SCHOOL = "Xavier";
+const TEST = new URLSearchParams(location.search).get("c"); // class-test links only, e.g. ?c=class
 
 const AREAS = [
   {id:"AME", label:"Arts, Media & Entertainment", desc:"Create, perform or produce art, music, theatre, film, TV, video games and news."},
@@ -426,7 +430,7 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = 2026;
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", hq:"", cap:3, opt:"unsure"});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", tried:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, draft:blankDraft(), joined:null};
+           first:"", year:"", q:"", tried:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", draft:blankDraft(), joined:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -710,7 +714,10 @@ const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><cir
 function sentView(){
   const L = S.last;
   header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
-  view.innerHTML = `${tick}
+  const ask = TEST ? `<div class="ask"><p class="askq">One question: would you use this to reach a real alum?</p>
+      <div class="chips" role="radiogroup" aria-label="Would you use this">${["Yes","Maybe","No"].map(a => `<button class="chip" role="radio" data-act="wu" data-v="${a}" aria-checked="${S.wu === a}">${a}</button>`).join("")}</div>
+      <p class="mini" id="wuok"${S.wu ? "" : " hidden"}>Thanks. Got it.</p></div>` : "";
+  view.innerHTML = `${tick}${ask}
     <div class="copy"><dl><dt>To</dt><dd>${esc(L.alum.name)}, ${esc(L.alum.job)} at ${esc(L.alum.at)}</dd>
       <dt>From</dt><dd>${esc(L.first)}</dd><dt>Asking about</dt><dd>${esc(L.offer)}</dd>${L.tried ? `<dt>Already tried</dt><dd>${esc(L.tried)}</dd>` : ""}
       ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
@@ -900,6 +907,7 @@ document.addEventListener("click", e => {
     case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); break;
     case "offer": S.offer = v; document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
       drawResume(); updateSend(); break;
+    case "wu": S.wu = v; track("would_use", {answer: v}); document.querySelectorAll(".chip[data-act=wu]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); document.getElementById("wuok").hidden = false; break;
     case "rmres": S.resume = null; drawResume(); updateSend(); break;
     case "toalumni": history.back(); break;
     case "restart": S.major = null; S.areas = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
