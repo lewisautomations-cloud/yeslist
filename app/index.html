@@ -714,7 +714,7 @@ const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><cir
 function sentView(){
   const L = S.last;
   header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
-  const ask = TEST ? `<div class="ask"><p class="askq">One question: would you use this to reach a real alum?</p>
+  const ask = TEST ? `<div class="ask"><p class="askq">One question: would you use this to reach alumni?</p>
       <div class="chips" role="radiogroup" aria-label="Would you use this">${["Yes","Maybe","No"].map(a => `<button class="chip" role="radio" data-act="wu" data-v="${a}" aria-checked="${S.wu === a}">${a}</button>`).join("")}</div>
       <p class="mini" id="wuok"${S.wu ? "" : " hidden"}>Thanks. Got it.</p></div>` : "";
   view.innerHTML = `${tick}${ask}
