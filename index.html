@@ -14,15 +14,13 @@
    PICTURE: the working app on white paper, each alum's name under a yellow marker stroke.
    COLOUR and TYPE: black ink, white paper, highlighter yellow; Source Serif 4 for headings and names, Instrument Sans for the rest.
    LAYOUT: one column of sections up to 1040px; hero text beside the phone above 860px, stacked below. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#FAFAF7,#121212);--panel:light-dark(#FFFFFF,#1C1C1C);
-  --ink:light-dark(#141414,#F2F2EE);--soft:light-dark(#3A3A3A,#D6D6D0);--muted:light-dark(#555555,#A8A8A2);
-  --line:light-dark(#E2E2DC,#2F2F2C);--tint:light-dark(#FFF6BD,#3A3721);--hero:light-dark(#F3F2EC,#181816);
-  --sky:light-dark(#141414,#FBE45B);--btn:light-dark(#141414,#FBE45B);--onbtn:light-dark(#FFFFFF,#141414);
-  --btnhover:light-dark(#3A3A3A,#FDEB85);--plain:light-dark(#EFEFEA,#2A2A28);
-  --mark:light-dark(#FBE45B,rgba(251,228,91,.32));--band:var(--bg);
-  --solid:light-dark(#141414,#F2F2EE);--onsolid:light-dark(#FFFFFF,#141414);
+:root{color-scheme:light dark;--bg:#FAFAF7;--panel:#FFFFFF;--ink:#141414;--soft:#3A3A3A;--muted:#555555;--line:#E2E2DC;--tint:#FFF6BD;--hero:#F3F2EC;--sky:#141414;--btn:#141414;--onbtn:#FFFFFF;--btnhover:#3A3A3A;--plain:#EFEFEA;--mark:#FBE45B;--solid:#141414;--onsolid:#FFFFFF;--phonebg:#141414;
+  --band:var(--bg);
   --serif:"Source Serif 4",Georgia,"Times New Roman",serif}
+/* Dark colours are plain values in a media query (not light-dark()) so older browsers, like Chrome 113 and Safari before 17.5, still get working colours. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121212;--panel:#1C1C1C;--ink:#F2F2EE;--soft:#D6D6D0;--muted:#A8A8A2;--line:#2F2F2C;--tint:#3A3721;--hero:#181816;--sky:#FBE45B;--btn:#FBE45B;--onbtn:#141414;--btnhover:#FDEB85;--plain:#2A2A28;--mark:rgba(251,228,91,.32);--solid:#F2F2EE;--onsolid:#141414;--phonebg:#3A3A38}}
+:root[data-theme=dark]{--bg:#121212;--panel:#1C1C1C;--ink:#F2F2EE;--soft:#D6D6D0;--muted:#A8A8A2;--line:#2F2F2C;--tint:#3A3721;--hero:#181816;--sky:#FBE45B;--btn:#FBE45B;--onbtn:#141414;--btnhover:#FDEB85;--plain:#2A2A28;--mark:rgba(251,228,91,.32);--solid:#F2F2EE;--onsolid:#141414;--phonebg:#3A3A38}
+:root[data-theme=light]{--bg:#FAFAF7;--panel:#FFFFFF;--ink:#141414;--soft:#3A3A3A;--muted:#555555;--line:#E2E2DC;--tint:#FFF6BD;--hero:#F3F2EC;--sky:#141414;--btn:#141414;--onbtn:#FFFFFF;--btnhover:#3A3A3A;--plain:#EFEFEA;--mark:#FBE45B;--solid:#141414;--onsolid:#FFFFFF;--phonebg:#141414}
 .mk{background:linear-gradient(transparent 56%,var(--mark) 56%,var(--mark) 94%,transparent 94%);padding:0 3px;margin:0 -3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -47,7 +45,7 @@ h1{font-family:var(--serif);font-size:clamp(40px,7vw,62px);line-height:1.04;font
 /* phone */
 :root{--drop:150px}@media(min-width:860px){:root{--drop:120px}}
 .stage{display:flex;justify-content:center;margin-bottom:calc(-1 * var(--drop));position:relative;z-index:1}
-.phone{width:min(310px,86vw);background:light-dark(#141414,#3A3A38);border-radius:40px;padding:10px;box-shadow:0 30px 60px -22px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06) inset}
+.phone{width:min(310px,86vw);background:var(--phonebg);border-radius:40px;padding:10px;box-shadow:0 30px 60px -22px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06) inset}
 .screen{background:var(--bg);color:var(--ink);border-radius:31px;overflow:hidden;text-align:left}
 .sh{background:var(--bg);color:var(--ink);padding:14px 16px 14px;border-bottom:1px solid var(--line)}
 .sbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}

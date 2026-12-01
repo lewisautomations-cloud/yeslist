@@ -13,15 +13,13 @@
    PICTURE: the working app on white paper, each alum's name under a yellow marker stroke.
    COLOUR and TYPE: black ink, white paper, highlighter yellow; Source Serif 4 for headings and names, Instrument Sans for the rest.
    LAYOUT: one phone-width column; on a laptop it sits centred on the same paper. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#FAFAF7,#121212);--panel:light-dark(#FFFFFF,#1C1C1C);
-  --ink:light-dark(#141414,#F2F2EE);--soft:light-dark(#3A3A3A,#D6D6D0);--muted:light-dark(#555555,#A8A8A2);
-  --line:light-dark(#E2E2DC,#2F2F2C);--tint:light-dark(#FFF6BD,#3A3721);--hero:light-dark(#F3F2EC,#181816);
-  --sky:light-dark(#141414,#FBE45B);--btn:light-dark(#141414,#FBE45B);--onbtn:light-dark(#FFFFFF,#141414);
-  --btnhover:light-dark(#3A3A3A,#FDEB85);--plain:light-dark(#EFEFEA,#2A2A28);
-  --mark:light-dark(#FBE45B,rgba(251,228,91,.32));--band:var(--bg);
-  --solid:light-dark(#141414,#F2F2EE);--onsolid:light-dark(#FFFFFF,#141414);
+:root{color-scheme:light dark;--bg:#FAFAF7;--panel:#FFFFFF;--ink:#141414;--soft:#3A3A3A;--muted:#555555;--line:#E2E2DC;--tint:#FFF6BD;--hero:#F3F2EC;--sky:#141414;--btn:#141414;--onbtn:#FFFFFF;--btnhover:#3A3A3A;--plain:#EFEFEA;--mark:#FBE45B;--solid:#141414;--onsolid:#FFFFFF;--err:#B42318;
+  --band:var(--bg);
   --serif:"Source Serif 4",Georgia,"Times New Roman",serif}
+/* Dark colours are plain values in a media query (not light-dark()) so older browsers, like Chrome 113 and Safari before 17.5, still get working colours. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121212;--panel:#1C1C1C;--ink:#F2F2EE;--soft:#D6D6D0;--muted:#A8A8A2;--line:#2F2F2C;--tint:#3A3721;--hero:#181816;--sky:#FBE45B;--btn:#FBE45B;--onbtn:#141414;--btnhover:#FDEB85;--plain:#2A2A28;--mark:rgba(251,228,91,.32);--solid:#F2F2EE;--onsolid:#141414;--err:#FF8A80}}
+:root[data-theme=dark]{--bg:#121212;--panel:#1C1C1C;--ink:#F2F2EE;--soft:#D6D6D0;--muted:#A8A8A2;--line:#2F2F2C;--tint:#3A3721;--hero:#181816;--sky:#FBE45B;--btn:#FBE45B;--onbtn:#141414;--btnhover:#FDEB85;--plain:#2A2A28;--mark:rgba(251,228,91,.32);--solid:#F2F2EE;--onsolid:#141414;--err:#FF8A80}
+:root[data-theme=light]{--bg:#FAFAF7;--panel:#FFFFFF;--ink:#141414;--soft:#3A3A3A;--muted:#555555;--line:#E2E2DC;--tint:#FFF6BD;--hero:#F3F2EC;--sky:#141414;--btn:#141414;--onbtn:#FFFFFF;--btnhover:#3A3A3A;--plain:#EFEFEA;--mark:#FBE45B;--solid:#141414;--onsolid:#FFFFFF;--err:#B42318}
 .mk{background:linear-gradient(transparent 56%,var(--mark) 56%,var(--mark) 94%,transparent 94%);padding:0 3px;margin:0 -3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -120,7 +118,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .file>div{flex:1}.file b{display:block;font-size:15px;overflow-wrap:anywhere}.file span{font-size:13px;color:var(--muted)}
 .file svg{width:22px;height:22px;flex:none;color:var(--sky)}
 .link{background:none;border:0;color:var(--sky);font-weight:700;min-height:44px;padding:0 10px}
-.err{color:light-dark(#B42318,#FF8A80);font-size:14px;margin:6px 0 0}.err:empty{display:none}
+.err{color:var(--err);font-size:14px;margin:6px 0 0}.err:empty{display:none}
 .mode{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin:12px 0 0;background:var(--plain);color:var(--ink)}
 .mode.alum{background:var(--mark)}.mode+h1{margin-top:10px}
 .doors{display:grid;gap:14px}
@@ -149,6 +147,11 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .info{background:var(--tint);border-radius:14px;padding:14px 16px;font-size:15px;margin:0 0 18px}
 .mini{font-size:14px;color:var(--muted);margin:6px 4px}
 .optnote{margin:6px 2px 0}
+.t-other{border-color:var(--line);color:var(--ink);border-style:dashed}
+.li{margin:4px 0 0;font-size:15px}.li a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+.li svg{width:14px;height:14px}
+.tip{font-size:14px;color:var(--soft);background:var(--tint);border-radius:10px;padding:8px 12px;margin:8px 0 0}
+.need.warn{color:var(--err);font-weight:600}
 .starters{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
 .starter{font:inherit;font-size:15px;text-align:left;line-height:1.35;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .starter:hover{border-color:var(--ink)}
@@ -193,6 +196,7 @@ if (window.POSTHOG_KEY) {
   <symbol id="doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 2.8h8l4.2 4.2v14.2H6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M14 2.8V7h4.2M9 12h6M9 15.5h6"/></symbol>
   <symbol id="up" viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M4 13v3.5h12V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 8h12.4M8 1.8c1.8 1.9 2.6 4 2.6 6.2S9.8 12.3 8 14.2M8 1.8C6.2 3.7 5.4 5.8 5.4 8s.8 4.3 2.6 6.2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v4h-9.5V4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
@@ -441,7 +445,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = 2026;
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", hq:"", cap:3, opt:"unsure"});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", hq:"", cap:3, opt:"unsure", linkedin:"", customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", draft:blankDraft(), joined:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -452,7 +456,12 @@ const first = n => n.trim().split(/\s+/)[0];
 const lastName = n => n.trim().split(/\s+/).slice(-1)[0];
 const byLast = (a, b) => lastName(a.name).localeCompare(lastName(b.name));
 const sortOffers = offers => ORDER.filter(o => offers.includes(o));
-const tags = offers => `<div class="tags">${sortOffers(offers).map(o => `<span class="tag ${TAG[o]}">${esc(o)}</span>`).join("")}</div>`;
+// An alum's offers: the standard ones in order, then anything they typed under "Something else".
+const allOffers = a => sortOffers(a.offers || []).concat(a.extra ? [a.extra] : []);
+const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${TAG[o] || "t-other"}">${esc(o)}</span>`).join("")}</div>`;
+// LinkedIn: accept "linkedin.com/in/name" with or without https/www, store one clean link. Anything else is rejected.
+const LI = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})\/?(?:[?#].*)?$/i;
+const liUrl = t => { const m = (t || "").trim().match(LI); return m ? `https://www.linkedin.com/in/${m[1]}` : null; };
 const orList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " or " + arr[arr.length - 1];
 const andList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -531,10 +540,11 @@ function card(a, from){
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
     ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
+    ${a.linkedin ? `<p class="li"><a href="${esc(a.linkedin)}" target="_blank" rel="noopener noreferrer" data-act="li">LinkedIn profile${ico("ext")}</a></p>` : ""}
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
     <p class="note">“${esc(a.note)}”</p>
     ${fit.length ? `<p class="fit"><b>Good fit if you</b> ${esc(orList(fit))}.</p>` : ""}
-    ${tags(a.offers)}
+    ${tags(allOffers(a))}
     ${spots}
     ${action}
   </article>`;
@@ -587,7 +597,7 @@ function drawResults(){
   const toks = q.split(/\s+/);
   const hit = text => { const h = text.toLowerCase(); return toks.every(t => h.includes(t)); };
   const ms = MAJORS.filter(hit);
-  const as = ALUMNI.filter(a => hit([a.name, a.major, a.job, a.at, a.city, a.field || "", a.opt === "yes" ? "OPT CPT OPT/CPT international" : "", ...a.offers, ...(a.fit || []),
+  const as = ALUMNI.filter(a => hit([a.name, a.major, a.job, a.at, a.city, a.field || "", a.opt === "yes" ? "OPT CPT OPT/CPT international" : "", ...a.offers, a.extra || "", ...(a.fit || []),
     ...a.areas.map(id => AREA[id].label)].join(" "))).sort(byLast);
   const und = hit("undecided interests");
   if (!ms.length && !as.length && !und){
@@ -653,6 +663,7 @@ function alumniView(){
 
 function missing(){
   const m = [];
+  if (!S.year) m.push("your year");
   if (!S.offer) m.push("what you're asking about");
   if (!S.first.trim()) m.push("your first name");
   if (!S.q.trim()) m.push("your questions");
@@ -660,8 +671,8 @@ function missing(){
 }
 function updateSend(){
   const m = missing(), send = $("send"); if (!send) return;
-  send.disabled = m.length > 0;
   $("need").textContent = m.length ? `Still needed: ${m.join(", ")}.` : "";
+  $("need").classList.toggle("warn", !!(m.length && FORM.tried));
 }
 function drawResume(err){
   const rz = $("rz"); if (!rz) return;
@@ -687,6 +698,9 @@ function drawResume(err){
 // Starter questions: tapping one appends it to the questions box. A chip turns off once its question is in the box.
 function drawStarters(){
   const st = $("st"); if (!st) return;
+  const tip = $("tip");
+  if (tip){ const show = !!S.q.trim() && !FORM.edited();
+    tip.hidden = !show; tip.textContent = show ? `Tip: add one sentence about you, like your major and what you're working toward, so ${first(S.alum.name)} knows who's asking.` : ""; }
   const list = STARTERS[S.offer] || STARTERS["Advice"];
   st.innerHTML = list.map((q, i) => { const on = S.q.includes(q);
     return `<button type="button" class="starter" data-act="starter" data-i="${i}" aria-pressed="${on}" ${on ? "disabled" : ""}>${on ? "" : "+ "}${esc(q)}</button>`; }).join("");
@@ -699,25 +713,26 @@ function formLeft(how){ if (S.view !== "request" || FORM.left) return; FORM.left
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && S.view === "request" && !FORM.left) track("form_hidden", FORM.state()); });
 
 function requestView(){
-  const a = S.alum, offers = sortOffers(a.offers), one = offers.length === 1;
+  const a = S.alum, offers = allOffers(a), one = offers.length === 1;
   // Start on Advice (the lightest ask) when the alum offers it, otherwise their first offer. Others stay one tap away.
   const def = offers.includes("Advice") ? "Advice" : offers[0];
   if (!S.offer || !offers.includes(S.offer)) S.offer = def;
   header(`Send ${first(a.name)} a request`, `Write the questions you want to ask. ${first(a.name)} sees them up front.`);
   view.innerHTML = `<div class="who"><h2>${esc(a.name)}</h2><p>${esc(a.job)} at ${esc(a.at)} · ${esc(a.city)}</p>${tags(offers)}</div>
     <form id="f" novalidate>
+      <div class="field" id="yf"><span class="lbl" id="yl">Your year<span class="hint">Every year can ask, and alumni can't filter by year. Reaching out early is a plus.</span></span>
+        <div class="chips" role="radiogroup" aria-labelledby="yl">${YEARS.map(y =>
+          `<button type="button" class="chip" role="radio" data-act="year" data-v="${y}" aria-checked="${S.year === y}">${y}</button>`).join("")}</div></div>
       <div class="field"><span class="lbl" id="ol">What are you asking about?${one ? "" : `<span class="hint">${esc(def)} is picked to start. Tap another to change it.</span>`}</span>
         <div class="chips" role="radiogroup" aria-labelledby="ol">${offers.map(o =>
           `<button type="button" class="chip" role="radio" data-act="offer" data-v="${esc(o)}" aria-checked="${S.offer === o}">${esc(o)}</button>`).join("")}</div></div>
-      <div class="field"><span class="lbl" id="yl">Your year <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Every year can ask, and alumni can't filter by year.</span></span>
-        <div class="chips" role="radiogroup" aria-labelledby="yl">${YEARS.map(y =>
-          `<button type="button" class="chip" role="radio" data-act="year" data-v="${y}" aria-checked="${S.year === y}">${y}</button>`).join("")}</div></div>
       <div class="field"><label for="fn">Your first name</label>
         <input type="text" id="fn" maxlength="40" autocomplete="given-name" value="${esc(S.first)}"></div>
       <div class="field"><label for="qs">Your questions for ${esc(first(a.name))}<span class="hint">Tap a question to add it, then edit or add your own.</span></label>
         <div class="starters" id="st"></div>
         <textarea id="qs" maxlength="500" placeholder="Type your own question, or tap one above.">${esc(S.q)}</textarea>
-        <div class="count" id="qc">${S.q.length} / 500</div></div>
+        <div class="count" id="qc">${S.q.length} / 500</div>
+        <p class="tip" id="tip" hidden></p></div>
       <div id="rz"></div>
       <p class="ctx" id="ctx"></p>
       <button class="btn" id="send" type="submit">Send request</button>
@@ -727,9 +742,12 @@ function requestView(){
   const sync = () => { S.first = fn.value; S.q = qs.value;
     $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); };
   fn.addEventListener("input", sync); qs.addEventListener("input", sync);
-  FORM.left = false; FORM.starters = 0;
+  FORM.left = false; FORM.starters = 0; FORM.tried = false;
   drawStarters(); drawResume(); updateSend(); drawCtx();
-  $("f").addEventListener("submit", e => { e.preventDefault(); if (missing().length) return;
+  $("f").addEventListener("submit", e => { e.preventDefault(); const miss = missing();
+    if (miss.length){ FORM.tried = true; updateSend();
+      jumpTo(miss[0] === "your year" ? "yf" : miss[0] === "your first name" ? "fn" : miss[0] === "your questions" ? "qs" : "ol");
+      track("form_missing", {first: miss[0], count: miss.length}); return; }
     S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), ctx:fullContext(), fromSearch: S.from === "search",
               resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume};
     S.requested.add(a.name); a.used = (a.used || 0) + 1;
@@ -776,25 +794,29 @@ function mineView(){
 
 /* ---------- Alumni side: raise your hand ---------- */
 function needJoin(){
-  const d = S.draft, m = [], y = Number(d.year);
-  if (!d.name.trim()) m.push("your name");
-  if (!/^\d{4}$/.test(d.year.trim()) || y < 1950 || y > THIS_YEAR) m.push("a class year like 2016");
-  if (!d.major.trim()) m.push("the major you graduated with");
-  if (!d.job.trim()) m.push("your job title");
-  if (!d.at.trim()) m.push("your employer");
-  if (!d.city.trim()) m.push("your city");
-  if (!d.areas.length && !d.other) m.push("the kind of work you do");
-  if (d.other && !d.otherText.trim()) m.push("your field (or untick Other)");
-  if (!d.helps.length) m.push("at least one major you'll help");
-  if (!d.offers.length) m.push("at least one thing you can offer");
-  if (!d.note.trim()) m.push("a line for students");
+  const d = S.draft, m = [], y = Number(d.year), add = (t, id) => m.push({t, id});
+  if (!d.name.trim()) add("your name", "jn");
+  if (!d.year.trim()) add("your class year", "jy");
+  else if (!/^\d{4}$/.test(d.year.trim()) || y < 1950 || y > THIS_YEAR) add(`a class year from 1950 to ${THIS_YEAR} (the year you graduated)`, "jy");
+  if (!d.major.trim()) add("the major you graduated with", "jm");
+  if (!d.job.trim()) add("your job title", "jt");
+  if (!d.at.trim()) add("your employer", "je");
+  if (!d.city.trim()) add("your city", "jc");
+  if (d.linkedin.trim() && !liUrl(d.linkedin)) add("a LinkedIn link like linkedin.com/in/yourname (or leave it blank)", "jl");
+  if (!d.areas.length && !d.other) add("the kind of work you do", "ja");
+  if (d.other && !d.otherText.trim()) add("your field (or untick Other)", "jot");
+  if (!d.helps.length) add("at least one major you'll help", "jhq");
+  if (!d.offers.length && !(d.customOn && d.customText.trim())) add("at least one thing you can offer", "jof");
+  if (d.customOn && !d.customText.trim()) add("what else you'd offer (or untick Something else)", "jxt");
+  if (!d.note.trim()) add("a line for students", "jo");
   return m;
 }
 function draftAlum(){
   const d = S.draft;
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
-          fit:d.fit.map(x => x.trim()).filter(Boolean), note:d.note.trim(), cap:d.cap, used:0, opt:d.opt, mine:true};
+          fit:d.fit.map(x => x.trim()).filter(Boolean), note:d.note.trim(), cap:d.cap, used:0, opt:d.opt, mine:true,
+          linkedin: liUrl(d.linkedin) || "", extra: d.customOn ? d.customText.trim() : ""};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
   <input type="text" id="${id}" value="${esc(val)}" ${attrs}></div>`;
@@ -812,17 +834,22 @@ function joinView(){
     ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
     ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Cincinnati, OH"')}
+    <div class="field"><label for="jl">LinkedIn profile <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students can check your background before they ask.</span></label>
+      <input type="url" id="jl" maxlength="120" inputmode="url" autocomplete="url" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}"></div>
     <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Undecided students find you this way. Not listed? Tap Other and type it.</span></span>
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
     <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Any majors, not only your own. Students in these majors see your card.</span></span>
       <div class="chipset" id="jhs"></div>
       <input type="text" id="jhq" placeholder="Add a major" autocomplete="off" value="${esc(d.hq)}">
       <div id="jhr"></div></div>
-    <div class="field"><span class="lbl">What can you offer?<span class="hint">Pick any. Students ask for one at a time.</span></span>
+    <div class="field" id="jof"><span class="lbl">What can you offer?<span class="hint">Pick any. Students ask for one at a time.</span></span>
       ${OFFERS.map(x => `<label class="opt"><input type="checkbox" data-offer="${esc(x.o)}" ${d.offers.includes(x.o) ? "checked" : ""}>
-        <span><b>${esc(x.o)}</b><small>${x.d}</small></span></label>`).join("")}</div>
+        <span><b>${esc(x.o)}</b><small>${x.d}</small></span></label>`).join("")}
+      <label class="opt"><input type="checkbox" id="jxo" ${d.customOn ? "checked" : ""}>
+        <span><b>Something else</b><small>Type what you'd offer, like mock interviews or résumé reviews.</small></span></label>
+      <div id="jxw"></div></div>
     <div class="field"><span class="lbl">Good fit if you…<span class="hint">Optional. Up to 3 short phrases about interests, not grades or class year.</span></span>
-      ${[0,1,2].map(i => `<input type="text" class="fitin" data-i="${i}" maxlength="40" value="${esc(d.fit[i])}" placeholder="${["are curious about finance","want to learn Excel","love sports"][i]}" aria-label="Good fit phrase ${i + 1}" style="margin-bottom:8px">`).join("")}</div>
+      ${[0,1,2].map(i => `<input type="text" class="fitin" data-i="${i}" maxlength="60" value="${esc(d.fit[i])}" placeholder="${["are curious about finance","want to learn Excel","love sports"][i]}" aria-label="Good fit phrase ${i + 1}" style="margin-bottom:8px">`).join("")}</div>
     <div class="field"><label for="jo">One line for students<span class="hint">What they can ask you about, in your own words.</span></label>
       <input type="text" id="jo" maxlength="90" value="${esc(d.note)}" placeholder="Ask me how I got from Xavier to my first job."></div>
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
@@ -836,15 +863,20 @@ function joinView(){
     <p class="need" id="jneed"></p>
   </form>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { S.draft[key] = e.target.value; updateJoin(); });
-  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city"); bind("jo", "note");
+  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city"); bind("jo", "note"); bind("jl", "linkedin");
+  $("jxo").addEventListener("change", e => { d.customOn = e.target.checked; drawCustom(); updateJoin(); if (d.customOn) $("jxt").focus(); });
   $("jm").addEventListener("input", e => { d.major = e.target.value; drawMajor(); updateJoin(); });
   $("jm").addEventListener("change", () => { const m = canonMajor(d.major); if (m){ pickMajor(m); } });
   $("jhq").addEventListener("input", e => { d.hq = e.target.value; drawHelps(); });
+  // Enter in "Add a major" adds the top match instead of submitting the form.
+  $("jhq").addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); addTypedHelp(true); });
   view.querySelectorAll("[data-offer]").forEach(c => c.addEventListener("change", () => {
     d.offers = [...view.querySelectorAll("[data-offer]:checked")].map(x => x.dataset.offer); updateJoin(); }));
   view.querySelectorAll(".fitin").forEach(c => c.addEventListener("input", () => { d.fit[+c.dataset.i] = c.value; }));
-  $("jf").addEventListener("submit", e => { e.preventDefault(); if (!needJoin().length){ track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(",")}); go("preview"); } });
-  drawAreas(); drawHelps(); updateJoin();
+  $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
+    if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length}); return; }
+    track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
+  drawAreas(); drawHelps(); drawCustom(); updateJoin();
 }
 // Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
 const canonMajor = t => MAJORS.find(m => m.toLowerCase() === t.trim().toLowerCase()) || null;
@@ -885,10 +917,31 @@ function drawHelps(){
   $("jhr").innerHTML = (label ? `<p class="mini">${label}</p>` : "")
     + (list.length ? `<div class="list">${list.map(m => `<button type="button" class="row" data-act="addhelp" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("plus","chev")}</button>`).join("")}</div>` : "");
 }
+// A major typed into "Add a major" but never tapped still counts: exact name on submit, or the top match on Enter.
+function addTypedHelp(topMatch){
+  const d = S.draft, q = d.hq.trim().toLowerCase(); if (!q) return;
+  const m = MAJORS.find(x => x.toLowerCase() === q) || (topMatch ? MAJORS.find(x => !d.helps.includes(x) && x.toLowerCase().includes(q)) : null);
+  if (m && !d.helps.includes(m)){ d.helps.push(m); d.hq = ""; const i = $("jhq"); if (i) i.value = ""; drawHelps(); updateJoin(); }
+}
+function drawCustom(){
+  const d = S.draft, w = $("jxw"); if (!w) return;
+  if (!d.customOn){ w.innerHTML = ""; return; }
+  if (!$("jxt")){
+    w.innerHTML = `<label for="jxt" class="sr">What else you'd offer</label><input type="text" id="jxt" maxlength="40" value="${esc(d.customText)}" placeholder="Like mock interviews" style="margin:2px 0 6px">`;
+    $("jxt").addEventListener("input", e => { d.customText = e.target.value; updateJoin(); });
+  }
+}
+// Tapping Preview with something missing scrolls to the first missing field instead of doing nothing.
+function jumpTo(id){
+  const el = $(id); if (!el) return;
+  el.scrollIntoView({behavior: "smooth", block: "center"});
+  const f = el.matches("input,textarea,button") ? el : el.querySelector("input,button,textarea");
+  if (f) setTimeout(() => f.focus({preventScroll: true}), 250);
+}
 function updateJoin(){
   const m = needJoin(), b = $("jp"); if (!b) return;
-  b.disabled = m.length > 0;
-  $("jneed").textContent = m.length ? `Still needed: ${m.join(", ")}.` : "";
+  $("jneed").textContent = m.length && S.joinTried ? `Still needed: ${m.map(x => x.t).join(", ")}.` : "";
+  $("jneed").classList.toggle("warn", !!(m.length && S.joinTried));
 }
 
 function previewView(){
@@ -921,6 +974,7 @@ document.addEventListener("click", e => {
   const v = t.dataset.v, d = S.draft;
   switch (t.dataset.act){
     case "back": formLeft("back"); history.back(); break;
+    case "li": track("open_linkedin", {from: S.view}); break;
     case "tostudents": track("door_student"); go("majors"); break;
     case "tojoin": track("door_alum"); go("join"); break;
     case "home": S.joined = null; go("welcome", true); break;
@@ -934,7 +988,7 @@ document.addEventListener("click", e => {
       interestsView(); { const b = document.querySelector(`.area[data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "show": if (S.areas.length){ track("pick_interests", {areas: S.areas.join(",")}); go("alumni"); } break;
     case "request": track("tap_request", {from: t.dataset.from}); S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; go("request"); break;
-    case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); save(); break;
+    case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); updateSend(); save(); break;
     case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
       drawStarters(); drawResume(); updateSend(); save(); break;
     case "starter": { const q = (STARTERS[S.offer] || STARTERS["Advice"])[+t.dataset.i]; const box = $("qs");
@@ -955,7 +1009,7 @@ document.addEventListener("click", e => {
     case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
     case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
       if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
-      S.joined = a; S.draft = blankDraft(); track("alum_added", {majors: a.helps.length}); go("joined", true); } break;
+      S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
     case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.search = ""; go("alumni"); break;
   }
 });
