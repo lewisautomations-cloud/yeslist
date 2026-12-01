@@ -148,6 +148,12 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .opt:has(input:checked){border-color:var(--sky);background:var(--tint)}
 .info{background:var(--tint);border-radius:14px;padding:14px 16px;font-size:15px;margin:0 0 18px}
 .mini{font-size:14px;color:var(--muted);margin:6px 4px}
+.optnote{margin:6px 2px 0}
+.starters{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
+.starter{font:inherit;font-size:15px;text-align:left;line-height:1.35;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.starter:hover{border-color:var(--ink)}
+.starter:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.starter[disabled]{cursor:default;opacity:.55;background:var(--mark);border-color:transparent}
 .ask{background:var(--mark);border-radius:16px;padding:14px 16px;margin:16px 0 0}
 .askq{margin:0 0 10px;font-weight:600;font-size:16px}
 .ask .mini{margin:10px 0 0;color:var(--ink)}
@@ -423,14 +429,21 @@ const OFFERS = [
 ];
 const ORDER = OFFERS.map(x => x.o);
 const TAG = Object.fromEntries(OFFERS.map(x => [x.o, x.cls]));
-const RESUME_FOR = ["Internship"];   // requests that need a résumé attached
+const RESUME_FOR = ["Internship"];   // requests that can include a résumé (optional: it can follow after the alum says yes)
+// Tap-to-add starter questions, by what the student is asking about. Students can edit them after adding.
+const STARTERS = {
+  "Advice": ["What does a typical day in your job look like?", "How did you land your first internship or job?", "What would you do differently if you were at Xavier now?"],
+  "Job shadow": ["Could I shadow you for part of a day this semester?", "What does a typical day in your job look like?", "What should I pay attention to while I'm there?"],
+  "Paid project": ["What kind of short project could I help with?", "What skills would I need for it?", "How did you get started in your field?"],
+  "Internship": ["Is your team hiring interns, and how should I apply?", "What do you look for in an intern?", "How did you land your first internship?"]
+};
 const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine"];
 const ALUM_VIEWS = ["join", "preview", "joined"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = 2026;
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", hq:"", cap:3, opt:"unsure"});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", tried:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", draft:blankDraft(), joined:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", draft:blankDraft(), joined:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -488,6 +501,7 @@ function go(v, replace){
   render(); window.scrollTo(0, 0);
 }
 window.addEventListener("popstate", e => {
+  formLeft("browser_back");
   const v = (e.state && e.state.v) || location.hash.slice(1);
   if (valid(v)) { S.view = v; render(); }
   else go("welcome", true);
@@ -631,6 +645,7 @@ function alumniView(){
   header(S.major || "Your interests", sub);
   view.innerHTML = `${offerKey()}
     <button class="chip optf" data-act="optonly" aria-pressed="${S.optOnly}">${ico("globe")}Only OPT/CPT friendly</button>
+    <p class="mini optnote">For international students on F-1 visas.</p>
     ${demoLine}
     ${list.length ? `<div class="cards">${list.map(a => card(a, "list")).join("")}</div>` : ""}
     ${moreBlock}${empty}`;
@@ -641,7 +656,6 @@ function missing(){
   if (!S.offer) m.push("what you're asking about");
   if (!S.first.trim()) m.push("your first name");
   if (!S.q.trim()) m.push("your questions");
-  if (RESUME_FOR.includes(S.offer) && !S.resume) m.push("your résumé");
   return m;
 }
 function updateSend(){
@@ -652,8 +666,8 @@ function updateSend(){
 function drawResume(err){
   const rz = $("rz"); if (!rz) return;
   if (!RESUME_FOR.includes(S.offer)){ rz.innerHTML = ""; return; }
-  const why = "internship requests";
-  rz.innerHTML = `<div class="field"><span class="lbl">Your résumé<span class="hint">Required for ${why}. PDF or Word, up to ${MAX_MB} MB.</span></span>
+  const who = S.alum ? first(S.alum.name) : "the alum";
+  rz.innerHTML = `<div class="field"><span class="lbl">Your résumé <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">No résumé on your phone? Send it after ${esc(who)} says yes. PDF or Word, up to ${MAX_MB} MB.</span></span>
     ${S.resume
       ? `<div class="file">${ico("doc")}<div><b>${esc(S.resume.name)}</b><span>${fileSize(S.resume.size)}</span></div>
          <button type="button" class="link" data-act="rmres">Remove</button></div>`
@@ -666,17 +680,33 @@ function drawResume(err){
     if (!/\.(pdf|docx?)$/i.test(f.name)) return drawResume("That file isn't a PDF or Word document. Pick a .pdf, .doc or .docx file.");
     if (f.size > MAX_MB * 1048576) return drawResume(`That file is ${fileSize(f.size)}. Pick one under ${MAX_MB} MB.`);
     S.resume = {name: f.name, size: f.size};
-    drawResume(); updateSend();
+    drawResume(); updateSend(); save();
   });
 }
 
+// Starter questions: tapping one appends it to the questions box. A chip turns off once its question is in the box.
+function drawStarters(){
+  const st = $("st"); if (!st) return;
+  const list = STARTERS[S.offer] || STARTERS["Advice"];
+  st.innerHTML = list.map((q, i) => { const on = S.q.includes(q);
+    return `<button type="button" class="starter" data-act="starter" data-i="${i}" aria-pressed="${on}" ${on ? "disabled" : ""}>${on ? "" : "+ "}${esc(q)}</button>`; }).join("");
+}
+// What we learn when someone leaves the form without sending: which offer, and which boxes had anything in them. Never the text itself.
+const FORM = {left:false, starters:0,
+  edited(){ const list = STARTERS[S.offer] || []; let rest = S.q; list.forEach(q => { rest = rest.split(q).join(""); }); return rest.trim().length > 0; },
+  state(){ return {offer: S.offer, name: !!S.first.trim(), questions: !!S.q.trim(), starters: FORM.starters, resume: !!S.resume, year: !!S.year}; }};
+function formLeft(how){ if (S.view !== "request" || FORM.left) return; FORM.left = true; track("form_left", Object.assign({how}, FORM.state())); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && S.view === "request" && !FORM.left) track("form_hidden", FORM.state()); });
+
 function requestView(){
   const a = S.alum, offers = sortOffers(a.offers), one = offers.length === 1;
-  if (one) S.offer = offers[0];
+  // Start on Advice (the lightest ask) when the alum offers it, otherwise their first offer. Others stay one tap away.
+  const def = offers.includes("Advice") ? "Advice" : offers[0];
+  if (!S.offer || !offers.includes(S.offer)) S.offer = def;
   header(`Send ${first(a.name)} a request`, `Write the questions you want to ask. ${first(a.name)} sees them up front.`);
   view.innerHTML = `<div class="who"><h2>${esc(a.name)}</h2><p>${esc(a.job)} at ${esc(a.at)} · ${esc(a.city)}</p>${tags(offers)}</div>
     <form id="f" novalidate>
-      <div class="field"><span class="lbl" id="ol">What are you asking about?${one ? "" : '<span class="hint">Pick one.</span>'}</span>
+      <div class="field"><span class="lbl" id="ol">What are you asking about?${one ? "" : `<span class="hint">${esc(def)} is picked to start. Tap another to change it.</span>`}</span>
         <div class="chips" role="radiogroup" aria-labelledby="ol">${offers.map(o =>
           `<button type="button" class="chip" role="radio" data-act="offer" data-v="${esc(o)}" aria-checked="${S.offer === o}">${esc(o)}</button>`).join("")}</div></div>
       <div class="field"><span class="lbl" id="yl">Your year <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Every year can ask, and alumni can't filter by year.</span></span>
@@ -684,28 +714,28 @@ function requestView(){
           `<button type="button" class="chip" role="radio" data-act="year" data-v="${y}" aria-checked="${S.year === y}">${y}</button>`).join("")}</div></div>
       <div class="field"><label for="fn">Your first name</label>
         <input type="text" id="fn" maxlength="40" autocomplete="given-name" value="${esc(S.first)}"></div>
-      <div class="field"><label for="qs">Your questions for ${esc(first(a.name))}</label>
-        <textarea id="qs" maxlength="500" placeholder="Example: How did you land your first internship? What should I learn before I apply? Could we set up a 15-minute call?">${esc(S.q)}</textarea>
+      <div class="field"><label for="qs">Your questions for ${esc(first(a.name))}<span class="hint">Tap a question to add it, then edit or add your own.</span></label>
+        <div class="starters" id="st"></div>
+        <textarea id="qs" maxlength="500" placeholder="Type your own question, or tap one above.">${esc(S.q)}</textarea>
         <div class="count" id="qc">${S.q.length} / 500</div></div>
-      <div class="field"><label for="tr">What have you already tried? <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Helps ${esc(first(a.name))} know where to start.</span></label>
-        <textarea id="tr" maxlength="300" style="min-height:96px" placeholder="Example: I read the careers page, applied to two programs and talked to my advisor.">${esc(S.tried)}</textarea>
-        <div class="count" id="tc">${S.tried.length} / 300</div></div>
       <div id="rz"></div>
       <p class="ctx" id="ctx"></p>
       <button class="btn" id="send" type="submit">Send request</button>
       <p class="need" id="need"></p>
     </form>`;
-  const fn = $("fn"), qs = $("qs"), tr = $("tr");
-  const sync = () => { S.first = fn.value; S.q = qs.value; S.tried = tr.value;
-    $("qc").textContent = `${S.q.length} / 500`; $("tc").textContent = `${S.tried.length} / 300`; updateSend(); };
-  fn.addEventListener("input", sync); qs.addEventListener("input", sync); tr.addEventListener("input", sync);
-  drawResume(); updateSend(); drawCtx();
+  const fn = $("fn"), qs = $("qs");
+  const sync = () => { S.first = fn.value; S.q = qs.value;
+    $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); };
+  fn.addEventListener("input", sync); qs.addEventListener("input", sync);
+  FORM.left = false; FORM.starters = 0;
+  drawStarters(); drawResume(); updateSend(); drawCtx();
   $("f").addEventListener("submit", e => { e.preventDefault(); if (missing().length) return;
-    S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), tried:S.tried.trim(), ctx:fullContext(), fromSearch: S.from === "search",
-              resume: RESUME_FOR.includes(S.offer) ? S.resume : null};
+    S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), ctx:fullContext(), fromSearch: S.from === "search",
+              resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume};
     S.requested.add(a.name); a.used = (a.used || 0) + 1;
     S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date()});
-    track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, tried: !!S.last.tried, year: !!S.year}); S.q = ""; S.tried = ""; S.offer = null;
+    track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, year: !!S.year, starters: FORM.starters, edited: FORM.edited()});
+    FORM.left = true; S.q = ""; S.offer = null; S.resume = null;
     go("sent", true); });
 }
 
@@ -719,9 +749,9 @@ function sentView(){
       <p class="mini" id="wuok"${S.wu ? "" : " hidden"}>Thanks. Got it.</p></div>` : "";
   view.innerHTML = `${tick}${ask}
     <div class="copy"><dl><dt>To</dt><dd>${esc(L.alum.name)}, ${esc(L.alum.job)} at ${esc(L.alum.at)}</dd>
-      <dt>From</dt><dd>${esc(L.first)}</dd><dt>Asking about</dt><dd>${esc(L.offer)}</dd>${L.tried ? `<dt>Already tried</dt><dd>${esc(L.tried)}</dd>` : ""}
+      <dt>From</dt><dd>${esc(L.first)}</dd><dt>Asking about</dt><dd>${esc(L.offer)}</dd>
       ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
-      ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : ""}</dl>
+      ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : L.resumeLater ? `<dt>Résumé</dt><dd>Will send after ${esc(first(L.alum.name))} says yes</dd>` : ""}</dl>
       <p class="q">${esc(L.q)}</p></div>
     <p class="demo">Class demo: nothing was actually sent${L.resume ? ", and your résumé never left this phone" : ""}.</p>
     <div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
@@ -881,7 +911,7 @@ function joinedView(){
 }
 
 function render(){
-  document.title = `${APP_NAME} at ${SCHOOL}`;
+  document.title = `${APP_NAME} at ${SCHOOL}`; save();
   ({welcome:welcomeView, majors:majorsView, interests:interestsView, alumni:alumniView, request:requestView, sent:sentView,
     mine:mineView, join:joinView, preview:previewView, joined:joinedView}[S.view] || welcomeView)();
 }
@@ -890,7 +920,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const v = t.dataset.v, d = S.draft;
   switch (t.dataset.act){
-    case "back": history.back(); break;
+    case "back": formLeft("back"); history.back(); break;
     case "tostudents": track("door_student"); go("majors"); break;
     case "tojoin": track("door_alum"); go("join"); break;
     case "home": S.joined = null; go("welcome", true); break;
@@ -904,11 +934,15 @@ document.addEventListener("click", e => {
       interestsView(); { const b = document.querySelector(`.area[data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "show": if (S.areas.length){ track("pick_interests", {areas: S.areas.join(",")}); go("alumni"); } break;
     case "request": track("tap_request", {from: t.dataset.from}); S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; go("request"); break;
-    case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); break;
-    case "offer": S.offer = v; document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
-      drawResume(); updateSend(); break;
+    case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); save(); break;
+    case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
+      drawStarters(); drawResume(); updateSend(); save(); break;
+    case "starter": { const q = (STARTERS[S.offer] || STARTERS["Advice"])[+t.dataset.i]; const box = $("qs");
+      if (q && box && !S.q.includes(q)){ S.q = (S.q.trim() ? S.q.replace(/\s+$/, "") + "\n" : "") + q; box.value = S.q;
+        FORM.starters++; track("use_starter", {offer: S.offer, n: +t.dataset.i});
+        $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); box.focus({preventScroll:true}); } } break;
     case "wu": S.wu = v; track("would_use", {answer: v}); document.querySelectorAll(".chip[data-act=wu]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); document.getElementById("wuok").hidden = false; break;
-    case "rmres": S.resume = null; drawResume(); updateSend(); break;
+    case "rmres": S.resume = null; drawResume(); updateSend(); save(); break;
     case "toalumni": history.back(); break;
     case "restart": S.major = null; S.areas = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
@@ -926,13 +960,46 @@ document.addEventListener("click", e => {
   }
 });
 
-// Start screen, or a deep link: #join for alumni, #students (or #majors) for students.
+// Keep this tab's place if the phone reloads the page (iPhones often do when you switch apps).
+// Stored only in this tab (sessionStorage): it never leaves the phone and is gone when the tab closes.
+const KEY = "yeslist-tab";
+function save(){
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
+      alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, wu: S.wu,
+      last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined,
+      used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
+  } catch (e) {}
+}
+function restore(){
+  let d; try { d = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
+  if (!d) return false;
+  try {
+    if (d.joined && !ALUMNI.some(a => a.name === d.joined.name)) ALUMNI.push(d.joined);
+    const byName = n => ALUMNI.find(a => a.name === n) || null;
+    Object.entries(d.used || {}).forEach(([n, u]) => { const a = byName(n); if (a) a.used = u; });
+    Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
+      offer: d.offer || null, first: d.first || "", year: d.year || "", q: d.q || "", resume: d.resume || null,
+      requested: new Set(d.requested || []), sent: (d.sent || []).map(r => Object.assign({}, r, {time: new Date(r.time)})),
+      optOnly: !!d.optOnly, wu: d.wu || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null,
+      last: d.last && byName(d.last.alum) ? Object.assign({}, d.last, {alum: byName(d.last.alum)}) : null});
+    return d.v || null;
+  } catch (e) { return false; }
+}
+
+// Start screen, a deep link (#join for alumni, #students or #majors for students), or the screen this tab was on before a reload.
 const start = location.hash.slice(1);
-history.replaceState({v:"welcome"}, "", "#welcome");
-track("open", {entry: start || "welcome"});
-if (start === "join") go("join");
-else if (start === "students" || start === "majors") go("majors");
-else render();
+const was = restore();
+const back = was && start === was && valid(was) && was !== "welcome";
+track("open", {entry: start || "welcome", restored: !!back});
+if (back){ S.view = was; history.replaceState({v: was}, "", "#" + was); render(); }
+else {
+  history.replaceState({v:"welcome"}, "", "#welcome");
+  if (start === "join") go("join");
+  else if (start === "students" || start === "majors") go("majors");
+  else render();
+}
 }
 </script>
 </body>
