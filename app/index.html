@@ -152,6 +152,11 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .li svg{width:14px;height:14px}
 .tip{font-size:14px;color:var(--soft);background:var(--tint);border-radius:10px;padding:8px 12px;margin:8px 0 0}
 .need.warn{color:var(--err);font-weight:600}
+.remind{border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 16px;margin:16px 0 0}
+.remind .rl{margin:0 0 10px;font-size:15px;color:var(--soft)}.remind .rl b{color:var(--ink)}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px}
+.btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
+.btn.sm svg{width:16px;height:16px;flex:none}
 .starters{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
 .starter{font:inherit;font-size:15px;text-align:left;line-height:1.35;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .starter:hover{border-color:var(--ink)}
@@ -197,6 +202,7 @@ if (window.POSTHOG_KEY) {
   <symbol id="up" viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M4 13v3.5h12V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 8h12.4M8 1.8c1.8 1.9 2.6 4 2.6 6.2S9.8 12.3 8 14.2M8 1.8C6.2 3.7 5.4 5.8 5.4 8s.8 4.3 2.6 6.2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
   <symbol id="ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v4h-9.5V4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
   <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
@@ -759,6 +765,48 @@ function requestView(){
 
 const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ring" cx="38" cy="38" r="34" fill="none" stroke-width="4"/>
   <path class="tick" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+
+/* ---------- Reminders: add to the student's own calendar (no accounts, nothing stored) ---------- */
+const APP_URL = "https://yohanlewis.org/yeslist/app/";
+const pad2 = n => String(n).padStart(2, "0");
+const icsTime = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
+const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+// A reminder event: when it happens, how long, and when the phone should alert (alert "PT0M" = at the time, "-P1D" = a day before).
+function reminder(kind){
+  const L = S.last, now = new Date();
+  if (kind === "followup"){
+    const a = L.alum, start = new Date(now); start.setDate(start.getDate() + 3); start.setHours(10, 0, 0, 0);
+    return {title: `YesList: follow up with ${first(a.name)}`, start, minutes: 15, alert: "PT0M",
+      details: `No reply from ${a.name} yet? Send a short, friendly follow-up, or try another alum who said yes. ${APP_URL}`};
+  }
+  // Sample meeting, one week out at noon, with an alert the day before (Dr. Hayes's idea).
+  const r = S.sent[0], start = new Date(now); start.setDate(start.getDate() + 7); start.setHours(12, 0, 0, 0);
+  return {title: `Sample: coffee chat with ${first(r.name)} (YesList)`, start, minutes: 30, alert: "-P1D",
+    details: `Sample meeting reminder from the YesList class demo. In the real app, when an alum says yes and you pick a time, you get a reminder the day before. ${APP_URL}`};
+}
+function icsFile(ev){
+  const end = new Date(ev.start.getTime() + ev.minutes * 60000);
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YesList//Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@yeslist`, `DTSTAMP:${icsTime(new Date())}`,
+    `DTSTART:${icsTime(ev.start)}`, `DTEND:${icsTime(end)}`, `SUMMARY:${icsText(ev.title)}`, `DESCRIPTION:${icsText(ev.details)}`, `URL:${APP_URL}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, `TRIGGER:${ev.alert}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
+function googleLink(ev){
+  const end = new Date(ev.start.getTime() + ev.minutes * 60000);
+  const q = new URLSearchParams({action: "TEMPLATE", text: ev.title, dates: `${icsTime(ev.start)}/${icsTime(end)}`, details: ev.details});
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+function addToCalendar(kind){
+  const ev = reminder(kind), blob = new Blob([icsFile(ev)], {type: "text/calendar;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = kind === "followup" ? "yeslist-follow-up.ics" : "yeslist-sample-meeting.ics";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>
+  <div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}">${ico("cal")}Add to Apple or Outlook calendar</button>
+  <a class="btn ghost sm" data-act="gcal" data-v="${kind}" href="${esc(googleLink(reminder(kind)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div></div>`;
+
 function sentView(){
   const L = S.last;
   header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
@@ -771,6 +819,7 @@ function sentView(){
       ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
       ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : L.resumeLater ? `<dt>Résumé</dt><dd>Will send after ${esc(first(L.alum.name))} says yes</dd>` : ""}</dl>
       <p class="q">${esc(L.q)}</p></div>
+    ${remindBox("followup", `<b>Remind me in 3 days.</b> If ${esc(first(L.alum.name))} hasn't replied by then, your calendar will nudge you to follow up or try another alum.`)}
     <p class="demo">Class demo: nothing was actually sent${L.resume ? ", and your résumé never left this phone" : ""}.</p>
     <div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
       <button class="btn ghost" data-act="mine">See my requests</button>
@@ -787,6 +836,7 @@ function mineView(){
         <p class="job">Asking about: ${esc(r.offer)}</p>
         <div class="status"><span class="pill wait">Waiting for ${esc(first(r.name))}</span><span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span></div>
       </article>`).join("")}</div>
+      ${remindBox("meeting", `<b>Meeting reminders.</b> When an alum says yes and you pick a time, you'll get a reminder the day before. Try a sample:`)}
       <p class="demo">Class demo: alumni don't receive these, so they stay at Waiting. In the real app, each request moves to Accepted, Declined or Full this month, so you're never left wondering.</p>`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
       <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
@@ -975,6 +1025,8 @@ document.addEventListener("click", e => {
   switch (t.dataset.act){
     case "back": formLeft("back"); history.back(); break;
     case "li": track("open_linkedin", {from: S.view}); break;
+    case "cal": addToCalendar(v); track("add_reminder", {kind: v, cal: "file"}); break;
+    case "gcal": track("add_reminder", {kind: v, cal: "google"}); break;
     case "tostudents": track("door_student"); go("majors"); break;
     case "tojoin": track("door_alum"); go("join"); break;
     case "home": S.joined = null; go("welcome", true); break;
