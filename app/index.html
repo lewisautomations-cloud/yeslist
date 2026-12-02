@@ -152,6 +152,9 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .li svg{width:14px;height:14px}
 .tip{font-size:14px;color:var(--soft);background:var(--tint);border-radius:10px;padding:8px 12px;margin:8px 0 0}
 .need.warn{color:var(--err);font-weight:600}
+.remindopt{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;font-size:15px;line-height:1.35;cursor:pointer}
+.remindopt input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--ink)}
+.remindopt small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .remind{border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 16px;margin:16px 0 0}
 .remind .rl{margin:0 0 10px;font-size:15px;color:var(--soft)}.remind .rl b{color:var(--ink)}
 .rbtns{display:flex;flex-wrap:wrap;gap:8px}
@@ -450,10 +453,10 @@ const STARTERS = {
 const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine"];
 const ALUM_VIEWS = ["join", "preview", "joined"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
-const MAX_MB = 5, THIS_YEAR = 2026;
+const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", hq:"", cap:3, opt:"unsure", linkedin:"", customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", draft:blankDraft(), joined:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", remind:true, draft:blankDraft(), joined:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -741,6 +744,8 @@ function requestView(){
         <p class="tip" id="tip" hidden></p></div>
       <div id="rz"></div>
       <p class="ctx" id="ctx"></p>
+      <label class="remindopt"><input type="checkbox" id="rm" ${S.remind ? "checked" : ""}>
+        <span>Remind me in 3 days if ${esc(first(a.name))} hasn't replied<small>Adds a reminder to your phone calendar after you send.</small></span></label>
       <button class="btn" id="send" type="submit">Send request</button>
       <p class="need" id="need"></p>
     </form>`;
@@ -748,6 +753,7 @@ function requestView(){
   const sync = () => { S.first = fn.value; S.q = qs.value;
     $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); };
   fn.addEventListener("input", sync); qs.addEventListener("input", sync);
+  $("rm").addEventListener("change", e => { S.remind = e.target.checked; save(); });
   FORM.left = false; FORM.starters = 0; FORM.tried = false;
   drawStarters(); drawResume(); updateSend(); drawCtx();
   $("f").addEventListener("submit", e => { e.preventDefault(); const miss = missing();
@@ -756,6 +762,8 @@ function requestView(){
       track("form_missing", {first: miss[0], count: miss.length}); return; }
     S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), ctx:fullContext(), fromSearch: S.from === "search",
               resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume};
+    S.last.reminded = S.remind;
+    if (S.remind){ addToCalendar("followup"); track("add_reminder", {kind: "followup", cal: "file", auto: true}); }
     S.requested.add(a.name); a.used = (a.used || 0) + 1;
     S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date()});
     track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, year: !!S.year, starters: FORM.starters, edited: FORM.edited()});
@@ -769,6 +777,7 @@ const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><cir
 /* ---------- Reminders: add to the student's own calendar (no accounts, nothing stored) ---------- */
 const APP_URL = "https://yohanlewis.org/yeslist/app/";
 const pad2 = n => String(n).padStart(2, "0");
+const fmtDay = d => d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
 const icsTime = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
 const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 // A reminder event: when it happens, how long, and when the phone should alert (alert "PT0M" = at the time, "-P1D" = a day before).
@@ -781,15 +790,15 @@ function reminder(kind){
   }
   // Sample meeting, one week out at noon, with an alert the day before (Dr. Hayes's idea).
   const r = S.sent[0], start = new Date(now); start.setDate(start.getDate() + 7); start.setHours(12, 0, 0, 0);
-  return {title: `Sample: coffee chat with ${first(r.name)} (YesList)`, start, minutes: 30, alert: "-P1D",
-    details: `Sample meeting reminder from the YesList class demo. In the real app, when an alum says yes and you pick a time, you get a reminder the day before. ${APP_URL}`};
+  return {title: `Sample: coffee chat with ${first(r.name)} (YesList)`, start, minutes: 30, alert: ["-P2D", "-PT3H"],
+    details: `Sample meeting reminder from the YesList class demo. In the real app, when an alum says yes and you pick a time, you get reminders 2 days before and the morning of. ${APP_URL}`};
 }
 function icsFile(ev){
   const end = new Date(ev.start.getTime() + ev.minutes * 60000);
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YesList//Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@yeslist`, `DTSTAMP:${icsTime(new Date())}`,
     `DTSTART:${icsTime(ev.start)}`, `DTEND:${icsTime(end)}`, `SUMMARY:${icsText(ev.title)}`, `DESCRIPTION:${icsText(ev.details)}`, `URL:${APP_URL}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, `TRIGGER:${ev.alert}`, "END:VALARM",
+    ...[].concat(ev.alert).flatMap(t => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, `TRIGGER:${t}`, "END:VALARM"]),
     "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }
 function googleLink(ev){
@@ -804,7 +813,7 @@ function addToCalendar(kind){
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>
-  <div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}">${ico("cal")}Add to Apple or Outlook calendar</button>
+  <div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}">${ico("cal")}Add to phone calendar</button>
   <a class="btn ghost sm" data-act="gcal" data-v="${kind}" href="${esc(googleLink(reminder(kind)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div></div>`;
 
 function sentView(){
@@ -819,7 +828,9 @@ function sentView(){
       ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
       ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : L.resumeLater ? `<dt>Résumé</dt><dd>Will send after ${esc(first(L.alum.name))} says yes</dd>` : ""}</dl>
       <p class="q">${esc(L.q)}</p></div>
-    ${remindBox("followup", `<b>Remind me in 3 days.</b> If ${esc(first(L.alum.name))} hasn't replied by then, your calendar will nudge you to follow up or try another alum.`)}
+    ${L.reminded
+      ? remindBox("followup", `<b>Reminder for ${esc(fmtDay(reminder("followup").start))} at 10 AM.</b> Tap Add on the calendar screen to save it. If ${esc(first(L.alum.name))} hasn't replied by then, it nudges you to follow up or try another alum. Didn't see the calendar screen?`)
+      : remindBox("followup", `<b>Remind me in 3 days.</b> If ${esc(first(L.alum.name))} hasn't replied by then, your calendar will nudge you to follow up or try another alum.`)}
     <p class="demo">Class demo: nothing was actually sent${L.resume ? ", and your résumé never left this phone" : ""}.</p>
     <div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
       <button class="btn ghost" data-act="mine">See my requests</button>
@@ -836,7 +847,7 @@ function mineView(){
         <p class="job">Asking about: ${esc(r.offer)}</p>
         <div class="status"><span class="pill wait">Waiting for ${esc(first(r.name))}</span><span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span></div>
       </article>`).join("")}</div>
-      ${remindBox("meeting", `<b>Meeting reminders.</b> When an alum says yes and you pick a time, you'll get a reminder the day before. Try a sample:`)}
+      ${remindBox("meeting", `<b>Meeting reminders.</b> When an alum says yes and you pick a time, you'll get reminders 2 days before and the morning of. Try a sample:`)}
       <p class="demo">Class demo: alumni don't receive these, so they stay at Waiting. In the real app, each request moves to Accepted, Declined or Full this month, so you're never left wondering.</p>`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
       <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
