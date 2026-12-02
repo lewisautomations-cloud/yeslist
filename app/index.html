@@ -148,7 +148,7 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .mini{font-size:14px;color:var(--muted);margin:6px 4px}
 .optnote{margin:6px 2px 0}
 .t-other{border-color:var(--line);color:var(--ink);border-style:dashed}
-.li{margin:4px 0 0;font-size:15px}.li a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+.lib{margin:12px 0 8px}.lis{margin:0 4px 10px}.li{margin:4px 0 0;font-size:15px}.li a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:5px;min-height:32px}
 .li svg{width:14px;height:14px}
 .tip{font-size:14px;color:var(--soft);background:var(--tint);border-radius:10px;padding:8px 12px;margin:8px 0 0}
 .need.warn{color:var(--err);font-weight:600}
@@ -587,15 +587,23 @@ function card(a, from){
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
     ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
-    ${a.linkedin ? `<p class="li"><a href="${esc(a.linkedin)}" target="_blank" rel="noopener noreferrer" data-act="li">LinkedIn profile${ico("ext")}</a></p>` : ""}
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
     <p class="note">“${esc(a.note)}”</p>
     ${fit.length ? `<p class="fit"><b>Good fit if you</b> ${esc(orList(fit))}.</p>` : ""}
     ${tags(allOffers(a))}
     ${spots}
+    ${liBtn(a, from)}
     ${action}
   </article>`;
 }
+// Tap to learn more about the alum. Sample alumni are made up, so they get a note instead of a link to a real stranger.
+const liBtn = (a, from) => {
+  const label = `${ico("ext")}See ${esc(first(a.name))}'s LinkedIn`;
+  if (a.linkedin) return `<a class="btn ghost sm lib" href="${esc(a.linkedin)}" target="_blank" rel="noopener noreferrer" data-act="li">${label}</a>`;
+  if (from === "preview") return "";
+  return `<button type="button" class="btn ghost sm lib" data-act="lisample">${label}</button>
+    <p class="mini lis" hidden>Sample alum for the class demo, so there's no real profile. Real alumni add their LinkedIn when they sign up.</p>`;
+};
 const offerKey = () => `<details class="key"><summary>What each offer means${ico("chev","chev")}</summary>${OFFERS.map(x =>
   `<div><span class="tag ${x.cls}">${esc(x.o)}</span><span>${x.d}</span></div>`).join("")}</details>`;
 const demoLine = `<p class="demo">Sample alumni for a class demo. Every alum is open to students in any year.</p>`;
@@ -1191,6 +1199,7 @@ document.addEventListener("click", e => {
   switch (t.dataset.act){
     case "back": formLeft("back"); history.back(); break;
     case "li": track("open_linkedin", {from: S.view}); break;
+    case "lisample": { const n = t.nextElementSibling; if (n){ n.hidden = !n.hidden; if (!n.hidden) track("open_linkedin", {from: S.view, sample: true}); } break; }
     case "liopen": S.draft.liPending = true; liBox(true); save(); track("li_open"); break;
     case "lidismiss": S.draft.liPending = false; liBox(false); save(); break;
     case "lipaste": pasteLinkedIn(); break;
