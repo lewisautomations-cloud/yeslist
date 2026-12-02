@@ -162,6 +162,7 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .btn.sm svg{width:16px;height:16px;flex:none}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.lihelp [hidden]{display:none}
 .linklike{background:none;border:0;padding:10px 4px 0;font:inherit;font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lihelp{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.lihelp .btn.sm{flex:1 1 100%;width:100%}
 .starters{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
@@ -436,6 +437,7 @@ const MAJOR_AREAS = {
   "Speech, Language and Communicative Behavior":["HC","ST"],"Sport Management":["SF"],"Sport Marketing":["SF","BM"],
   "Theatre":["AME"],"Theology":["NSS","ST"]
 };
+
 
 // What alumni can offer, lightest commitment first. cls sets the tag style.
 const OFFERS = [
@@ -918,11 +920,11 @@ function joinView(){
     ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Cincinnati, OH"')}
     <div class="field"><label for="jl">LinkedIn profile <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students can check your background before they ask. Open your profile, copy its link, then come back and paste.</span></label>
       <div class="liback" id="liback"${d.liPending && !liUrl(d.linkedin) ? "" : " hidden"}>
-        <p><b>Welcome back.</b> Copied your profile link? In LinkedIn, tap ⋯ on your profile, then Share or Copy link.</p>
+        <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then Share or Copy link. Then tap Paste here.</p>
         <button type="button" class="btn" data-act="lipaste">Paste my LinkedIn link</button>
         <button type="button" class="linklike" data-act="lidismiss">Not now</button></div>
       <div class="lihelp"><a class="btn ghost sm" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer" data-act="liopen">${ico("ext")}Open my LinkedIn</a>
-        <button type="button" class="btn ghost sm" data-act="lipaste">Paste my link</button></div>
+        <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
       <input type="text" id="jl" maxlength="300" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}">
       <p class="mini" id="liok" aria-live="polite"></p></div>
     <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Undecided students find you this way. Not listed? Tap Other and type it.</span></span>
@@ -1020,17 +1022,23 @@ function setLinkedIn(text, tidy){
   const d = S.draft, url = liUrl(text), ok = $("liok"), box = $("jl");
   d.linkedin = text || "";
   if (url && tidy && box && box.value !== url){ box.value = url; d.linkedin = url; }
-  if (url && d.liPending){ d.liPending = false; const lb = $("liback"); if (lb) lb.hidden = true; save(); }
+  if (url && d.liPending){ d.liPending = false; liBox(false); save(); }
   if (ok) ok.textContent = url ? `Found it: ${url.replace("https://www.", "")}` : (text || "").trim() ? "That doesn't look like a LinkedIn profile link yet. It should include linkedin.com/in/." : "";
   updateJoin();
 }
-// They tapped "Open my LinkedIn" and have now switched back: put a big Paste button right in front of them.
+// The yellow Paste box appears the moment they tap "Open my LinkedIn", so it is waiting
+// however they come back: new tab, LinkedIn app, Split View or a second window.
+function liBox(on){ const lb = $("liback"), p2 = $("lip2"); if (lb) lb.hidden = !on; if (p2) p2.hidden = on; }
+let liAway = false;
 function liCameBack(){
+  if (!liAway) return; liAway = false;
   if (S.view !== "join" || !S.draft.liPending || liUrl(S.draft.linkedin)) return;
-  const lb = $("liback"); if (!lb || !lb.hidden) return;
-  lb.hidden = false; lb.scrollIntoView({behavior: "smooth", block: "center"});
+  const lb = $("liback"); if (!lb) return;
+  liBox(true); lb.scrollIntoView({behavior: "smooth", block: "center"});
   track("li_back_shown");
 }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") liAway = true; });
+window.addEventListener("blur", () => { liAway = true; });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") liCameBack(); });
 window.addEventListener("focus", liCameBack);
 async function pasteLinkedIn(){
@@ -1098,8 +1106,8 @@ document.addEventListener("click", e => {
   switch (t.dataset.act){
     case "back": formLeft("back"); history.back(); break;
     case "li": track("open_linkedin", {from: S.view}); break;
-    case "liopen": S.draft.liPending = true; save(); track("li_open"); break;
-    case "lidismiss": S.draft.liPending = false; $("liback").hidden = true; save(); break;
+    case "liopen": S.draft.liPending = true; liBox(true); save(); track("li_open"); break;
+    case "lidismiss": S.draft.liPending = false; liBox(false); save(); break;
     case "lipaste": pasteLinkedIn(); break;
     case "cal": addToCalendar(v); track("add_reminder", {kind: v, cal: "file"}); break;
     case "gcal": track("add_reminder", {kind: v, cal: "google"}); break;
