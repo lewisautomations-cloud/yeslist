@@ -464,7 +464,7 @@ const ORDER = OFFERS.map(x => x.o);
 const TAG = Object.fromEntries(OFFERS.map(x => [x.o, x.cls]));
 const RESUME_FOR = ["Internship"];   // requests that can include a résumé (optional: it can follow after the alum says yes)
 // Tap-to-add starter questions, by what the student is asking about. Students can edit them after adding.
-// Starter questions built from the alum's own card (employer and their "ask me about" line), so requests aren't all identical.
+// Starter questions built from the alum's own card (employer and the one thing they want students to know), so requests aren't all identical.
 // Falls back to the general STARTERS when something is missing.
 function startersFor(a, offer){
   if (!a) return STARTERS[offer] || STARTERS["Advice"];
@@ -977,7 +977,7 @@ function needJoin(){
   if (!d.helps.length) add("at least one major you'll help", "jhq");
   if (!d.offers.length && !(d.customOn && d.customText.trim())) add("at least one thing you can offer", "jof");
   if (d.customOn && !d.customText.trim()) add("what else you'd offer (or untick Something else)", "jxt");
-  if (!d.note.trim()) add("a line for students", "jo");
+  if (!d.note.trim()) add("one thing students should know", "jo");
   return m;
 }
 function draftAlum(){
@@ -1026,8 +1026,8 @@ function joinView(){
       <div id="jxw"></div></div>
     <div class="field"><span class="lbl">Good fit if you…<span class="hint">Optional. Up to 3 short phrases about interests, not grades or class year.</span></span>
       ${[0,1,2].map(i => `<input type="text" class="fitin" data-i="${i}" maxlength="60" value="${esc(d.fit[i])}" placeholder="${["are curious about finance","want to learn Excel","love sports"][i]}" aria-label="Good fit phrase ${i + 1}" style="margin-bottom:8px">`).join("")}</div>
-    <div class="field"><label for="jo">One line for students<span class="hint">What they can ask you about, in your own words.</span></label>
-      <input type="text" id="jo" maxlength="90" value="${esc(d.note)}" placeholder="Ask me how I got from Xavier to my first job."></div>
+    <div class="field"><label for="jo">One thing students should know about you<span class="hint">Something about you, or why you're doing this.</span></label>
+      <input type="text" id="jo" maxlength="120" value="${esc(d.note)}" placeholder="I was first-gen and wish I'd had this."></div>
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
         `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
