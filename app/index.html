@@ -160,6 +160,7 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .rbtns{display:flex;flex-wrap:wrap;gap:8px}
 .btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.sm svg{width:16px;height:16px;flex:none}
+.lihelp{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.lihelp .btn.sm{flex:1 1 100%;width:100%}
 .starters{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
 .starter{font:inherit;font-size:15px;text-align:left;line-height:1.35;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .starter:hover{border-color:var(--ink)}
@@ -444,6 +445,23 @@ const ORDER = OFFERS.map(x => x.o);
 const TAG = Object.fromEntries(OFFERS.map(x => [x.o, x.cls]));
 const RESUME_FOR = ["Internship"];   // requests that can include a résumé (optional: it can follow after the alum says yes)
 // Tap-to-add starter questions, by what the student is asking about. Students can edit them after adding.
+// Starter questions built from the alum's own card (employer and their "ask me about" line), so requests aren't all identical.
+// Falls back to the general STARTERS when something is missing.
+function startersFor(a, offer){
+  if (!a) return STARTERS[offer] || STARTERS["Advice"];
+  const at = (a.at || "").trim(), note = (a.note || "").trim().replace(/^[“"]|[”"]$/g, "");
+  const quote = note ? `You wrote, “${note}” Could you tell me more about that?` : null;
+  const by = {
+    "Advice": [at && `What does a typical day at ${at} look like for you?`, at && `How did you get your start at ${at}?`],
+    "Job shadow": [at && `Could I shadow you for part of a day at ${at} this semester?`, `What should I pay attention to while I'm there?`],
+    "Paid project": [at && `What kind of short project could I help with at ${at}?`, `What skills would I need to do it well?`],
+    "Internship": [at && `Is ${at} hiring interns, and how should I apply?`, `What do you look for in an intern?`]
+  }[offer] || [`I'd love your help with ${offer.toLowerCase()}. What would that look like?`, at && `How did you get your start at ${at}?`];
+  const list = [...by, quote].filter(Boolean);
+  const fill = STARTERS[offer] || STARTERS["Advice"];
+  for (const q of fill){ if (list.length >= 3) break; if (!list.includes(q)) list.push(q); }
+  return list.slice(0, 3);
+}
 const STARTERS = {
   "Advice": ["What does a typical day in your job look like?", "How did you land your first internship or job?", "What would you do differently if you were at Xavier now?"],
   "Job shadow": ["Could I shadow you for part of a day this semester?", "What does a typical day in your job look like?", "What should I pay attention to while I'm there?"],
@@ -469,7 +487,7 @@ const sortOffers = offers => ORDER.filter(o => offers.includes(o));
 const allOffers = a => sortOffers(a.offers || []).concat(a.extra ? [a.extra] : []);
 const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${TAG[o] || "t-other"}">${esc(o)}</span>`).join("")}</div>`;
 // LinkedIn: accept "linkedin.com/in/name" with or without https/www, store one clean link. Anything else is rejected.
-const LI = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})\/?(?:[?#].*)?$/i;
+const LI = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})/i;   // found anywhere, so LinkedIn's whole "share" message works too
 const liUrl = t => { const m = (t || "").trim().match(LI); return m ? `https://www.linkedin.com/in/${m[1]}` : null; };
 const orList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " or " + arr[arr.length - 1];
 const andList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
@@ -710,13 +728,13 @@ function drawStarters(){
   const tip = $("tip");
   if (tip){ const show = !!S.q.trim() && !FORM.edited();
     tip.hidden = !show; tip.textContent = show ? `Tip: add one sentence about you, like your major and what you're working toward, so ${first(S.alum.name)} knows who's asking.` : ""; }
-  const list = STARTERS[S.offer] || STARTERS["Advice"];
+  const list = startersFor(S.alum, S.offer);
   st.innerHTML = list.map((q, i) => { const on = S.q.includes(q);
     return `<button type="button" class="starter" data-act="starter" data-i="${i}" aria-pressed="${on}" ${on ? "disabled" : ""}>${on ? "" : "+ "}${esc(q)}</button>`; }).join("");
 }
 // What we learn when someone leaves the form without sending: which offer, and which boxes had anything in them. Never the text itself.
 const FORM = {left:false, starters:0,
-  edited(){ const list = STARTERS[S.offer] || []; let rest = S.q; list.forEach(q => { rest = rest.split(q).join(""); }); return rest.trim().length > 0; },
+  edited(){ const list = startersFor(S.alum, S.offer); let rest = S.q; list.forEach(q => { rest = rest.split(q).join(""); }); return rest.trim().length > 0; },
   state(){ return {offer: S.offer, name: !!S.first.trim(), questions: !!S.q.trim(), starters: FORM.starters, resume: !!S.resume, year: !!S.year}; }};
 function formLeft(how){ if (S.view !== "request" || FORM.left) return; FORM.left = true; track("form_left", Object.assign({how}, FORM.state())); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && S.view === "request" && !FORM.left) track("form_hidden", FORM.state()); });
@@ -895,8 +913,11 @@ function joinView(){
     ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
     ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Cincinnati, OH"')}
-    <div class="field"><label for="jl">LinkedIn profile <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students can check your background before they ask.</span></label>
-      <input type="url" id="jl" maxlength="120" inputmode="url" autocomplete="url" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}"></div>
+    <div class="field"><label for="jl">LinkedIn profile <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students can check your background before they ask. Open your profile, copy its link, then come back and paste.</span></label>
+      <div class="lihelp"><a class="btn ghost sm" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer" data-act="liopen">${ico("ext")}Open my LinkedIn</a>
+        <button type="button" class="btn ghost sm" data-act="lipaste">Paste my link</button></div>
+      <input type="text" id="jl" maxlength="300" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}">
+      <p class="mini" id="liok" aria-live="polite"></p></div>
     <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Undecided students find you this way. Not listed? Tap Other and type it.</span></span>
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
     <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Any majors, not only your own. Students in these majors see your card.</span></span>
@@ -924,7 +945,10 @@ function joinView(){
     <p class="need" id="jneed"></p>
   </form>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { S.draft[key] = e.target.value; updateJoin(); });
-  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city"); bind("jo", "note"); bind("jl", "linkedin");
+  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city"); bind("jo", "note");
+  $("jl").addEventListener("input", e => { setLinkedIn(e.target.value, false); });
+  $("jl").addEventListener("blur", e => { setLinkedIn(e.target.value, true); });
+  setLinkedIn(d.linkedin, false);
   $("jxo").addEventListener("change", e => { d.customOn = e.target.checked; drawCustom(); updateJoin(); if (d.customOn) $("jxt").focus(); });
   $("jm").addEventListener("input", e => { d.major = e.target.value; drawMajor(); updateJoin(); });
   $("jm").addEventListener("change", () => { const m = canonMajor(d.major); if (m){ pickMajor(m); } });
@@ -984,6 +1008,27 @@ function addTypedHelp(topMatch){
   const m = MAJORS.find(x => x.toLowerCase() === q) || (topMatch ? MAJORS.find(x => !d.helps.includes(x) && x.toLowerCase().includes(q)) : null);
   if (m && !d.helps.includes(m)){ d.helps.push(m); d.hq = ""; const i = $("jhq"); if (i) i.value = ""; drawHelps(); updateJoin(); }
 }
+// Keep whatever was pasted, but when it contains a LinkedIn profile link, show (and on leaving the box, keep) just the clean link.
+function setLinkedIn(text, tidy){
+  const d = S.draft, url = liUrl(text), ok = $("liok"), box = $("jl");
+  d.linkedin = text || "";
+  if (url && tidy && box && box.value !== url){ box.value = url; d.linkedin = url; }
+  if (ok) ok.textContent = url ? `Found it: ${url.replace("https://www.", "")}` : (text || "").trim() ? "That doesn't look like a LinkedIn profile link yet. It should include linkedin.com/in/." : "";
+  updateJoin();
+}
+async function pasteLinkedIn(){
+  const box = $("jl");
+  try {
+    const text = await navigator.clipboard.readText();
+    const url = liUrl(text);
+    if (url){ box.value = url; setLinkedIn(url, true); track("li_paste", {ok: true}); return; }
+    $("liok").textContent = "Your clipboard doesn't have a LinkedIn link. Open your profile, tap Share or More, then Copy link.";
+    track("li_paste", {ok: false});
+  } catch (e) {
+    box.focus(); $("liok").textContent = "Press and hold in the box, then tap Paste.";
+    track("li_paste", {ok: false, blocked: true});
+  }
+}
 function drawCustom(){
   const d = S.draft, w = $("jxw"); if (!w) return;
   if (!d.customOn){ w.innerHTML = ""; return; }
@@ -1036,6 +1081,8 @@ document.addEventListener("click", e => {
   switch (t.dataset.act){
     case "back": formLeft("back"); history.back(); break;
     case "li": track("open_linkedin", {from: S.view}); break;
+    case "liopen": track("li_open"); break;
+    case "lipaste": pasteLinkedIn(); break;
     case "cal": addToCalendar(v); track("add_reminder", {kind: v, cal: "file"}); break;
     case "gcal": track("add_reminder", {kind: v, cal: "google"}); break;
     case "tostudents": track("door_student"); go("majors"); break;
@@ -1054,7 +1101,7 @@ document.addEventListener("click", e => {
     case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); updateSend(); save(); break;
     case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
       drawStarters(); drawResume(); updateSend(); save(); break;
-    case "starter": { const q = (STARTERS[S.offer] || STARTERS["Advice"])[+t.dataset.i]; const box = $("qs");
+    case "starter": { const q = startersFor(S.alum, S.offer)[+t.dataset.i]; const box = $("qs");
       if (q && box && !S.q.includes(q)){ S.q = (S.q.trim() ? S.q.replace(/\s+$/, "") + "\n" : "") + q; box.value = S.q;
         FORM.starters++; track("use_starter", {offer: S.offer, n: +t.dataset.i});
         $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); box.focus({preventScroll:true}); } } break;
