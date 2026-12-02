@@ -158,6 +158,13 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .remind{border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 16px;margin:16px 0 0}
 .remind .rl{margin:0 0 10px;font-size:15px;color:var(--soft)}.remind .rl b{color:var(--ink)}
 .rbtns{display:flex;flex-wrap:wrap;gap:8px}
+.mtg .chips{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}.mtg .chip{padding:8px 4px;font-size:15px}
+.remindopt small{font-weight:400}.mtg .remindopt{margin:2px 0 12px}
+.mlbl{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 12px}
+.mlbl select,.mlbl input{margin-top:4px}
+.mtgrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=date],input[type=time]{display:block;width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px;min-height:50px;color:var(--ink);-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
 .btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.sm svg{width:16px;height:16px;flex:none}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
@@ -479,7 +486,7 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", remind:true, draft:blankDraft(), joined:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", remind:true, mtg:null, draft:blankDraft(), joined:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -811,10 +818,20 @@ function reminder(kind){
     return {title: `YesList: follow up with ${first(a.name)}`, start, minutes: 15, alert: "PT0M",
       details: `No reply from ${a.name} yet? Send a short, friendly follow-up, or try another alum who said yes. ${APP_URL}`};
   }
-  // Sample meeting, one week out at noon, with an alert the day before (Dr. Hayes's idea).
-  const r = S.sent[0], start = new Date(now); start.setDate(start.getDate() + 7); start.setHours(12, 0, 0, 0);
-  return {title: `Sample: coffee chat with ${first(r.name)} (YesList)`, start, minutes: 30, alert: ["-P2D", "-PT3H"],
-    details: `Sample meeting reminder from the YesList class demo. In the real app, when an alum says yes and you pick a time, you get reminders 2 days before and the morning of. ${APP_URL}`};
+  // The meeting or call the student set up, with reminders 3 days before and on the day, 2 hours before (if they kept them on).
+  const m = mtg(), r = S.sent.find(x => x.name === m.with) || S.sent[0];
+  const [y, mo, da] = m.date.split("-").map(Number), [h, mi] = m.time.split(":").map(Number);
+  const start = new Date(y, mo - 1, da, h || 0, mi || 0);
+  return {title: `${m.type} with ${r.name} (YesList)`, start, minutes: 30, alert: m.remind ? ["-P3D", "-PT2H"] : [],
+    details: `${m.type} with ${r.name}, ${r.job} at ${r.emp}. Set up through YesList. ${APP_URL}`};
+}
+const MTG_TYPES = ["Meeting", "Phone call", "Video call"];
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+function mtg(){
+  if (!S.mtg){ const d = new Date(); d.setDate(d.getDate() + 7); S.mtg = {type: "Meeting", with: S.sent[0] ? S.sent[0].name : "", date: ymd(d), time: "12:00", remind: true}; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(S.mtg.date || "")){ const d = new Date(); d.setDate(d.getDate() + 7); S.mtg.date = ymd(d); }
+  if (!/^\d{2}:\d{2}/.test(S.mtg.time || "")) S.mtg.time = "12:00";
+  return S.mtg;
 }
 function icsFile(ev){
   const end = new Date(ev.start.getTime() + ev.minutes * 60000);
@@ -832,12 +849,33 @@ function googleLink(ev){
 function addToCalendar(kind){
   const ev = reminder(kind), blob = new Blob([icsFile(ev)], {type: "text/calendar;charset=utf-8"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = kind === "followup" ? "yeslist-follow-up.ics" : "yeslist-sample-meeting.ics";
+  a.download = kind === "followup" ? "yeslist-follow-up.ics" : "yeslist-meeting.ics";
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
-const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>
-  <div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}">${ico("cal")}Add to phone calendar</button>
-  <a class="btn ghost sm" data-act="gcal" data-v="${kind}" href="${esc(googleLink(reminder(kind)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div></div>`;
+const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>${calBtns(kind)}</div>`;
+const calBtns = kind => `<div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}">${ico("cal")}Add to phone calendar</button>
+  <a class="btn ghost sm" data-act="gcal" data-v="${kind}" href="${esc(googleLink(reminder(kind)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div>`;
+// Got a yes? Pick meeting or call, day and time; the calendar event carries the two reminders.
+function mtgBox(){
+  const m = mtg(), names = [...new Set(S.sent.map(r => r.name))];
+  return `<div class="remind mtg" id="mtg"><p class="rl"><b>Got a yes? Add the meeting.</b> Pick when, and your calendar reminds you.</p>
+    <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
+    ${names.length > 1 ? `<label class="mlbl">With<select id="mw">${names.map(n => `<option${n === m.with ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : ""}
+    <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
+      <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>
+    <label class="remindopt"><input type="checkbox" id="mr" ${m.remind ? "checked" : ""}>
+      <span>Remind me 3 days before and the day of<small>The day-of reminder comes 2 hours before.</small></span></label>
+    ${calBtns("meeting")}
+    <p class="mini" style="margin:10px 0 0">Google Calendar adds it with your usual alert. Add to phone calendar includes both reminders.</p></div>`;
+}
+function syncMtg(){ const g = view.querySelector("#mtg [data-act=gcal]"); if (g) g.href = googleLink(reminder("meeting")); save(); }
+function bindMtg(){
+  const m = mtg(), on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, e => { fn(e.target); syncMtg(); }); };
+  on("mw", "change", t => { m.with = t.value; });
+  on("md", "change", t => { if (t.value) m.date = t.value; });
+  on("mt", "change", t => { if (t.value) m.time = t.value; });
+  on("mr", "change", t => { m.remind = t.checked; });
+}
 
 function sentView(){
   const L = S.last;
@@ -870,10 +908,11 @@ function mineView(){
         <p class="job">Asking about: ${esc(r.offer)}</p>
         <div class="status"><span class="pill wait">Waiting for ${esc(first(r.name))}</span><span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span></div>
       </article>`).join("")}</div>
-      ${remindBox("meeting", `<b>Meeting reminders.</b> When an alum says yes and you pick a time, you'll get reminders 2 days before and the morning of. Try a sample:`)}
+      ${mtgBox()}
       <p class="demo">Class demo: alumni don't receive these, so they stay at Waiting. In the real app, each request moves to Accepted, Declined or Full this month, so you're never left wondering.</p>`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
       <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
+  if (n) bindMtg();
 }
 
 /* ---------- Alumni side: raise your hand ---------- */
@@ -1109,8 +1148,9 @@ document.addEventListener("click", e => {
     case "liopen": S.draft.liPending = true; liBox(true); save(); track("li_open"); break;
     case "lidismiss": S.draft.liPending = false; liBox(false); save(); break;
     case "lipaste": pasteLinkedIn(); break;
-    case "cal": addToCalendar(v); track("add_reminder", {kind: v, cal: "file"}); break;
-    case "gcal": track("add_reminder", {kind: v, cal: "google"}); break;
+    case "cal": addToCalendar(v); track("add_reminder", Object.assign({kind: v, cal: "file"}, v === "meeting" ? {type: mtg().type, remind: mtg().remind} : {})); break;
+    case "gcal": track("add_reminder", Object.assign({kind: v, cal: "google"}, v === "meeting" ? {type: mtg().type, remind: mtg().remind} : {})); break;
+    case "mtype": mtg().type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); syncMtg(); break;
     case "tostudents": track("door_student"); go("majors"); break;
     case "tojoin": track("door_alum"); go("join"); break;
     case "home": S.joined = null; go("welcome", true); break;
@@ -1157,7 +1197,7 @@ function save(){
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
-      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, wu: S.wu,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, wu: S.wu, mtg: S.mtg,
       last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined,
       used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
   } catch (e) {}
@@ -1172,7 +1212,7 @@ function restore(){
     Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
       offer: d.offer || null, first: d.first || "", year: d.year || "", q: d.q || "", resume: d.resume || null,
       requested: new Set(d.requested || []), sent: (d.sent || []).map(r => Object.assign({}, r, {time: new Date(r.time)})),
-      optOnly: !!d.optOnly, wu: d.wu || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null,
+      optOnly: !!d.optOnly, wu: d.wu || "", mtg: d.mtg || null, draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null,
       last: d.last && byName(d.last.alum) ? Object.assign({}, d.last, {alum: byName(d.last.alum)}) : null});
     return d.v || null;
   } catch (e) { return false; }
