@@ -67,7 +67,6 @@ main{padding:18px 0 40px}
 .job{margin:0;font-size:15px}
 .city{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:14px;margin:2px 0 10px}
 .city svg{width:14px;height:14px;flex:none}
-.note{margin:0 0 12px;font-family:var(--serif);font-size:16px;font-style:italic}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;border:1.5px solid transparent;white-space:nowrap;justify-self:start}
 .t-advice{border-color:var(--sky);color:var(--ink)}
@@ -464,19 +463,18 @@ const ORDER = OFFERS.map(x => x.o);
 const TAG = Object.fromEntries(OFFERS.map(x => [x.o, x.cls]));
 const RESUME_FOR = ["Internship"];   // requests that can include a résumé (optional: it can follow after the alum says yes)
 // Tap-to-add starter questions, by what the student is asking about. Students can edit them after adding.
-// Starter questions built from the alum's own card (employer and their why), so requests aren't all identical.
+// Starter questions built from the alum's employer, so requests aren't all identical.
 // Falls back to the general STARTERS when something is missing.
 function startersFor(a, offer){
   if (!a) return STARTERS[offer] || STARTERS["Advice"];
-  const at = (a.at || "").trim(), note = (a.note || "").trim().replace(/^[“"]|[”"]$/g, "");
-  const quote = note ? `You wrote, “${note}” Could you tell me more about that?` : null;
+  const at = (a.at || "").trim();
   const by = {
     "Advice": [at && `What does a typical day at ${at} look like for you?`, at && `How did you get your start at ${at}?`],
     "Job shadow": [at && `Could I shadow you for part of a day at ${at} this semester?`, `What should I pay attention to while I'm there?`],
     "Paid project": [at && `What kind of short project could I help with at ${at}?`, `What skills would I need to do it well?`],
     "Internship": [at && `Is ${at} hiring interns, and how should I apply?`, `What do you look for in an intern?`]
   }[offer] || [`I'd love your help with ${offer.toLowerCase()}. What would that look like?`, at && `How did you get your start at ${at}?`];
-  const list = [...by, quote].filter(Boolean);
+  const list = by.filter(Boolean);
   const fill = STARTERS[offer] || STARTERS["Advice"];
   for (const q of fill){ if (list.length >= 3) break; if (!list.includes(q)) list.push(q); }
   return list.slice(0, 3);
@@ -588,7 +586,6 @@ function card(a, from){
     ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
-    <p class="note">“${esc(a.note)}”</p>
     ${fit.length ? `<p class="fit"><b>Good fit if you</b> ${esc(orList(fit))}.</p>` : ""}
     ${tags(allOffers(a))}
     ${spots}
@@ -985,14 +982,13 @@ function needJoin(){
   if (!d.helps.length) add("at least one major you'll help", "jhq");
   if (!d.offers.length && !(d.customOn && d.customText.trim())) add("at least one thing you can offer", "jof");
   if (d.customOn && !d.customText.trim()) add("what else you'd offer (or untick Something else)", "jxt");
-  if (!d.note.trim()) add("your why", "jo");
   return m;
 }
 function draftAlum(){
   const d = S.draft;
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
-          fit:d.fit.map(x => x.trim()).filter(Boolean), note:d.note.trim(), cap:d.cap, used:0, opt:d.opt, mine:true,
+          fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
           linkedin: liUrl(d.linkedin) || "", extra: d.customOn ? d.customText.trim() : ""};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
@@ -1034,8 +1030,6 @@ function joinView(){
       <div id="jxw"></div></div>
     <div class="field"><span class="lbl">Good fit if you…<span class="hint">Optional. Up to 3 short phrases about interests, not grades or class year.</span></span>
       ${[0,1,2].map(i => `<input type="text" class="fitin" data-i="${i}" maxlength="60" value="${esc(d.fit[i])}" placeholder="${["are curious about finance","want to learn Excel","love sports"][i]}" aria-label="Good fit phrase ${i + 1}" style="margin-bottom:8px">`).join("")}</div>
-    <div class="field"><label for="jo">Why are you doing this?<span class="hint">Your why, in one sentence. Students see it on your card.</span></label>
-      <input type="text" id="jo" maxlength="120" value="${esc(d.note)}" placeholder="I was first-gen and wish I'd had this."></div>
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
         `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
@@ -1047,7 +1041,7 @@ function joinView(){
     <p class="need" id="jneed"></p>
   </form>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { S.draft[key] = e.target.value; updateJoin(); });
-  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city"); bind("jo", "note");
+  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city");
   $("jl").addEventListener("input", e => { setLinkedIn(e.target.value, false); });
   $("jl").addEventListener("blur", e => { setLinkedIn(e.target.value, true); });
   setLinkedIn(d.linkedin, false);
