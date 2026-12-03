@@ -199,6 +199,8 @@ label .hint{font-weight:400}
 .daychip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:68px;padding:8px 10px;line-height:1.2}
 .daychip span{font-size:13px;font-weight:500}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
 .parts{margin-top:8px}.parts .chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px}.parts .chip small{font-size:12px;font-weight:500;opacity:.8}
+.cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
+.cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
 .lite{font-weight:400;color:var(--muted)}
 .banner{background:var(--mark);border-radius:14px;padding:12px 14px;margin:14px 0 0;font-size:15px;color:var(--ink)}
@@ -577,7 +579,7 @@ function valid(v){
   if (v === "sent") return !!S.last;
   if (v === "preview") return needJoin().length === 0;
   if (v === "joined") return !!S.joined;
-  if (v === "reply") return !!reqOf(S.replyTo);
+  if (v === "reply"){ const r = reqOf(S.replyTo); return !!r && r.status !== "cancelled"; }
   return false;
 }
 function go(v, replace){
@@ -855,6 +857,7 @@ function requestView(){
               resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume,
               slot: S.noneWork ? null : S.slot, freeNote: S.noneWork ? S.freeNote.trim() : ""};
     S.requested.add(a.name); a.used = (a.used || 0) + 1;
+    S.sent = S.sent.filter(x => !(x.name === a.name && x.status === "cancelled"));
     S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date(), status:"wait",
       first:S.last.first, ctx:S.last.ctx, q:S.last.q, resume:S.last.resume ? S.last.resume.name : "", slot:S.last.slot, freeNote:S.last.freeNote});
     track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, year: !!S.year, starters: FORM.starters, edited: FORM.edited(), time: S.noneWork ? "none_work" : "picked"});
@@ -965,12 +968,20 @@ function reqCard(r){
   }
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
-  return `<article class="card" id="rq-${slug(r.name)}">${head}${body}</article>`;
+  else if (r.status === "cancelled") body = `<div class="status"><span class="pill no">Cancelled</span></div>
+    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${r.cancelledFrom === "confirmed" ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>`;
+  // Cancel anytime before the meeting: one tap, then a quick "are you sure".
+  const live = !["no", "cancelled"].includes(r.status), conf = r.status === "confirmed";
+  const cancel = live ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">${conf ? "Cancel meeting" : "Cancel request"}</button>
+    <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b> ${f} gets a note so nobody's left waiting.</p>
+      <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
+        <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
+  return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
 }
 function mineView(){
   const n = S.sent.length;
   header("My requests", n ? `${plural(n, "request", "requests")} sent from this phone.` : "Requests you send show up here.");
-  view.innerHTML = n ? `<div class="cards">${S.sent.map(reqCard).join("")}</div>
+  view.innerHTML = n ? `<div class="cards">${[...S.sent].sort((x, y) => (x.status === "cancelled") - (y.status === "cancelled")).map(reqCard).join("")}</div>
       ${S.sent.some(r => r.status === "no") ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
       <p class="demo">Class demo: alumni don't get these. Tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
@@ -989,7 +1000,7 @@ function replyDraft(r){
   return S.reply;
 }
 function replyView(){
-  const r = reqOf(S.replyTo); if (!r){ go("mine", true); return; }
+  const r = reqOf(S.replyTo); if (!r || r.status === "cancelled"){ go("mine", true); return; }
   const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r);
   header(`New request for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
   view.innerHTML = `${nudged(r) && r.status !== "again" ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
@@ -1261,6 +1272,13 @@ document.addEventListener("click", e => {
     case "cal": addToCalendar(v, t.dataset.k); track("add_reminder", {kind: v, cal: "file"}); break;
     case "gcal": track("add_reminder", {kind: v, cal: "google"}); break;
     case "answer": S.replyTo = v; go("reply"); break;
+    case "cxopen": { const b = document.getElementById("cx-" + slug(v)); if (b){ b.hidden = false; t.hidden = true; } break; }
+    case "cxno": { const b = document.getElementById("cx-" + slug(v)); if (b){ b.hidden = true; const o = b.previousElementSibling; if (o) o.hidden = false; } break; }
+    case "cxyes": { const r = reqOf(v); if (!r) break; const from = r.status || "wait";
+      r.cancelledFrom = from; r.status = "cancelled"; r.skip = false; S.requested.delete(r.name);
+      const a = ALUMNI.find(x => x.name === r.name); if (a && a.used) a.used -= 1;
+      if (S.reply && S.reply.for === r.name) S.reply = null;
+      S.flash = r.name; track("cancel_request", {from}); save(); render(); break; }
     case "skip3": { const r = reqOf(v); if (!r) break; r.skip = true; S.flash = r.name; track("nudge_demo", {again: r.status === "again"}); save(); render(); break; }
     case "mtype": if (S.reply){ S.reply.type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); const n = $("mn"); if (n) n.placeholder = NOTE_PH[v]; save(); } break;
     case "alumyes": alumAnswer(true); break;
