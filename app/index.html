@@ -645,13 +645,15 @@ const demoLine = `<p class="demo">Sample alumni for a class demo. Every alum is 
 
 /* ---------- Start: two doors ---------- */
 function welcomeView(){
-  header(`Welcome to ${APP_NAME}`, "Xavier alumni who already said yes, and the students they want to help.");
+  // First screen: say "alumni" and "career" right away (a first-time tester thought this connected students across majors).
+  header("Your major doesn't decide your career. A\u00a0Xavier alum can help.",
+    "Every alum here already said yes to helping students, so you're not messaging strangers who never answer. Find them by major or career interest, then pick a time they're free.");
   view.innerHTML = `<div class="doors">
       <section class="door"><span class="ic">${ico("search")}</span>
-        <h2>I'm a student</h2><p>Find Xavier alumni who already said yes to helping students in your major. No account needed.</p>
+        <h2>I'm a student</h2><p>Find alumni by major or career interest, see when they're free, and send your questions. No account needed.</p>
         <button class="btn" data-act="tostudents">Find alumni</button></section>
       <section class="door alum"><span class="ic">${ico("hand")}</span>
-        <h2>I'm a Xavier alum</h2><p>Raise your hand: say which students you'll help and what you can offer. They'll see your card.</p>
+        <h2>I'm a Xavier alum</h2><p>Raise your hand: say which students you'll help, what you can offer and when you're free. You choose how many requests a month.</p>
         <button class="btn ghost" data-act="tojoin">Raise your hand</button></section>
     </div>
     <p class="demo">Class demo with sample alumni. Nothing anyone sends leaves this phone.${window.POSTHOG_KEY ? " It counts which steps people reach, anonymously, to see if it works." : ""}</p>`;
