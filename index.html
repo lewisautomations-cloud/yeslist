@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YesList at Xavier</title>
-<meta name="description" content="Xavier students find alumni who already said yes to helping them, with advice, a paid project or an internship.">
+<meta name="description" content="Your major doesn't decide your career. Xavier students find alumni who already said yes to helping, by major or career interest, and pick a time they're free.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@ a{color:var(--sky)}
 .bar svg{width:24px;height:24px;color:var(--ink)}.bar .school{font-weight:400;color:var(--muted)}
 .hero{display:grid;gap:28px;padding:28px 0 0;align-items:end}
 @media(min-width:860px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);padding-top:40px}}
-h1{font-family:var(--serif);font-size:clamp(40px,7vw,62px);line-height:1.04;font-weight:600;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+h1{font-family:var(--serif);font-size:clamp(36px,6vw,56px);line-height:1.04;font-weight:600;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
 .lead{font-size:19px;color:var(--soft);max-width:34ch;margin:0 0 26px}
 .cta{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:12px;background:var(--btn);color:var(--onbtn);font-weight:700;font-size:18px;text-decoration:none}
 .cta:hover{background:var(--btnhover)}
@@ -57,7 +57,9 @@ h1{font-family:var(--serif);font-size:clamp(40px,7vw,62px);line-height:1.04;font
 .scard .m{font-size:13px;color:var(--muted);margin:1px 0 6px}
 .scard .j{font-size:14px;margin:0}
 .scard .c{font-size:13px;color:var(--muted);margin:2px 0 8px}
-.scard .n{font-family:var(--serif);font-size:15px;font-style:italic;margin:0 0 10px}
+.shd{display:flex;gap:10px;align-items:center;margin:0 0 6px}.shd .m{margin:0}
+.sav{flex:none;width:40px;height:40px;border-radius:50%;background:var(--plain,#ecebe5);display:grid;place-items:center;font-weight:700;font-size:14px}
+.h1b{display:block}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1.5px solid transparent;white-space:nowrap}
 .t-advice{border-color:var(--sky);color:var(--ink)}.t-project{background:var(--plain);color:var(--ink)}.t-intern{background:var(--solid);color:var(--onsolid)}
@@ -124,8 +126,8 @@ if (window.POSTHOG_KEY) {
     <div class="bar"><svg aria-hidden="true"><use href="#hand"/></svg><span class="mk">YesList</span><span class="school">at Xavier</span></div>
     <div class="hero">
       <div class="herotext">
-        <h1>Alumni who already <span class="mk">said yes</span></h1>
-        <p class="lead">A Xavier student picks their major and sees alumni who have offered to help students like them, with advice, a paid project or an internship. Then they send one alum a request with their questions.</p>
+        <h1>Your major doesn't decide your career. <span class="h1b">A&nbsp;Xavier alum can help.</span></h1>
+        <p class="lead">Every alum here already <span class="mk">said yes</span> to helping students, so you're not messaging strangers who never answer. Find alumni by major or career interest, pick a time they're free and send your questions.</p>
         <div class="ctas"><a class="cta" href="app/#students">I'm a student: find alumni</a>
           <a class="cta alt" href="app/#join">I'm an alum: raise your hand</a></div>
         <p class="fine">Class demo with sample alumni. Nothing a student sends leaves their phone.<span id="phnote" hidden> The demo counts which steps people reach, anonymously, to see if it works.</span></p>
@@ -137,11 +139,11 @@ if (window.POSTHOG_KEY) {
             <b>Finance</b><p>3 alumni said yes to helping Finance students.</p>
           </div>
           <div class="scard">
-            <strong><span class="mk">Maya Okafor</span></strong>
-            <p class="m">Class of 2015 · Finance</p>
+            <div class="shd"><span class="sav">MO</span><div><strong><span class="mk">Maya Okafor</span></strong>
+            <p class="m">Class of 2015 · Finance</p></div></div>
             <p class="j">Senior Analyst, Corporate Finance at Halvorsen Pike Advisors</p>
             <p class="c">Cincinnati, OH</p>
-            <p class="n">“Ask me what a first-year analyst actually does all day.”</p>
+            <p class="c">Usually free Mon and Fri mornings</p>
             <p class="fit"><b>Good fit if you</b> are curious about finance or want to learn Excel.</p>
             <div class="tags"><span class="tag t-advice">Advice</span><span class="tag t-intern">Internship</span></div>
             <div class="sbtn">Request</div>
