@@ -199,6 +199,10 @@ label .hint{font-weight:400}
 .daychip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:68px;padding:8px 10px;line-height:1.2}
 .daychip span{font-size:13px;font-weight:500}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
 .parts{margin-top:8px}.parts .chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px}.parts .chip small{font-size:12px;font-weight:500;opacity:.8}
+.ahead{display:flex;gap:12px;align-items:center;margin:0 0 6px}
+.av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--plain);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;letter-spacing:.02em}
+.av img{width:100%;height:100%;object-fit:cover;display:block}.av.lg{width:72px;height:72px;font-size:24px}
+.phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -497,7 +501,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -613,8 +617,8 @@ function card(a, from){
   const action = from === "preview"
     ? `<p class="mini" style="margin:0">Students tap Request here to send you their questions.</p>`
     : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? "Request sent" : left ? "Request" : "Full this month"}</button>`;
-  return `<article class="card"><h2><span class="mk">${esc(a.name)}</span></h2>
-    <p class="meta">Class of ${a.year} · ${esc(a.major)}</p>
+  return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
+    <p class="meta">Class of ${a.year} · ${esc(a.major)}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
     ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
@@ -655,7 +659,35 @@ function welcomeView(){
 
 /* ---------- Student side ---------- */
 const majorRow = m => `<button class="row" data-act="major" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`;
-const undecidedRow = `<button class="undecided" data-act="undecided"><div><b>Undecided</b><span>Pick your interests instead</span></div>${ico("chev","chev")}</button>`;
+// Alumni photo (optional, set at sign-up). Without one, the card shows initials. Sample alumni are made up, so they get initials.
+const initials = n => (String(n || "?").trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("") || "?").toUpperCase();
+const avatar = (a, big) => `<span class="av${big ? " lg" : ""}" aria-hidden="true">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : esc(initials(a.name))}</span>`;
+function readPhoto(file){
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const z = 240, c = document.createElement("canvas"), m = Math.min(img.naturalWidth, img.naturalHeight);
+      c.width = c.height = z; c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, z, z);
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.85)); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("unreadable")); };
+    img.src = url;
+  });
+}
+function drawPhoto(err){
+  const w = $("jphw"); if (!w) return; const d = S.draft;
+  w.innerHTML = `<div class="phrow">${avatar({name: d.name, photo: d.photo}, true)}
+      <label class="btn ghost sm" for="jpf">${ico("up")}${d.photo ? "Change photo" : "Add a photo"}</label>
+      <input type="file" id="jpf" class="sr" accept="image/*">
+      ${d.photo ? `<button type="button" class="link" data-act="jphrm">Remove</button>` : ""}</div>
+    <p class="err" role="alert">${err ? esc(err) : ""}</p>`;
+  const f = $("jpf");
+  if (f) f.addEventListener("change", async () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    if (!/^image\//.test(file.type || "image/")) return drawPhoto("That file isn't a photo. Pick a JPG, PNG or HEIC.");
+    try { d.photo = await readPhoto(file); drawPhoto(); updateJoin(); save(); track("alum_photo"); }
+    catch (e) { drawPhoto("Couldn't read that photo. Try a different one, or a screenshot of it."); }
+  });
+}
+const undecidedRow = `<button class="undecided" data-act="undecided"><div><b>Search by career interest</b><span>Any major. Good if your major and the career you want don't match, or you're undecided.</span></div>${ico("chev","chev")}</button>`;
 
 function majorsView(){
   header("Pick your major", "Or search for a major, an alum, a company or a job.");
@@ -698,7 +730,7 @@ function drawResults(){
 }
 
 function interestsView(){
-  header("Pick your interests", "Choose one or more. You'll see alumni who work in those areas.");
+  header("What careers interest you?", "Pick one or more. You'll see alumni working in those fields, whatever they majored in.");
   const n = S.areas.length;
   view.innerHTML = `<div class="areas">${AREAS.map(a => `<button class="area" data-act="area" data-v="${a.id}" aria-pressed="${S.areas.includes(a.id)}">
       <span class="box">${ico("check")}</span><div><b>${esc(a.label)}</b><span>${esc(a.desc)}</span></div></button>`).join("")}</div>
@@ -879,6 +911,8 @@ const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replac
 function reminder(kind, key){
   // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and on the day, 2 hours before.
   const r = reqOf(key) || S.sent[0], m = r.meet;
+  if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: 30, alert: ["-P3D", "-PT2H"],
+    details: `${r.first || "A Xavier student"} asked about ${r.offer}.${m.note ? ` You wrote: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
   return {title: `${m.type} with ${r.name}`, start: meetDate(m), minutes: 30, alert: m.remind === false ? [] : ["-P3D", "-PT2H"],
     details: `${m.type} with ${r.name}, ${r.job} at ${r.emp}.${m.note ? ` ${first(r.name)}: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
 }
@@ -910,7 +944,7 @@ function googleLink(ev){
 function addToCalendar(kind, key){
   const ev = reminder(kind, key), blob = new Blob([icsFile(ev)], {type: "text/calendar;charset=utf-8"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "yeslist-meeting.ics";
+  a.download = kind === "alum" ? "yeslist-meeting-alum.ics" : "yeslist-meeting.ics";
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>${calBtns(kind)}</div>`;
@@ -1014,11 +1048,14 @@ function replyView(){
       <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
         <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>
       <label class="mlbl" style="margin:0">Where or how <span class="lite">(optional)</span><input type="text" id="mn" maxlength="80" placeholder="${NOTE_PH[m.type]}" value="${esc(m.note)}"></label></div>
+    <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
+      <span>Add it to my calendar too<small>Reminders 3 days before and 2 hours before, so it doesn't slip.</small></span></label>
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       <button class="btn ghost" data-act="alumno">Not this month</button></div>
     <p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
+  $("acal").addEventListener("change", e => { m.cal = e.target.checked; save(); });
 }
 function alumAnswer(yes){
   const r = reqOf(S.replyTo); if (!r) return;
@@ -1027,6 +1064,7 @@ function alumAnswer(yes){
   const kept = !!(yes && !again && r.slot && m.date === r.slot.date && m.time === r.slot.time);
   if (yes){ r.meet = {type: m.type, date: m.date, time: m.time, note: m.note.trim(), remind: r.meet ? r.meet.remind : true}; r.status = kept ? "confirmed" : "yes"; r.direct = kept; r.againNote = ""; r.skip = false; }
   else r.status = "no";
+  if (yes && m.cal !== false){ addToCalendar("alum", r.name); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
   track(yes ? "alum_yes" : "alum_no", yes ? {type: m.type, again, note: !!m.note.trim(), kept} : {again});
   S.reply = null; S.flash = r.name; save(); history.back();
 }
@@ -1056,7 +1094,7 @@ function draftAlum(){
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
-          linkedin: liUrl(d.linkedin) || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), parts: (d.parts || []).slice()}};
+          linkedin: liUrl(d.linkedin) || "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), parts: (d.parts || []).slice()}};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
   <input type="text" id="${id}" value="${esc(val)}" ${attrs}></div>`;
@@ -1074,6 +1112,8 @@ function joinView(){
     ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
     ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Cincinnati, OH"')}
+    <div class="field"><span class="lbl">Photo <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students like seeing who they're asking. A clear photo of your face works best.</span></span>
+      <div id="jphw"></div></div>
     <div class="field"><label for="jl">LinkedIn profile <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students can check your background before they ask. Open your profile, copy its link, then come back and paste.</span></label>
       <div class="liback" id="liback"${d.liPending && !liUrl(d.linkedin) ? "" : " hidden"}>
         <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then Share or Copy link. Then tap Paste here.</p>
@@ -1083,7 +1123,7 @@ function joinView(){
         <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
       <input type="text" id="jl" maxlength="300" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}">
       <p class="mini" id="liok" aria-live="polite"></p></div>
-    <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Undecided students find you this way. Not listed? Tap Other and type it.</span></span>
+    <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Students searching by career interest find you this way. Not listed? Tap Other and type it.</span></span>
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
     <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Any majors, not only your own. Students in these majors see your card.</span></span>
       <div class="chipset" id="jhs"></div>
@@ -1104,7 +1144,8 @@ function joinView(){
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
       <div class="chipset parts" role="group" aria-label="Times of day">${PARTS.map(p =>
-        `<button type="button" class="chip" role="checkbox" data-act="jpart" data-v="${p.k}" aria-checked="${d.parts.includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div></div>
+        `<button type="button" class="chip" role="checkbox" data-act="jpart" data-v="${p.k}" aria-checked="${d.parts.includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div>
+      <p class="mini" style="margin:10px 0 0">YesList reminds you before every meeting, and nudges you if a request has waited 3 days.</p></div>
     <div class="field"><span class="lbl" id="optlb">Does your employer hire international students on OPT or CPT?<span class="hint">OPT and CPT let international students work in their field during or after school. If you say yes, your card shows "OPT/CPT friendly, as far as you know."</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="optlb">${[["yes","Yes"],["no","No"],["unsure","Not sure"]].map(([v, l]) =>
         `<button type="button" class="chip" role="radio" data-act="jopt" data-v="${v}" aria-checked="${d.opt === v}">${l}</button>`).join("")}</div></div>
@@ -1113,7 +1154,7 @@ function joinView(){
     <p class="need" id="jneed"></p>
   </form>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { S.draft[key] = e.target.value; updateJoin(); });
-  bind("jn", "name"); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city");
+  bind("jn", "name"); $("jn").addEventListener("input", () => { if (!S.draft.photo) drawPhoto(); }); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city");
   $("jl").addEventListener("input", e => { setLinkedIn(e.target.value, false); });
   $("jl").addEventListener("blur", e => { setLinkedIn(e.target.value, true); });
   setLinkedIn(d.linkedin, false);
@@ -1129,7 +1170,7 @@ function joinView(){
   $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
     if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length}); return; }
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
-  drawAreas(); drawHelps(); drawCustom(); updateJoin();
+  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); updateJoin();
 }
 // Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
 const canonMajor = t => MAJORS.find(m => m.toLowerCase() === t.trim().toLowerCase()) || null;
@@ -1315,6 +1356,7 @@ document.addEventListener("click", e => {
     case "toalumni": history.back(); break;
     case "restart": S.major = null; S.areas = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
+    case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
     case "jday": case "jpart": { const isDay = t.dataset.act === "jday", list = isDay ? d.days : d.parts, val = isDay ? +v : v, i = list.indexOf(val);
       if (i >= 0) list.splice(i, 1); else list.push(val); t.setAttribute("aria-checked", i < 0); updateJoin(); save(); break; }
     case "slotday": S.slotDay = v; drawTimes(); save(); break;
