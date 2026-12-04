@@ -203,6 +203,7 @@ label .hint{font-weight:400}
 .av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--plain);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;letter-spacing:.02em}
 .av img{width:100%;height:100%;object-fit:cover;display:block}.av.lg{width:72px;height:72px;font-size:24px}
 .phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -562,7 +563,7 @@ const isOpen = a => spotsLeft(a) > 0;
 const openFirst = (a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b);
 function matches(){
   const list = S.major
-    ? ALUMNI.filter(a => a.helps.includes(S.major))
+    ? ALUMNI.filter(a => helpsMajor(a, S.major))
     : ALUMNI.filter(a => a.areas.some(x => S.areas.includes(x)));
   return list.slice().sort(openFirst);
 }
@@ -1081,7 +1082,7 @@ function needJoin(){
   if (!d.job.trim()) add("your job title", "jt");
   if (!d.at.trim()) add("your employer", "je");
   if (!d.city.trim()) add("your city", "jc");
-  if (d.linkedin.trim() && !liUrl(d.linkedin)) add("a LinkedIn link like linkedin.com/in/yourname (or leave it blank)", "jl");
+  if (!liUrl(d.linkedin)) add(d.linkedin.trim() ? "a LinkedIn link like linkedin.com/in/yourname" : "your LinkedIn link", "jl");
   if (!d.areas.length && !d.other) add("the kind of work you do", "ja");
   if (d.other && !d.otherText.trim()) add("your field (or untick Other)", "jot");
   if (!d.helps.length) add("at least one major you'll help", "jhq");
@@ -1114,9 +1115,9 @@ function joinView(){
     ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
     ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Cincinnati, OH"')}
-    <div class="field"><span class="lbl">Photo <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students like seeing who they're asking. A clear photo of your face works best.</span></span>
+    <div class="field"><span class="lbl">Photo <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Shows on your card, so students recognize who they're asking. A clear photo of your face works best.</span></span>
       <div id="jphw"></div></div>
-    <div class="field"><label for="jl">LinkedIn profile <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Students can check your background before they ask. Open your profile, copy its link, then come back and paste.</span></label>
+    <div class="field"><label for="jl">LinkedIn profile<span class="hint">Students tap it to see who you are before they ask. Open your profile, copy its link, then come back and paste.</span></label>
       <div class="liback" id="liback"${d.liPending && !liUrl(d.linkedin) ? "" : " hidden"}>
         <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then Share or Copy link. Then tap Paste here.</p>
         <button type="button" class="btn" data-act="lipaste">Paste my LinkedIn link</button>
@@ -1175,6 +1176,14 @@ function joinView(){
   drawAreas(); drawHelps(); drawCustom(); drawPhoto(); updateJoin();
 }
 // Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
+// Alumni can say they'll help any business major, or any major at all (Mike Halloran: "doesn't really matter what the major is").
+const ANY_BIZ = "Any business major", ANY_MAJOR = "Any major";
+// The Williams College of Business majors, as listed on xavier.edu/williams/programs/undergraduate.
+const BUSINESS_MAJORS = ["Accountancy", "Business Analytics & Information Systems", "Economics (Business)", "Entrepreneurship and Innovation",
+  "Finance", "International Business", "Management", "Marketing"];
+const helpsMajor = (a, m) => a.helps.includes(m) || a.helps.includes(ANY_MAJOR) || (a.helps.includes(ANY_BIZ) && BUSINESS_MAJORS.includes(m));
+const helpCount = a => a.helps.includes(ANY_MAJOR) ? "every major"
+  : plural(new Set(a.helps.flatMap(h => h === ANY_BIZ ? BUSINESS_MAJORS : [h])).size, "major", "majors");
 const canonMajor = t => MAJORS.find(m => m.toLowerCase() === t.trim().toLowerCase()) || null;
 function pickMajor(m){
   const d = S.draft; d.major = m; $("jm").value = m;
@@ -1206,6 +1215,8 @@ function drawHelps(){
   $("jhs").innerHTML = d.helps.length
     ? d.helps.map(m => `<button type="button" class="chip on" data-act="rmhelp" data-v="${esc(m)}" aria-label="Remove ${esc(m)}">${esc(m)} ${ico("x","xs")}</button>`).join("")
     : `<p class="mini" style="margin:0">None yet. Search below or pick from the suggestions.</p>`;
+  const quick = d.helps.includes(ANY_MAJOR) ? [] : [ANY_BIZ, ANY_MAJOR].filter(x => !d.helps.includes(x));
+  if (quick.length) $("jhs").innerHTML += `<div class="anyrow">${quick.map(x => `<button type="button" class="chip" data-act="addany" data-v="${x}">${ico("plus","xs")}${x}</button>`).join("")}</div>`;
   let list, label;
   if (q){ list = MAJORS.filter(m => !d.helps.includes(m) && m.toLowerCase().includes(q)).slice(0, 8); label = list.length ? "" : "No major matches that."; }
   else { list = MAJORS.filter(m => !d.helps.includes(m) && (MAJOR_AREAS[m] || []).some(x => d.areas.includes(x))).slice(0, 6);
@@ -1289,7 +1300,7 @@ function previewView(){
 }
 function joinedView(){
   const a = S.joined;
-  header("You're on the list", `Students in ${plural(a.helps.length, "major", "majors")} can now send you requests.`);
+  header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
   view.innerHTML = `${tick}
     <p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>
     <div class="stack"><button class="btn" data-act="seeasstudent">See your card as a student</button>
@@ -1370,6 +1381,7 @@ document.addEventListener("click", e => {
     case "jarea": d.areas = d.areas.includes(v) ? d.areas.filter(x => x !== v) : (d.areas.length + (d.other ? 1 : 0) < 3 ? AREAS.map(a => a.id).filter(id => id === v || d.areas.includes(id)) : d.areas);
       drawAreas(); drawHelps(); updateJoin(); { const b = document.querySelector(`[data-act=jarea][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "addhelp": if (!d.helps.includes(v)) d.helps.push(v); d.hq = ""; $("jhq").value = ""; drawHelps(); updateJoin(); break;
+    case "addany": if (!d.helps.includes(v)) d.helps.push(v); drawHelps(); updateJoin(); save(); track("alum_any_major", {v: v === ANY_MAJOR ? "any" : "business"}); break;
     case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
     case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
       if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
