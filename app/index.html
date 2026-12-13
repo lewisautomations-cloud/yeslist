@@ -598,14 +598,15 @@ function valid(v){
   if (["welcome", "majors", "interests", "join", "mine"].includes(v)) return true;
   if (v === "alumni") return !!S.major || S.areas.length > 0;
   if (v === "request") return !!S.alum;
-  if (v === "sent") return !!S.last && !lastCancelled();
+  if (v === "sent") return !!S.last && !lastDone();
   if (v === "preview") return needJoin().length === 0;
   if (v === "joined") return !!S.joined;
   if (v === "reply"){ const r = reqOf(S.replyTo); return !!r && r.status !== "cancelled"; }
   return false;
 }
-// The "Request sent" page is gone once that request is cancelled, so it never looks like it still went out.
-const lastCancelled = () => !!S.last && (reqOf(S.last.alum.name) || {}).status === "cancelled";
+// The "Request sent" page only applies while the request waits for its first answer. Once the alum answers
+// (or the student cancels), Back steps over it, so it never looks like the request is still waiting.
+const lastDone = () => { if (!S.last) return false; const r = reqOf(S.last.alum.name); return !r || (!!r.status && r.status !== "wait"); };
 // Each history entry is numbered (i), so going Back can step over a page that no longer applies.
 function go(v, replace, y){
   S.view = v; if (!replace) S.hi++;
@@ -617,7 +618,7 @@ window.addEventListener("popstate", e => {
   formLeft("browser_back");
   const st = e.state || {}, v = st.v || location.hash.slice(1), i = typeof st.i === "number" ? st.i : S.hi, dir = i < S.hi ? -1 : 1;
   S.hi = i;
-  if (v === "sent" && lastCancelled()) { history.go(dir); return; }
+  if (v === "sent" && lastDone()) { history.go(dir); return; }
   if (valid(v)) { S.view = v; render(); }
   else go("welcome", true);
 });
@@ -1018,6 +1019,7 @@ function reqCard(r){
     <div class="meet">${when}
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>
       ${calBtns("meeting", r.name)}
+      ${!r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
       <p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p></div>`;
   else if (r.status === "again" || r.status === "wait" || !r.status){
     const nud = nudged(r), again = r.status === "again";
@@ -1089,7 +1091,7 @@ function replyView(){
         <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>
       <label class="mlbl" style="margin:0">Where or how <span class="lite">(optional)</span><input type="text" id="mn" maxlength="80" placeholder="${NOTE_PH[m.type]}" value="${esc(m.note)}"></label></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
-      <span>Add it to my calendar too<small>Reminders 3 days before and 2 hours before, so it doesn't slip.</small></span></label>
+      <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       <button class="btn ghost" data-act="alumno">Not this month</button></div>
     <p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`;
@@ -1104,7 +1106,10 @@ function alumAnswer(yes){
   const kept = !!(yes && !again && r.slot && m.date === r.slot.date && m.time === r.slot.time);
   if (yes){ r.meet = {type: m.type, date: m.date, time: m.time, note: m.note.trim(), remind: r.meet ? r.meet.remind : true}; r.status = kept ? "confirmed" : "yes"; r.direct = kept; r.againNote = ""; r.skip = false; }
   else r.status = "no";
-  if (yes && m.cal !== false){ addToCalendar("alum", r.name); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
+  // The alum's calendar only gets the meeting once the time is final: now if they kept the student's time,
+  // otherwise when the student confirms. No stale events while times go back and forth.
+  r.alumLater = !!(yes && !kept && m.cal !== false);
+  if (yes && kept && m.cal !== false){ addToCalendar("alum", r.name); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
   track(yes ? "alum_yes" : "alum_no", yes ? {type: m.type, again, note: !!m.note.trim(), kept} : {again});
   S.reply = null; S.flash = r.name; save(); history.back();
 }
@@ -1377,7 +1382,7 @@ document.addEventListener("click", e => {
     case "alumno": alumAnswer(false); break;
     case "confirm": { const r = reqOf(v); if (!r) break; r.status = "confirmed"; S.flash = r.name;
       if (r.meet.remind !== false){ addToCalendar("meeting", r.name); track("add_reminder", {kind: "meeting", cal: "file", auto: true}); }
-      track("meet_confirm", {type: r.meet.type, remind: r.meet.remind !== false}); save(); render(); break; }
+      track("meet_confirm", {type: r.meet.type, remind: r.meet.remind !== false, alum_later: !!r.alumLater}); save(); render(); break; }
     case "againopen": { const g = document.getElementById("ag-" + slug(v)); if (g){ g.hidden = false; const i = g.querySelector("input"); if (i) i.focus(); } break; }
     case "againsend": { const r = reqOf(v), g = document.getElementById("ag-" + slug(v)); if (!r) break;
       r.againNote = ((g && g.querySelector("input").value) || "").trim().slice(0, 80); r.status = "again"; r.againAt = new Date().toISOString(); r.skip = false; S.flash = r.name;
