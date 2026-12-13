@@ -205,6 +205,7 @@ label .hint{font-weight:400}
 .phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
 .mvbox{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mvbox .dayrow{margin:0}.mvbox .mrow{margin-top:4px}.mvrow{margin-top:12px}.moved{margin:0 0 10px}
+.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -945,7 +946,65 @@ function reminder(kind, key){
     details: `${m.type} with ${r.name}, ${r.job} at ${r.emp}.${m.note ? ` ${first(r.name)}: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
 }
 const MTG_TYPES = ["Meeting", "Phone call", "Video call"];
-const NOTE_PH = {"Meeting": "e.g., coffee near campus", "Phone call": "e.g., I'll call you", "Video call": "e.g., I'll send a Zoom link"};
+const NOTE_PH = {"Meeting": "e.g., coffee near campus", "Phone call": "e.g., 513-555-0123", "Video call": "e.g., zoom.us/j/123456789"};
+// Phone and video calls need the alum's number or link (required); a meeting's "where or how" stays optional.
+const noteLabel = t => t === "Phone call" ? "Your number" : t === "Video call" ? "Video link" : `Where or how <span class="lite">(optional)</span>`;
+const noteMode = t => t === "Phone call" ? "tel" : t === "Video call" ? "url" : "text";
+const PHONE = /^\+?[\d\s().-]{7,20}$/;
+const isPhone = n => PHONE.test((n || "").trim()) && (n || "").replace(/\D/g, "").length >= 7;
+function linkOf(n){ const t = (n || "").trim(); if (!t || /\s/.test(t)) return null;
+  try { const u = new URL(/^https?:\/\//i.test(t) ? t : "https://" + t); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : null; } catch (e) { return null; } }
+function noteIssue(m){
+  if (m.type === "Phone call" && !isPhone(m.note)) return "Add your number, like 513-555-0123.";
+  if (m.type === "Video call" && !linkOf(m.note)) return "Add a video link, like zoom.us/j/123456789.";
+  return "";
+}
+// What the student sees: the alum's number (tap to call) or video link, or their note.
+function noteLine(m, f){
+  if (!m.note) return "";
+  if (m.type === "Phone call" && isPhone(m.note)) return `<p class="mnote">${f}'s number: <a href="tel:${esc(m.note.replace(/[^\d+]/g, ""))}">${esc(m.note.trim())}</a></p>`;
+  if (m.type === "Video call" && linkOf(m.note)) return `<p class="mnote">Video link: <a href="${esc(linkOf(m.note))}" target="_blank" rel="noopener noreferrer">${esc(m.note.trim())}</a></p>`;
+  return `<p class="mnote">${f}: “${esc(m.note)}”</p>`;
+}
+// 1. The alum answers on one of their own open days, never on a holiday.
+const alumOf = r => ALUMNI.find(x => x.name === r.name) || null;
+function dateIssue(r, v){
+  if (!v) return "Pick a day.";
+  const [y, mo, da] = v.split("-").map(Number), d = new Date(y, mo - 1, da), av = alumOf(r) ? availOf(alumOf(r)) : null;
+  if (isHoliday(d)) return `${fmtDay(d)} is a holiday. Pick another day.`;
+  if (av && !av.days.includes(d.getDay())) return `Pick one of your open days: ${andList(DAYS.filter(([, n]) => av.days.includes(n)).map(([l]) => l))}.`;
+  return "";
+}
+// 2. Suggest a day and time from the student's note ("any weekday after 3 PM", "Tuesday mornings") that fits the alum's open days.
+const DAY_RX = [[/\bsun(day)?s?\b/, 0], [/\bmon(day)?s?\b/, 1], [/\btue(s|sday)?s?\b/, 2], [/\bwed(nesday)?s?\b/, 3], [/\bthu(r|rs|rsday)?s?\b/, 4], [/\bfri(day)?s?\b/, 5], [/\bsat(urday)?s?\b/, 6]];
+function noteHour(t, word){
+  const x = t.match(new RegExp(`\\b${word}\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?`)); if (!x) return null;
+  let h = +x[1]; const mi = +(x[2] || 0), ap = (x[3] || "").replace(/\./g, "");
+  if (ap === "pm" && h < 12) h += 12; else if (ap === "am" && h === 12) h = 0; else if (!ap && h >= 1 && h <= 7) h += 12;
+  return h * 60 + mi;
+}
+function suggestFrom(note, a, avoid){
+  const t = (note || "").toLowerCase(), av = a ? availOf(a) : {days: [0, 1, 2, 3, 4, 5, 6], parts: PARTS.map(p => p.k)};
+  let days = DAY_RX.filter(([rx]) => rx.test(t)).map(([, n]) => n);
+  if (/\bweekdays?\b/.test(t)) days = days.concat([1, 2, 3, 4, 5]);
+  if (/\bweekends?\b/.test(t)) days = days.concat([0, 6]);
+  const after = noteHour(t, "after"), before = noteHour(t, "before"), at = noteHour(t, "(?:at|around)");
+  const part = /\bmornings?\b/.test(t) ? "morning" : /\bafternoons?\b/.test(t) ? "afternoon" : /\b(evenings?|nights?|after work)\b/.test(t) ? "evening" : /\b(noon|lunch)\b/.test(t) ? "noon" : null;
+  const toMin = hm => { const [h, mi] = hm.split(":").map(Number); return h * 60 + mi; }, toHM = n => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+  const fits = n => (after == null || n >= after) && (before == null || n <= before) && (at == null || Math.abs(n - at) <= 30)
+    && (!part || (part === "morning" ? n < 720 : part === "afternoon" ? n >= 720 && n < 1020 : part === "evening" ? n >= 1020 : n >= 690 && n <= 780));
+  const asked = after != null || before != null || at != null || !!part;
+  const own = PARTS.filter(p => av.parts.includes(p.k)).flatMap(p => p.t);
+  const time = own.find(x => fits(toMin(x))) || (at != null ? toHM(at) : after != null ? toHM(Math.ceil(after / 30) * 30) : part === "noon" ? "12:00"
+    : part ? PARTS.find(p => p.k === part).t[0] : before != null ? toHM(Math.max(540, before - 60)) : own[0] || "12:00");
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  const open = d => av.days.includes(d.getDay()) && !isHoliday(d) && !(avoid && ymd(d) === avoid.date);
+  for (const strict of [true, false]) for (let i = 1; i <= 28; i++){
+    const d = new Date(base); d.setDate(base.getDate() + i);
+    if (open(d) && (!strict || !days.length || days.includes(d.getDay()))) return {date: ymd(d), time, matched: strict && (days.length > 0 || asked)};
+  }
+  return {date: ymd(new Date(base.getTime() + 7 * 864e5)), time, matched: false};
+}
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const reqOf = name => S.sent.find(x => x.name === name) || null;
 const slug = n => String(n).replace(/[^A-Za-z0-9]/g, "-");
@@ -1005,7 +1064,7 @@ const fmtTime = d => d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}
 function reqCard(r){
   const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = `<button type="button" class="linklike" data-act="answer" data-v="${k}">Class demo: answer as ${f}</button>`;
   const head = `<h2>${esc(r.name)}</h2><p class="meta">${esc(r.job)} at ${esc(r.emp)}</p><p class="job">Asking about: ${esc(r.offer)}</p>`;
-  const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${m.note ? `<p class="mnote">${f}: “${esc(m.note)}”</p>` : ""}` : "";
+  const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${noteLine(m, f)}` : "";
   let body;
   if (r.status === "yes") body = `<div class="status"><span class="pill yes">${f} said yes</span></div>
     <div class="meet">${r.slot && !r.againAt ? `<p class="mini" style="margin:0 0 6px">${f} suggested a different time:</p>` : ""}${when}
@@ -1102,17 +1161,20 @@ function replyDraft(r){
   if (!S.reply || S.reply.for !== r.name){
     const d = new Date(); d.setDate(d.getDate() + 7);
     const m = r.meet || {}, sl = r.status !== "again" && r.slot;
-    S.reply = {for: r.name, type: m.type || "Meeting", date: sl ? r.slot.date : ymd(d), time: sl ? r.slot.time : (m.time || "12:00"), note: m.note || ""};
+    const note = r.status === "again" ? r.againNote : r.freeNote, g = sl ? null : suggestFrom(note, alumOf(r), r.status === "again" ? r.meet : r.status === "move" ? r.moveFrom : null);
+    S.reply = {for: r.name, type: m.type || "Meeting", date: sl ? r.slot.date : g ? g.date : ymd(d), time: sl ? r.slot.time : g ? g.time : (m.time || "12:00"), note: m.note || "",
+      hint: !sl && note ? (g.matched ? `Suggested from ${r.first || "the student"}'s note.` : `${r.first || "The student"}'s note didn't match your open days, so this is your next open day.`) : ""};
   }
   return S.reply;
 }
 function replyView(){
   const r = reqOf(S.replyTo); if (!r || r.status === "cancelled"){ go("mine", true); return; }
   const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r), move = r.status === "move" && r.moveFrom;
-  header(`${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
+  const again = r.status === "again";
+  header(again ? `${r.first || "The student"} asked for another time` : `${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
   view.innerHTML = `${move ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} needs to move your ${esc(r.moveFrom.type.toLowerCase())} on ${esc(meetWhen(r.moveFrom))}.</b> ${r.slot ? `${st} picked a new time from your open times.` : `None of your open times work for ${st}.`} Once the new time is set, delete the old one from your calendar.</div>` : ""}${nudged(r) && !["again", "move"].includes(r.status) ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
     <div class="copy"><dl><dt>From</dt><dd>${st}${r.ctx ? `, ${esc(r.ctx)}` : ""}</dd><dt>Asking about</dt><dd>${esc(r.offer)}</dd>
-      ${r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
+      ${again ? "" : r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
       ${r.resume ? `<dt>Résumé</dt><dd>${esc(r.resume)}</dd>` : ""}</dl>${r.q ? `<p class="q">${esc(r.q)}</p>` : ""}</div>
     <div class="remind mtg"><p class="rl">${move ? (r.slot ? `<b>Say yes to the new time,</b> or pick another. ${st} confirms if you change it.` : `<b>Pick a new time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`)
       : r.status === "again" ? `<b>Pick another time.</b> ${st} confirms, then it goes on both calendars with reminders.`
@@ -1121,7 +1183,9 @@ function replyView(){
       <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
       <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
         <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>
-      <label class="mlbl" style="margin:0">Where or how <span class="lite">(optional)</span><input type="text" id="mn" maxlength="80" placeholder="${NOTE_PH[m.type]}" value="${esc(m.note)}"></label></div>
+      <p class="need warn mdmsg" id="mdmsg" aria-live="polite">${m.date ? esc(dateIssue(r, m.date)) : ""}</p>${m.hint ? `<p class="mini mdhint" id="mdhint">${esc(m.hint)}</p>` : ""}
+      <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><input type="text" id="mn" maxlength="80" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}" value="${esc(m.note)}"></label>
+      <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
@@ -1129,11 +1193,15 @@ function replyView(){
     <p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
+  $("md").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, e.target.value); const h = $("mdhint"); if (h) h.hidden = true; m.hint = ""; });
+  $("mn").addEventListener("input", () => { $("mnmsg").textContent = ""; });
   $("acal").addEventListener("change", e => { m.cal = e.target.checked; save(); });
 }
 function alumAnswer(yes){
   const r = reqOf(S.replyTo); if (!r) return;
   const again = r.status === "again", m = S.reply;
+  if (yes){ const di = dateIssue(r, m.date), ni = noteIssue(m);
+    if (di || ni){ $("mdmsg").textContent = di; $("mnmsg").textContent = ni; const el = $(di ? "md" : "mn"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_fix", {day: !!di, contact: !!ni}); return; } }
   // Kept the time the student picked: it's set, no back-and-forth. Changed it (or the student had none that worked): the student confirms.
   const kept = !!(yes && !again && r.slot && m.date === r.slot.date && m.time === r.slot.time);
   if (yes){ r.meet = {type: m.type, date: m.date, time: m.time, note: m.note.trim(), remind: r.meet ? r.meet.remind : true}; r.status = kept ? "confirmed" : "yes"; r.direct = kept; r.againNote = ""; r.skip = false; r.keptOld = false; }
@@ -1409,7 +1477,8 @@ document.addEventListener("click", e => {
       S.flash = r.name; S.lastCancel = r.name; track("cancel_request", {from}); save(); render(); break; }
     case "backlist": backToList(v); break;
     case "skip3": { const r = reqOf(v); if (!r) break; r.skip = true; S.flash = r.name; track("nudge_demo", {again: r.status === "again"}); save(); render(); break; }
-    case "mtype": if (S.reply){ S.reply.type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); const n = $("mn"); if (n) n.placeholder = NOTE_PH[v]; save(); } break;
+    case "mtype": if (S.reply){ S.reply.type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); const n = $("mn"); if (n){ n.placeholder = NOTE_PH[v]; n.inputMode = noteMode(v); }
+      const l = $("mnl"); if (l) l.innerHTML = noteLabel(v); const mm = $("mnmsg"); if (mm) mm.textContent = ""; save(); } break;
     case "alumyes": alumAnswer(true); break;
     case "alumno": alumAnswer(false); break;
     case "alumkeep": { const r = reqOf(S.replyTo); if (!r || !r.moveFrom) break;
