@@ -195,9 +195,9 @@ label .hint{font-weight:400}
 .meet .remindopt{margin:8px 0 12px}.meet .mrow{display:grid;gap:8px}
 .nudge{background:var(--mark);border-radius:14px;padding:12px 14px;margin:12px 0 4px;font-size:15px;color:var(--ink)}.nudge p{margin:0 0 10px}
 .demolinks{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px}.nudgeline{margin:4px 2px 12px}
-.dayrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 8px;scrollbar-width:none}.dayrow::-webkit-scrollbar{display:none}
-.daychip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:68px;padding:8px 10px;line-height:1.2}
-.daychip span{font-size:13px;font-weight:500}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
+.dayrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;margin:0 0 10px}
+.daychip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:8px 4px;line-height:1.2}
+.daychip span{font-size:13px;font-weight:500}.cxback{margin-top:12px}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
 .parts{margin-top:8px}.parts .chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px}.parts .chip small{font-size:12px;font-weight:500;opacity:.8}
 .ahead{display:flex;gap:12px;align-items:center;margin:0 0 6px}
 .av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--plain);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;letter-spacing:.02em}
@@ -504,7 +504,7 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -532,11 +532,28 @@ function availOf(a){
   const parts = [...new Set([PARTS[h % 3].k, ...(h % 4 === 0 ? [PARTS[(h >>> 2) % 3].k] : [])])];
   return {days, parts};
 }
+// Major holidays: no meeting times are offered on these days.
+// New Year's Eve and Day, MLK Day, Easter Sunday, Memorial Day, Juneteenth, July 4, Labor Day,
+// Thanksgiving and the day after, Christmas Eve and Christmas Day.
+function easter(y){ const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+  g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
+  m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, mo - 1, da); }
+function isHoliday(d){
+  const mo = d.getMonth() + 1, da = d.getDate(), wd = d.getDay(), nth = Math.ceil(da / 7), lastWeek = da + 7 > new Date(d.getFullYear(), mo, 0).getDate();
+  if (["1-1", "6-19", "7-4", "12-24", "12-25", "12-31"].includes(`${mo}-${da}`)) return true;
+  if (mo === 1 && wd === 1 && nth === 3) return true;                   // Martin Luther King Jr. Day
+  if (mo === 5 && wd === 1 && lastWeek) return true;                    // Memorial Day
+  if (mo === 9 && wd === 1 && nth === 1) return true;                   // Labor Day
+  if (mo === 11 && wd === 4 && da >= 22 && da <= 28) return true;       // Thanksgiving
+  if (mo === 11 && wd === 5 && da >= 23 && da <= 29) return true;       // the day after Thanksgiving
+  return ymd(d) === ymd(easter(d.getFullYear()));                       // Easter Sunday
+}
 function slotsFor(a, span = 14){
   const av = availOf(a), out = [], base = new Date(); base.setHours(0, 0, 0, 0);
   for (let i = 1; i <= span; i++){
     const d = new Date(base); d.setDate(base.getDate() + i);
-    if (!av.days.includes(d.getDay())) continue;
+    if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
     const times = PARTS.filter(p => av.parts.includes(p.k)).flatMap(p => p.t);
     if (times.length) out.push({date: ymd(d), times});
   }
@@ -581,20 +598,26 @@ function valid(v){
   if (["welcome", "majors", "interests", "join", "mine"].includes(v)) return true;
   if (v === "alumni") return !!S.major || S.areas.length > 0;
   if (v === "request") return !!S.alum;
-  if (v === "sent") return !!S.last;
+  if (v === "sent") return !!S.last && !lastCancelled();
   if (v === "preview") return needJoin().length === 0;
   if (v === "joined") return !!S.joined;
   if (v === "reply"){ const r = reqOf(S.replyTo); return !!r && r.status !== "cancelled"; }
   return false;
 }
-function go(v, replace){
-  S.view = v;
-  history[replace ? "replaceState" : "pushState"]({v}, "", "#" + v);
-  render(); window.scrollTo(0, 0);
+// The "Request sent" page is gone once that request is cancelled, so it never looks like it still went out.
+const lastCancelled = () => !!S.last && (reqOf(S.last.alum.name) || {}).status === "cancelled";
+// Each history entry is numbered (i), so going Back can step over a page that no longer applies.
+function go(v, replace, y){
+  S.view = v; if (!replace) S.hi++;
+  history[replace ? "replaceState" : "pushState"]({v, i: S.hi}, "", "#" + v);
+  render(); window.scrollTo(0, y || 0);
+  if (y) requestAnimationFrame(() => window.scrollTo(0, y));
 }
 window.addEventListener("popstate", e => {
   formLeft("browser_back");
-  const v = (e.state && e.state.v) || location.hash.slice(1);
+  const st = e.state || {}, v = st.v || location.hash.slice(1), i = typeof st.i === "number" ? st.i : S.hi, dir = i < S.hi ? -1 : 1;
+  S.hi = i;
+  if (v === "sent" && lastCancelled()) { history.go(dir); return; }
   if (valid(v)) { S.view = v; render(); }
   else go("welcome", true);
 });
@@ -839,6 +862,7 @@ function resetTime(){ S.slot = null; S.slotDay = null; S.noneWork = false; S.fre
 function drawTimes(){
   const tw = $("tw"); if (!tw || !S.alum) return;
   const days = slotsFor(S.alum), f = esc(first(S.alum.name));
+  if (S.slot && !days.some(x => x.date === S.slot.date && x.times.includes(S.slot.time))) S.slot = null;
   if (!days.some(x => x.date === S.slotDay)) S.slotDay = S.slot && days.some(x => x.date === S.slot.date) ? S.slot.date : (days[0] && days[0].date);
   const day = days.find(x => x.date === S.slotDay), on = (d, t) => !S.noneWork && S.slot && S.slot.date === d && S.slot.time === t;
   const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
@@ -874,7 +898,7 @@ function requestView(){
       <div id="rz"></div>
       <div class="field" id="tf"><span class="lbl">Pick a time<span class="hint">From ${esc(first(a.name))}'s open times. 30 minutes.</span></span><div id="tw"></div></div>
       <p class="ctx" id="ctx"></p>
-      <p class="mini nudgeline">If ${esc(first(a.name))} hasn't answered in 3 days, YesList sends a reminder and lets you know.</p>
+      <p class="mini nudgeline">In the real app, if ${esc(first(a.name))} hasn't answered in 3 days, YesList reminds ${esc(first(a.name))} and lets you know.</p>
       <button class="btn" id="send" type="submit">Send request</button>
       <p class="need" id="need"></p>
     </form>`;
@@ -894,7 +918,7 @@ function requestView(){
     S.requested.add(a.name); a.used = (a.used || 0) + 1;
     S.sent = S.sent.filter(x => !(x.name === a.name && x.status === "cancelled"));
     S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date(), status:"wait",
-      first:S.last.first, ctx:S.last.ctx, q:S.last.q, resume:S.last.resume ? S.last.resume.name : "", slot:S.last.slot, freeNote:S.last.freeNote});
+      first:S.last.first, ctx:S.last.ctx, q:S.last.q, resume:S.last.resume ? S.last.resume.name : "", slot:S.last.slot, freeNote:S.last.freeNote, from:S.listAt});
     track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, year: !!S.year, starters: FORM.starters, edited: FORM.edited(), time: S.noneWork ? "none_work" : "picked"});
     FORM.left = true; S.q = ""; S.offer = null; S.resume = null; resetTime();
     go("sent", true); });
@@ -909,10 +933,9 @@ const pad2 = n => String(n).padStart(2, "0");
 const fmtDay = d => d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
 const icsTime = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
 const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-// A reminder event: when it happens, how long, and when the phone should alert (alert "PT0M" = at the time, "-P1D" = a day before).
-// A reminder event: when it happens, how long, and when the phone should alert (alert "PT0M" = at the time, "-P3D" = 3 days before).
+// A reminder event: when it happens, how long, and when the phone should alert ("-P3D" = 3 days before, "-PT2H" = 2 hours before).
 function reminder(kind, key){
-  // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and on the day, 2 hours before.
+  // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and 2 hours before.
   const r = reqOf(key) || S.sent[0], m = r.meet;
   if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: 30, alert: ["-P3D", "-PT2H"],
     details: `${r.first || "A Xavier student"} asked about ${r.offer}.${m.note ? ` You wrote: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
@@ -967,7 +990,7 @@ function sentView(){
       ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
       ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : L.resumeLater ? `<dt>Résumé</dt><dd>Will send after ${esc(first(L.alum.name))} says yes</dd>` : ""}</dl>
       <p class="q">${esc(L.q)}</p></div>
-    <div class="remind"><p class="rl" style="margin:0"><b>No answer in 3 days?</b> YesList sends ${esc(first(L.alum.name))} a reminder and lets you know, so you're never left wondering.</p></div>
+    <div class="remind"><p class="rl" style="margin:0"><b>No answer in 3 days?</b> In the real app, YesList reminds ${esc(first(L.alum.name))} and lets you know. In this demo, tap “Skip ahead 3 days” in My requests to see it.</p></div>
     <p class="demo">Class demo: nothing was actually sent${L.resume ? ", and your résumé never left this phone" : ""}.</p>
     <div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
       <button class="btn ghost" data-act="mine">See my requests</button>
@@ -985,7 +1008,7 @@ function reqCard(r){
   if (r.status === "yes") body = `<div class="status"><span class="pill yes">${f} said yes</span></div>
     <div class="meet">${r.slot && !r.againAt ? `<p class="mini" style="margin:0 0 6px">${f} suggested a different time:</p>` : ""}${when}
       <label class="remindopt"><input type="checkbox" class="mrem" data-k="${k}" ${m.remind === false ? "" : "checked"}>
-        <span>Remind me 3 days before and the day of<small>The day-of reminder comes 2 hours before.</small></span></label>
+        <span>Remind me 3 days before and 2 hours before</span></label>
       <div class="mrow"><button type="button" class="btn" data-act="confirm" data-v="${k}">Confirm</button>
         <button type="button" class="btn ghost" data-act="againopen" data-v="${k}">Ask for another time</button></div>
       <div class="again" id="ag-${slug(r.name)}" hidden><label class="mlbl">When works better? <span class="lite">(optional)</span>
@@ -995,7 +1018,7 @@ function reqCard(r){
     <div class="meet">${when}
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>
       ${calBtns("meeting", r.name)}
-      <p class="mini" style="margin:10px 0 0">In the pilot, you both get each other's email here so you can reach each other.</p></div>`;
+      <p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p></div>`;
   else if (r.status === "again" || r.status === "wait" || !r.status){
     const nud = nudged(r), again = r.status === "again";
     body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
@@ -1006,7 +1029,8 @@ function reqCard(r){
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
   else if (r.status === "cancelled") body = `<div class="status"><span class="pill no">Cancelled</span></div>
-    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${r.cancelledFrom === "confirmed" ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>`;
+    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${r.cancelledFrom === "confirmed" ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>
+    ${r.name === S.lastCancel ? `<div class="stack cxback"><button type="button" class="btn" data-act="backlist" data-v="${k}">${esc(backLabel(r.from))}</button></div>` : ""}`;
   // Cancel anytime before the meeting: one tap, then a quick "are you sure".
   const live = !["no", "cancelled"].includes(r.status), conf = r.status === "confirmed";
   const cancel = live ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">${conf ? "Cancel meeting" : "Cancel request"}</button>
@@ -1014,6 +1038,19 @@ function reqCard(r){
       <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
   return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
+}
+// Where "Back to ... alumni" goes after a cancel: the list the student found that alum in.
+function backLabel(f){
+  if (!f) return S.major ? `Back to ${S.major} alumni` : "Find another alum";
+  if (f.view === "majors") return f.search ? "Back to your search" : "Back to majors";
+  return f.major ? `Back to ${f.major} alumni` : "Back to alumni in your interests";
+}
+function backToList(name){
+  const r = reqOf(name), f = r && r.from; S.lastCancel = null;
+  if (!f){ if (S.major || S.areas.length) go("alumni"); else go("majors"); return; }
+  Object.assign(S, {major: f.major, areas: f.areas.slice(), search: f.search || "", optOnly: !!f.optOnly});
+  track("back_to_list", {from: f.view});
+  go(f.view === "majors" || !(f.major || f.areas.length) ? "majors" : "alumni", false, f.y);
 }
 function mineView(){
   const n = S.sent.length;
@@ -1148,7 +1185,7 @@ function joinView(){
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
       <div class="chipset parts" role="group" aria-label="Times of day">${PARTS.map(p =>
         `<button type="button" class="chip" role="checkbox" data-act="jpart" data-v="${p.k}" aria-checked="${d.parts.includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div>
-      <p class="mini" style="margin:10px 0 0">YesList reminds you before every meeting, and nudges you if a request has waited 3 days.</p></div>
+      <p class="mini" style="margin:10px 0 0">Add each meeting to your calendar with reminders 3 days and 2 hours before. In the real app, YesList also nudges you if a request has waited 3 days.</p></div>
     <div class="field"><span class="lbl" id="optlb">Does your employer hire international students on OPT or CPT?<span class="hint">OPT and CPT let international students work in their field during or after school. If you say yes, your card shows "OPT/CPT friendly, as far as you know."</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="optlb">${[["yes","Yes"],["no","No"],["unsure","Not sure"]].map(([v, l]) =>
         `<button type="button" class="chip" role="radio" data-act="jopt" data-v="${v}" aria-checked="${d.opt === v}">${l}</button>`).join("")}</div></div>
@@ -1332,7 +1369,8 @@ document.addEventListener("click", e => {
       r.cancelledFrom = from; r.status = "cancelled"; r.skip = false; S.requested.delete(r.name);
       const a = ALUMNI.find(x => x.name === r.name); if (a && a.used) a.used -= 1;
       if (S.reply && S.reply.for === r.name) S.reply = null;
-      S.flash = r.name; track("cancel_request", {from}); save(); render(); break; }
+      S.flash = r.name; S.lastCancel = r.name; track("cancel_request", {from}); save(); render(); break; }
+    case "backlist": backToList(v); break;
     case "skip3": { const r = reqOf(v); if (!r) break; r.skip = true; S.flash = r.name; track("nudge_demo", {again: r.status === "again"}); save(); render(); break; }
     case "mtype": if (S.reply){ S.reply.type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); const n = $("mn"); if (n) n.placeholder = NOTE_PH[v]; save(); } break;
     case "alumyes": alumAnswer(true); break;
@@ -1356,7 +1394,8 @@ document.addEventListener("click", e => {
     case "area": S.areas = S.areas.includes(v) ? S.areas.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.areas.includes(id));
       interestsView(); { const b = document.querySelector(`.area[data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "show": if (S.areas.length){ track("pick_interests", {areas: S.areas.join(",")}); go("alumni"); } break;
-    case "request": track("tap_request", {from: t.dataset.from}); S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
+    case "request": track("tap_request", {from: t.dataset.from});
+      S.listAt = {view: S.view, major: S.major, areas: S.areas.slice(), search: S.search, optOnly: S.optOnly, y: Math.round(window.scrollY)}; S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
     case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); updateSend(); save(); break;
     case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
       drawStarters(); drawResume(); updateSend(); save(); break;
@@ -1398,7 +1437,7 @@ function save(){
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
       requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
-      last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined,
+      last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined, listAt: S.listAt, lastCancel: S.lastCancel,
       used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
   } catch (e) {}
 }
@@ -1412,7 +1451,7 @@ function restore(){
     Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
       offer: d.offer || null, first: d.first || "", year: d.year || "", q: d.q || "", resume: d.resume || null,
       requested: new Set(d.requested || []), sent: (d.sent || []).map(r => Object.assign({}, r, {time: new Date(r.time)})),
-      optOnly: !!d.optOnly, wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null,
+      optOnly: !!d.optOnly, wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null, listAt: d.listAt || null, lastCancel: d.lastCancel || null,
       last: d.last && byName(d.last.alum) ? Object.assign({}, d.last, {alum: byName(d.last.alum)}) : null});
     return d.v || null;
   } catch (e) { return false; }
@@ -1423,9 +1462,10 @@ const start = location.hash.slice(1);
 const was = restore();
 const back = was && start === was && valid(was) && was !== "welcome";
 track("open", {entry: start || "welcome", restored: !!back});
-if (back){ S.view = was; history.replaceState({v: was}, "", "#" + was); render(); }
+S.hi = history.state && typeof history.state.i === "number" ? history.state.i : 0;
+if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + was); render(); }
 else {
-  history.replaceState({v:"welcome"}, "", "#welcome");
+  history.replaceState({v:"welcome", i: S.hi}, "", "#welcome");
   if (start === "join") go("join");
   else if (start === "students" || start === "majors") go("majors");
   else render();
