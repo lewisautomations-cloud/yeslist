@@ -204,6 +204,7 @@ label .hint{font-weight:400}
 .av img{width:100%;height:100%;object-fit:cover;display:block}.av.lg{width:72px;height:72px;font-size:24px}
 .phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
+.mvbox{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mvbox .dayrow{margin:0}.mvbox .mrow{margin-top:4px}.mvrow{margin-top:12px}.moved{margin:0 0 10px}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -504,7 +505,7 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -950,8 +951,8 @@ const reqOf = name => S.sent.find(x => x.name === name) || null;
 const slug = n => String(n).replace(/[^A-Za-z0-9]/g, "-");
 // No answer from the alum in 3 days: YesList reminds the alum and tells the student (a text or email in the pilot).
 const NUDGE_DAYS = 3;
-const waitingSince = r => new Date(r.status === "again" && r.againAt ? r.againAt : r.time);
-const nudged = r => (!r.status || r.status === "wait" || r.status === "again") && (r.skip || Date.now() - waitingSince(r) >= NUDGE_DAYS * 864e5);
+const waitingSince = r => new Date(r.status === "again" && r.againAt ? r.againAt : r.status === "move" && r.moveAt ? r.moveAt : r.time);
+const nudged = r => (!r.status || ["wait", "again", "move"].includes(r.status)) && (r.skip || Date.now() - waitingSince(r) >= NUDGE_DAYS * 864e5);
 function meetDate(m){ const [y, mo, da] = m.date.split("-").map(Number), [h, mi] = m.time.split(":").map(Number); return new Date(y, mo - 1, da, h || 0, mi || 0); }
 const meetWhen = m => `${fmtDay(meetDate(m))} at ${fmtTime(meetDate(m))}`;
 const meetLine = m => `${m.type} on ${meetWhen(m)}`;
@@ -1017,10 +1018,21 @@ function reqCard(r){
         <button type="button" class="btn ghost" data-act="againsend" data-v="${k}">Send to ${f}</button></div></div>`;
   else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
     <div class="meet">${when}
-      <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>
+      ${r.keptOld ? `<p class="mini" style="margin:0 0 10px">${f} can't move it, so it stays at this time. Can't make it? Cancel the meeting below.</p>`
+        : `${r.moveFrom ? `<p class="mini moved"><b>Moved from ${esc(meetWhen(r.moveFrom))}.</b> If that one's on your calendar, delete it there.</p>` : ""}
+      <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
       ${!r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
-      <p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p></div>`;
+      <p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>
+      ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
+  else if (r.status === "move"){
+    const nud = nudged(r), o = r.moveFrom || m;
+    body = `<div class="status"><span class="pill wait">${nud ? `Reminded ${f}` : `Asked ${f} to reschedule`}</span></div>
+      <div class="meet"><p class="mwhen">${esc(o.type)} on ${esc(meetWhen(o))}</p>
+        <p class="mnote">${r.slot ? `You asked to move it to ${esc(meetWhen(r.slot))}.` : `You asked to move it. You're free: ${esc(r.freeNote)}.`} Waiting for ${f} to confirm.</p></div>
+      ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p></div>` : ""}
+      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Class demo: skip ahead 3 days</button>`}</div>`;
+  }
   else if (r.status === "again" || r.status === "wait" || !r.status){
     const nud = nudged(r), again = r.status === "again";
     body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
@@ -1031,15 +1043,33 @@ function reqCard(r){
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
   else if (r.status === "cancelled") body = `<div class="status"><span class="pill no">Cancelled</span></div>
-    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${r.cancelledFrom === "confirmed" ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>
+    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>
     ${r.name === S.lastCancel ? `<div class="stack cxback"><button type="button" class="btn" data-act="backlist" data-v="${k}">${esc(backLabel(r.from))}</button></div>` : ""}`;
   // Cancel anytime before the meeting: one tap, then a quick "are you sure".
-  const live = !["no", "cancelled"].includes(r.status), conf = r.status === "confirmed";
+  const live = !["no", "cancelled"].includes(r.status), conf = ["confirmed", "move"].includes(r.status);
   const cancel = live ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">${conf ? "Cancel meeting" : "Cancel request"}</button>
     <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b> ${f} gets a note so nobody's left waiting.</p>
       <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
   return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
+}
+// Reschedule a confirmed meeting: pick a new 30-minute time from the alum's open times (not the current one), or say when you're free.
+function mvBox(r){
+  const f = esc(first(r.name)), k = esc(r.name), a = ALUMNI.find(x => x.name === r.name), mv = S.mv, cur = r.meet;
+  const days = a ? slotsFor(a).map(x => ({date: x.date, times: x.times.filter(t => !(x.date === cur.date && t === cur.time))})).filter(x => x.times.length) : [];
+  if (!days.length) mv.none = true;
+  if (!days.some(x => x.date === mv.day)) mv.day = mv.slot ? mv.slot.date : (days[0] && days[0].date);
+  const day = days.find(x => x.date === mv.day), on = (d, t) => !mv.none && mv.slot && mv.slot.date === d && mv.slot.time === t;
+  const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
+  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 30 minutes. ${f} confirms it.</span></p>
+    ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="mvday" data-v="${x.date}" aria-checked="${x.date === mv.day}">
+        <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
+      ${day && !mv.none ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="mvslot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}
+      <button type="button" class="linklike" style="justify-self:start" data-act="mvnone" aria-expanded="${mv.none}">${mv.none ? "Pick one of the times instead" : "None of these work"}</button>` : ""}
+    ${mv.none ? `<label class="mlbl" style="margin:0">When are you free?<input type="text" id="mvnote" maxlength="80" placeholder="e.g., weekdays after 3 PM" value="${esc(mv.note)}"></label>` : ""}
+    <p class="need warn" id="mvneed"></p>
+    <div class="mrow"><button type="button" class="btn" data-act="mvsend" data-v="${k}">Send to ${f}</button>
+      <button type="button" class="btn ghost" data-act="mvclose" data-v="${k}">Keep this time</button></div></div>`;
 }
 // Where "Back to ... alumni" goes after a cancel: the list the student found that alum in.
 function backLabel(f){
@@ -1063,6 +1093,7 @@ function mineView(){
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
       <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
   view.querySelectorAll(".mrem").forEach(c => c.addEventListener("change", () => { const r = reqOf(c.dataset.k); if (r){ r.meet.remind = c.checked; save(); } }));
+  const mvn = $("mvnote"); if (mvn) mvn.addEventListener("input", e => { if (S.mv) S.mv.note = e.target.value; const n = $("mvneed"); if (n) n.textContent = ""; });
   if (S.flash){ const el = document.getElementById("rq-" + slug(S.flash)); S.flash = null; if (el) setTimeout(() => el.scrollIntoView({block: "center"}), 30); }
 }
 
@@ -1077,13 +1108,14 @@ function replyDraft(r){
 }
 function replyView(){
   const r = reqOf(S.replyTo); if (!r || r.status === "cancelled"){ go("mine", true); return; }
-  const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r);
-  header(`New request for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
-  view.innerHTML = `${nudged(r) && r.status !== "again" ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
+  const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r), move = r.status === "move" && r.moveFrom;
+  header(`${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
+  view.innerHTML = `${move ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} needs to move your ${esc(r.moveFrom.type.toLowerCase())} on ${esc(meetWhen(r.moveFrom))}.</b> ${r.slot ? `${st} picked a new time from your open times.` : `None of your open times work for ${st}.`} Once the new time is set, delete the old one from your calendar.</div>` : ""}${nudged(r) && !["again", "move"].includes(r.status) ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
     <div class="copy"><dl><dt>From</dt><dd>${st}${r.ctx ? `, ${esc(r.ctx)}` : ""}</dd><dt>Asking about</dt><dd>${esc(r.offer)}</dd>
       ${r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
       ${r.resume ? `<dt>Résumé</dt><dd>${esc(r.resume)}</dd>` : ""}</dl>${r.q ? `<p class="q">${esc(r.q)}</p>` : ""}</div>
-    <div class="remind mtg"><p class="rl">${r.status === "again" ? `<b>Pick another time.</b> ${st} confirms, then it goes on both calendars with reminders.`
+    <div class="remind mtg"><p class="rl">${move ? (r.slot ? `<b>Say yes to the new time,</b> or pick another. ${st} confirms if you change it.` : `<b>Pick a new time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`)
+      : r.status === "again" ? `<b>Pick another time.</b> ${st} confirms, then it goes on both calendars with reminders.`
       : r.slot ? `<b>Say yes.</b> ${st} picked one of your open times. Change it only if you need to.`
       : `<b>Say yes and pick a time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`}</p>
       <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
@@ -1093,7 +1125,7 @@ function replyView(){
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
-      <button class="btn ghost" data-act="alumno">Not this month</button></div>
+      ${move ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
     <p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
@@ -1104,7 +1136,7 @@ function alumAnswer(yes){
   const again = r.status === "again", m = S.reply;
   // Kept the time the student picked: it's set, no back-and-forth. Changed it (or the student had none that worked): the student confirms.
   const kept = !!(yes && !again && r.slot && m.date === r.slot.date && m.time === r.slot.time);
-  if (yes){ r.meet = {type: m.type, date: m.date, time: m.time, note: m.note.trim(), remind: r.meet ? r.meet.remind : true}; r.status = kept ? "confirmed" : "yes"; r.direct = kept; r.againNote = ""; r.skip = false; }
+  if (yes){ r.meet = {type: m.type, date: m.date, time: m.time, note: m.note.trim(), remind: r.meet ? r.meet.remind : true}; r.status = kept ? "confirmed" : "yes"; r.direct = kept; r.againNote = ""; r.skip = false; r.keptOld = false; }
   else r.status = "no";
   // The alum's calendar only gets the meeting once the time is final: now if they kept the student's time,
   // otherwise when the student confirms. No stale events while times go back and forth.
@@ -1380,6 +1412,22 @@ document.addEventListener("click", e => {
     case "mtype": if (S.reply){ S.reply.type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); const n = $("mn"); if (n) n.placeholder = NOTE_PH[v]; save(); } break;
     case "alumyes": alumAnswer(true); break;
     case "alumno": alumAnswer(false); break;
+    case "alumkeep": { const r = reqOf(S.replyTo); if (!r || !r.moveFrom) break;
+      r.meet = Object.assign({}, r.moveFrom); r.status = "confirmed"; r.keptOld = true; r.direct = false; r.alumLater = false; r.skip = false;
+      S.reply = null; S.flash = r.name; track("alum_keep_time"); save(); history.back(); break; }
+    case "mvopen": S.mv = {name: v, day: null, slot: null, none: false, note: ""}; S.flash = v; track("reschedule_open"); render(); break;
+    case "mvclose": S.mv = null; render(); break;
+    case "mvday": if (S.mv){ S.mv.day = v; render(); } break;
+    case "mvslot": if (S.mv){ const [date, time] = v.split("|"); S.mv.slot = {date, time}; S.mv.day = date; S.mv.none = false; render(); } break;
+    case "mvnone": if (S.mv){ S.mv.none = !S.mv.none; if (S.mv.none) S.mv.slot = null; render(); const n = $("mvnote"); if (n) n.focus(); } break;
+    case "mvsend": { const r = reqOf(v), mv = S.mv; if (!r || !mv || r.status !== "confirmed") break;
+      const need = !mv.none && !mv.slot ? "Pick a new time." : mv.none && !mv.note.trim() ? "Say when you're free." : "";
+      if (need){ const n = $("mvneed"); if (n) n.textContent = need; break; }
+      r.moveFrom = Object.assign({}, r.meet); r.moveAt = new Date().toISOString(); r.status = "move";
+      r.slot = mv.none ? null : mv.slot; r.freeNote = mv.none ? mv.note.trim().slice(0, 80) : "";
+      r.keptOld = false; r.direct = false; r.alumLater = false; r.skip = false; r.againAt = null; r.againNote = "";
+      if (S.reply && S.reply.for === r.name) S.reply = null;
+      S.mv = null; S.flash = r.name; track("reschedule_send", {time: r.slot ? "picked" : "none_work"}); save(); render(); break; }
     case "confirm": { const r = reqOf(v); if (!r) break; r.status = "confirmed"; S.flash = r.name;
       if (r.meet.remind !== false){ addToCalendar("meeting", r.name); track("add_reminder", {kind: "meeting", cal: "file", auto: true}); }
       track("meet_confirm", {type: r.meet.type, remind: r.meet.remind !== false, alum_later: !!r.alumLater}); save(); render(); break; }
