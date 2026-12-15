@@ -1256,7 +1256,7 @@ function joinView(){
       <div id="jmr"></div></div>
     ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
-    ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Cincinnati, OH"')}
+    ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Type your city"')}
     <div class="field"><span class="lbl">Photo <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Shows on your card, so students recognize who they're asking. A clear photo of your face works best.</span></span>
       <div id="jphw"></div></div>
     <div class="field"><label for="jl">LinkedIn profile<span class="hint">Students tap it to see who you are before they ask. Open your profile, copy its link, then come back and paste.</span></label>
@@ -1313,7 +1313,7 @@ function joinView(){
     d.offers = [...view.querySelectorAll("[data-offer]:checked")].map(x => x.dataset.offer); updateJoin(); }));
   view.querySelectorAll(".fitin").forEach(c => c.addEventListener("input", () => { d.fit[+c.dataset.i] = c.value; }));
   $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
-    if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length}); return; }
+    if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length, fields: m.map(x => x.id).join(",")}); return; }
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
   drawAreas(); drawHelps(); drawCustom(); drawPhoto(); updateJoin();
 }
