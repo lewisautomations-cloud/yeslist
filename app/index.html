@@ -7,6 +7,7 @@
 <link rel="icon" href="../icons/favicon.ico" sizes="any">
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script>try{if(sessionStorage.getItem("yl-splash"))document.documentElement.classList.add("nosplash")}catch(e){document.documentElement.classList.add("nosplash")}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap" rel="stylesheet">
@@ -216,8 +217,81 @@ label .hint{font-weight:400}
 .banner{background:var(--mark);border-radius:14px;padding:12px 14px;margin:14px 0 0;font-size:15px;color:var(--ink)}
 .need{font-size:14px;color:var(--muted);text-align:center;margin:8px 0 0}.need:empty{display:none}
 </style>
+<style>
+/* Opening animation: the yellow icon opens up, the hand waves once, "YesList" types out,
+   then the yellow shrinks into the highlighter stripe under the word and the app fades in. */
+@font-face{font-family:"YL Serif";font-weight:600;src:url(data:font/woff;base64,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) format("woff")}
+.splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nosplash .splash{display:none}
+.splash .sheet{position:absolute;inset:0;background:#FBE45B}
+.splash .stage{position:relative;display:grid;justify-items:center;gap:6px}
+.splash .hand{width:min(34vw,150px);height:min(34vw,150px);fill:#141414;transform-origin:52% 95%}
+.splash .word{position:relative;font:600 clamp(52px,15vw,84px)/1 "YL Serif","Source Serif 4",Georgia,serif;color:#141414;letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:baseline}
+.splash .word i{font-style:normal;opacity:0}
+.splash .caret{position:absolute;left:0;top:.12em;width:.07em;height:.8em;background:currentColor;opacity:0}
+.splash .caret.on{animation:blink .9s steps(1) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.splash .skip{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:#141414;opacity:.55}
+</style>
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="sheet" id="spSheet"></div>
+  <div class="stage">
+    <svg class="hand" id="spHand" viewBox="0 0 24 24"><path d="M8.2 3.6c.7 0 1.3.6 1.3 1.3v6h.6V3.3c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v7.6h.6V4.1c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v7.4h.6V6.6c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v8.1c0 4-2.9 7.3-6.9 7.3-2.4 0-4.2-1-5.6-3l-3.4-4.9c-.4-.6-.3-1.4.3-1.9.6-.4 1.4-.3 1.9.2l1.9 2.2V4.9c0-.7.6-1.3 1.3-1.3z"/></svg>
+    <div class="word" id="spWord"><i>Y</i><i>e</i><i>s</i><i>L</i><i>i</i><i>s</i><i>t</i><span class="caret" id="spCaret"></span></div>
+  </div>
+  <div class="skip" id="spSkip">Tap to skip</div>
+</div>
+<script>
+{
+const splash = document.getElementById("splash");
+if (splash && !document.documentElement.classList.contains("nosplash")){
+  try { sessionStorage.setItem("yl-splash", "1"); } catch (e) {}
+  const $ = id => document.getElementById(id), sheet = $("spSheet"), hand = $("spHand"), word = $("spWord"), caret = $("spCaret"), skip = $("spSkip");
+  const letters = [...word.querySelectorAll("i")], reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let done = false;
+  const anim = (el, kf, opt) => el.animate(kf, Object.assign({fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)"}, opt));
+  const finish = async ms => {
+    if (done) return; done = true;
+    letters.forEach(l => l.style.opacity = 1); caret.classList.remove("on");
+    const a = anim(splash, [{opacity: 1}, {opacity: 0}], {duration: ms, easing: "ease-out"});
+    anim(word, [{transform: "scale(1)"}, {transform: "scale(1.04)"}], {duration: ms});
+    await a.finished.catch(() => {}); splash.remove();
+  };
+  const live = () => !done;
+  splash.addEventListener("click", () => finish(220));
+  addEventListener("keydown", () => finish(220), {once: true});
+  (async () => {
+    if (reduce){ letters.forEach(l => l.style.opacity = 1); await wait(700); return finish(250); }
+    // 1. the yellow app icon you tapped opens up into the screen
+    const h = hand.getBoundingClientRect(), sp = splash.getBoundingClientRect(), side = h.width * 1.45, cx = h.left + h.width / 2 - sp.left, cy = h.top + h.height * .52 - sp.top;
+    const icon = `inset(${cy - side / 2}px ${sp.width - cx - side / 2}px ${sp.height - cy - side / 2}px ${cx - side / 2}px round ${side * .225}px)`;
+    caret.style.left = letters[0].offsetLeft + "px";
+    anim(sheet, [{clipPath: icon}, {clipPath: "inset(0px 0px 0px 0px round 0px)"}], {duration: 460, easing: "cubic-bezier(.7,0,.2,1)"});
+    await wait(300); if (!live()) return;
+    // 2. one wave from the wrist
+    anim(hand, [{transform: "translateY(10px) rotate(0deg)", offset: 0}, {transform: "translateY(0) rotate(-22deg)", offset: .35}, {transform: "rotate(18deg)", offset: .75}, {transform: "rotate(0deg)", offset: 1}], {duration: 720, easing: "ease-in-out"});
+    await wait(600); if (!live()) return;
+    // 3. YesList types out, the cursor following the letters
+    caret.style.opacity = 1;
+    for (const l of letters){ await wait(85); if (!live()) return; l.style.opacity = 1; caret.style.left = (l.offsetLeft + l.offsetWidth + 2) + "px"; }
+    caret.classList.add("on"); skip.style.opacity = 0;
+    await wait(520); if (!live()) return;
+    // 4. the yellow shrinks into the highlighter stripe under the word, like the logo
+    const s = splash.getBoundingClientRect(), a0 = letters[0].getBoundingClientRect(), a1 = letters[letters.length - 1].getBoundingClientRect(), fs = parseFloat(getComputedStyle(word).fontSize);
+    const pad = fs * .1, base = a0.bottom - fs * .15;
+    const top = base - fs * .30 - s.top, bot = s.bottom - (base + fs * .10), left = a0.left - pad - s.left, right = s.right - (a1.right + pad);
+    caret.classList.remove("on"); caret.style.opacity = 0;
+    anim(sheet, [{clipPath: "inset(0px 0px 0px 0px)", background: "#FBE45B"}, {clipPath: `inset(${top}px ${right}px ${bot}px ${left}px)`, background: dark ? "#5D5529" : "#FBE45B"}], {duration: 640, easing: "cubic-bezier(.65,0,.35,1)"});
+    if (dark){ anim(word, [{color: "#141414"}, {color: "#F2F2EE"}], {duration: 640}); anim(hand, [{fill: "#141414"}, {fill: "#F2F2EE"}], {duration: 640}); }
+    await wait(1000); if (!live()) return;
+    finish(420);
+  })();
+} else if (splash) splash.remove();
+}
+</script>
 <script>
 // Usage counts with PostHog. Paste the project key (starts with phc_) between the quotes to turn it on; empty means off.
 // Same key goes in both index.html (page) and app/index.html (app).
