@@ -195,7 +195,7 @@ label .hint{font-weight:400}
 .pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}.pill.wait{background:var(--tint);color:var(--ink)}
 .pill.yes{background:var(--solid);color:var(--onsolid)}.pill.no{background:var(--plain);color:var(--ink)}.pill svg{width:13px;height:13px}
 .meet{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
-.meet .mwhen{font-weight:700;font-size:17px;margin:0 0 4px}.meet .mnote{margin:0 0 10px;color:var(--soft);font-size:15px}
+.meet .mwhen{font-weight:700;font-size:17px;margin:0 0 4px}.meet .mnote{margin:0 0 10px;color:var(--soft);font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
 .meet .remindopt{margin:8px 0 12px}.meet .mrow{display:grid;gap:8px}
 .nudge{background:var(--mark);border-radius:14px;padding:12px 14px;margin:12px 0 4px;font-size:15px;color:var(--ink)}.nudge p{margin:0 0 10px}
 .demolinks{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px}.nudgeline{margin:4px 2px 12px}
@@ -209,7 +209,7 @@ label .hint{font-weight:400}
 .phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
 .mvbox{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mvbox .dayrow{margin:0}.mvbox .mrow{margin-top:4px}.mvrow{margin-top:12px}.moved{margin:0 0 10px}
-.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
+.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg textarea{min-height:52px;resize:none;overflow:hidden}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -1012,7 +1012,8 @@ const APP_URL = "https://yohanlewis.org/yeslist/app/";
 const pad2 = n => String(n).padStart(2, "0");
 const fmtDay = d => d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
 const icsTime = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
-const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsFold = line => { const out = []; let rest = [...line]; out.push(rest.splice(0, 73).join("")); while (rest.length) out.push(" " + rest.splice(0, 72).join("")); return out.join("\r\n"); };
 // A reminder event: when it happens, how long, and when the phone should alert ("-P3D" = 3 days before, "-PT2H" = 2 hours before).
 function reminder(kind, key){
   // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and 2 hours before.
@@ -1027,21 +1028,26 @@ const NOTE_PH = {"Meeting": "e.g., coffee near campus", "Phone call": "e.g., 513
 // Phone and video calls need the alum's number or link (required); a meeting's "where or how" stays optional.
 const noteLabel = t => t === "Phone call" ? "Your number" : t === "Video call" ? "Video link" : `Where or how <span class="lite">(optional)</span>`;
 const noteMode = t => t === "Phone call" ? "tel" : t === "Video call" ? "url" : "text";
-const PHONE = /^\+?[\d\s().-]{7,20}$/;
-const isPhone = n => PHONE.test((n || "").trim()) && (n || "").replace(/\D/g, "").length >= 7;
 function linkOf(n){ const t = (n || "").trim(); if (!t || /\s/.test(t)) return null;
   try { const u = new URL(/^https?:\/\//i.test(t) ? t : "https://" + t); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : null; } catch (e) { return null; } }
+// The first phone number or link inside the note, however long the note is.
+function phoneIn(n){ const x = (n || "").match(/\+?\(?\d[\d\s().-]{5,}\d/); if (!x) return null; const dg = x[0].replace(/\D/g, "").length; return dg >= 7 && dg <= 15 ? {text: x[0], index: x.index, href: "tel:" + x[0].replace(/[^\d+]/g, "")} : null; }
+function urlIn(n){ const x = (n || "").match(/https?:\/\/[^\s<>"]+|(?:[\w-]+\.)+[a-z]{2,}(?:\/[^\s<>"]*)?/i); if (!x) return null;
+  const t = x[0].replace(/[.,;:!?)\]]+$/, ""), href = linkOf(t); return href ? {text: t, index: x.index, href} : null; }
+const isPhone = n => !!phoneIn(n);
 function noteIssue(m){
-  if (m.type === "Phone call" && !isPhone(m.note)) return "Add your number, like 513-555-0123.";
-  if (m.type === "Video call" && !linkOf(m.note)) return "Add a video link, like zoom.us/j/123456789.";
+  if (m.type === "Phone call" && !phoneIn(m.note)) return "Add your number, like 513-555-0123.";
+  if (m.type === "Video call" && !urlIn(m.note)) return "Add a video link, like zoom.us/j/123456789.";
   return "";
 }
-// What the student sees: the alum's number (tap to call) or video link, or their note.
+// What the student sees: the alum's whole note, with the number (tap to call) or video link made tappable.
 function noteLine(m, f){
   if (!m.note) return "";
-  if (m.type === "Phone call" && isPhone(m.note)) return `<p class="mnote">${f}'s number: <a href="tel:${esc(m.note.replace(/[^\d+]/g, ""))}">${esc(m.note.trim())}</a></p>`;
-  if (m.type === "Video call" && linkOf(m.note)) return `<p class="mnote">Video link: <a href="${esc(linkOf(m.note))}" target="_blank" rel="noopener noreferrer">${esc(m.note.trim())}</a></p>`;
-  return `<p class="mnote">${f}: “${esc(m.note)}”</p>`;
+  const note = m.note.trim(), hit = m.type === "Phone call" ? phoneIn(note) : m.type === "Video call" ? urlIn(note) : null;
+  if (!hit) return `<p class="mnote">${f}: “${esc(note)}”</p>`;
+  const a = `<a href="${esc(hit.href)}"${m.type === "Video call" ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(hit.text)}</a>`;
+  if (hit.text === note) return `<p class="mnote">${m.type === "Phone call" ? `${f}'s number` : "Video link"}: ${a}</p>`;
+  return `<p class="mnote">${f}: “${esc(note.slice(0, hit.index))}${a}${esc(note.slice(hit.index + hit.text.length))}”</p>`;
 }
 // 1. The alum answers on one of their own open days, never on a holiday.
 const alumOf = r => ALUMNI.find(x => x.name === r.name) || null;
@@ -1098,7 +1104,7 @@ function icsFile(ev){
     "BEGIN:VEVENT", `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@yeslist`, `DTSTAMP:${icsTime(new Date())}`,
     `DTSTART:${icsTime(ev.start)}`, `DTEND:${icsTime(end)}`, `SUMMARY:${icsText(ev.title)}`, `DESCRIPTION:${icsText(ev.details)}`, `URL:${APP_URL}`,
     ...[].concat(ev.alert).flatMap(t => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, `TRIGGER:${t}`, "END:VALARM"]),
-    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    "END:VEVENT", "END:VCALENDAR"].map(icsFold).join("\r\n");
 }
 function googleLink(ev){
   const end = new Date(ev.start.getTime() + ev.minutes * 60000);
@@ -1261,7 +1267,7 @@ function replyView(){
       <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
         <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>
       <p class="need warn mdmsg" id="mdmsg" aria-live="polite">${m.date ? esc(dateIssue(r, m.date)) : ""}</p>${m.hint ? `<p class="mini mdhint" id="mdhint">${esc(m.hint)}</p>` : ""}
-      <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><input type="text" id="mn" maxlength="80" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}" value="${esc(m.note)}"></label>
+      <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><textarea id="mn" rows="2" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}">${esc(m.note)}</textarea></label>
       <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
@@ -1271,7 +1277,8 @@ function replyView(){
   const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
   $("md").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, e.target.value); const h = $("mdhint"); if (h) h.hidden = true; m.hint = ""; });
-  $("mn").addEventListener("input", () => { $("mnmsg").textContent = ""; });
+  const grow = () => { const n = $("mn"); n.style.height = "auto"; n.style.height = n.scrollHeight + 2 + "px"; };
+  $("mn").addEventListener("input", () => { $("mnmsg").textContent = ""; grow(); }); grow();
   $("acal").addEventListener("change", e => { m.cal = e.target.checked; save(); });
 }
 function alumAnswer(yes){
