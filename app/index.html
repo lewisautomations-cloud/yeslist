@@ -209,7 +209,7 @@ label .hint{font-weight:400}
 .phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
 .mvbox{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mvbox .dayrow{margin:0}.mvbox .mrow{margin-top:4px}.mvrow{margin-top:12px}.moved{margin:0 0 10px}
-.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg textarea{min-height:52px;resize:none;overflow:hidden}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
+.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg textarea{min-height:52px;resize:none;overflow:hidden}a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}.reachrow{grid-template-columns:1fr 1fr}.mnote a[href^="tel:"]{white-space:nowrap;word-break:normal}.reachrow a:only-child{grid-column:1 / -1}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -1035,6 +1035,11 @@ function phoneIn(n){ const x = (n || "").match(/\+?\(?\d[\d\s().-]{5,}\d/); if (
 function urlIn(n){ const x = (n || "").match(/https?:\/\/[^\s<>"]+|(?:[\w-]+\.)+[a-z]{2,}(?:\/[^\s<>"]*)?/i); if (!x) return null;
   const t = x[0].replace(/[.,;:!?)\]]+$/, ""), href = linkOf(t); return href ? {text: t, index: x.index, href} : null; }
 const isPhone = n => !!phoneIn(n);
+function emailIn(n){ const x = (n || "").match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); return x ? {text: x[0], index: x.index, href: "mailto:" + x[0], kind: "email"} : null; }
+// Links and emails are blanked out (same length) before looking for a number, so digits inside them aren't read as a phone number.
+const blankOut = n => (n || "").replace(/https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}\/\S*|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi, x => " ".repeat(x.length));
+// A number counts for meetings and phone calls; on a video call, digits are usually a meeting ID, so only the link counts.
+const phoneOf = m => m.type === "Video call" ? null : phoneIn(blankOut(m.note));
 function noteIssue(m){
   if (m.type === "Phone call" && !phoneIn(m.note)) return "Add your number, like 513-555-0123.";
   if (m.type === "Video call" && !urlIn(m.note)) return "Add a video link, like zoom.us/j/123456789.";
@@ -1043,11 +1048,24 @@ function noteIssue(m){
 // What the student sees: the alum's whole note, with the number (tap to call) or video link made tappable.
 function noteLine(m, f){
   if (!m.note) return "";
-  const note = m.note.trim(), hit = m.type === "Phone call" ? phoneIn(note) : m.type === "Video call" ? urlIn(note) : null;
-  if (!hit) return `<p class="mnote">${f}: “${esc(note)}”</p>`;
-  const a = `<a href="${esc(hit.href)}"${m.type === "Video call" ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(hit.text)}</a>`;
-  if (hit.text === note) return `<p class="mnote">${m.type === "Phone call" ? `${f}'s number` : "Video link"}: ${a}</p>`;
-  return `<p class="mnote">${f}: “${esc(note.slice(0, hit.index))}${a}${esc(note.slice(hit.index + hit.text.length))}”</p>`;
+  const note = m.note.trim(), mm = Object.assign({}, m, {note});
+  const hits = [phoneOf(mm), emailIn(note), m.type === "Video call" ? urlIn(note) : null].filter(Boolean).sort((a, b) => a.index - b.index)
+    .filter((h, i, all) => i === 0 || h.index >= all[i - 1].index + all[i - 1].text.length);
+  if (!hits.length) return `<p class="mnote">${f}: “${esc(note)}”</p>`;
+  const link = h => `<a href="${esc(h.href)}"${h.href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(h.text)}</a>`;
+  if (hits.length === 1 && hits[0].text === note && !hits[0].href.startsWith("mailto:")) return `<p class="mnote">${hits[0].href.startsWith("tel:") ? `${f}'s number` : "Video link"}: ${link(hits[0])}</p>`;
+  let out = "", at = 0;
+  for (const h of hits){ out += esc(note.slice(at, h.index)) + link(h); at = h.index + h.text.length; }
+  return `<p class="mnote">${f}: “${out}${esc(note.slice(at))}”</p>`;
+}
+// How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
+function reachLine(m, f){
+  const ph = m.note ? phoneOf(Object.assign({}, m, {note: m.note.trim()})) : null, em = m.note ? emailIn(m.note) : null;
+  if (ph) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="${esc(ph.href)}">Call ${f}</a><a class="btn ghost" href="${esc("sms:" + ph.href.slice(4))}">Text ${f}</a></div>`;
+  if (em) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="${esc(em.href)}">Email ${f}</a></div>`;
+  return `<p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>`;
 }
 // 1. The alum answers on one of their own open days, never on a holiday.
 const alumOf = r => ALUMNI.find(x => x.name === r.name) || null;
@@ -1165,7 +1183,7 @@ function reqCard(r){
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
       ${!r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
-      <p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>
+      ${reachLine(m, f)}
       ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
   else if (r.status === "move"){
     const nud = nudged(r), o = r.moveFrom || m;
