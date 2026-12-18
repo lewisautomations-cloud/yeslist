@@ -189,7 +189,19 @@ label .hint{font-weight:400}
 .optl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin:-4px 0 10px;color:var(--ink)}
 .optl svg,.optf svg{width:15px;height:15px;flex:none}
 .optf{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0}
-.workf{margin:4px 0 6px}.workf .mini{margin:6px 2px 8px;color:var(--ink);font-weight:600}.workf .chip{font-size:15px;min-height:40px;padding:6px 14px}
+.workf{background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 14px 12px;margin:0 0 14px}
+.workf h2,.careerbox h2{font-family:var(--serif);font-weight:600;font-size:19px;margin:0 0 2px;line-height:1.25}
+.workf p,.careerbox p{margin:0 0 10px;color:var(--soft);font-size:14px}
+.workf .chip,.careerbox .chip{font-size:15px;min-height:40px;padding:6px 14px;background:var(--panel)}
+.workf .chip[aria-pressed=true]{background:var(--solid);color:var(--onsolid)}
+.careerbox{background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 14px 4px;margin:0 0 6px}
+.careerbox .chips,.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.careerbox .link{padding:0;margin:6px 0 4px;display:inline-flex;align-items:center;gap:4px}.careerbox .link .chev{width:16px;height:16px}
+.orpick{margin:22px 4px 2px}.orpick + .searchbar{margin-top:0;padding-top:8px}.careerbox{margin-top:4px}
+.match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
+.match svg{width:14px;height:14px}
+.via{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:14px;color:var(--soft)}
+.via svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--ink)}.via b{color:var(--ink)}
 .minebar{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:12px 16px;min-height:52px;margin:0 0 12px;font-weight:600}
 .minebar span:first-child{flex:1}.minebar .cnt{background:var(--mark);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:14px}
 .status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
@@ -570,6 +582,13 @@ const RESUME_FOR = ["Internship"];   // requests that can include a résumé (op
 // Tap-to-add starter questions, by what the student is asking about. Students can edit them after adding.
 // Starter questions built from the alum's employer, so requests aren't all identical.
 // Falls back to the general STARTERS when something is missing.
+// Short names for the fields alumni work in, for chips, titles and questions.
+const FIELD = {FA:"Finance", BM:"Business", SF:"Sports", HC:"Healthcare", LG:"Law & Government", TE:"Tech",
+  NSS:"Nonprofits", AME:"Arts & Media", SE:"Science", ST:"Teaching"};
+const FIELD_ORDER = ["FA", "BM", "SF", "HC", "LG", "TE", "NSS", "AME", "SE", "ST"];
+const fieldLc = id => FIELD[id].toLowerCase().replace(" & ", " and ");
+// The field a student said they want to work in that this alum works in, if any.
+const matchField = a => { const want = S.major ? S.workIn : S.areas; return a ? (a.areas.find(x => want.includes(x)) || null) : null; };
 function startersFor(a, offer){
   if (!a) return STARTERS[offer] || STARTERS["Advice"];
   const at = (a.at || "").trim();
@@ -579,7 +598,13 @@ function startersFor(a, offer){
     "Paid project": [at && `What kind of short project could I help with at ${at}?`, `What skills would I need to do it well?`],
     "Internship": [at && `Is ${at} hiring interns, and how should I apply?`, `What do you look for in an intern?`]
   }[offer] || [`I'd love your help with ${offer.toLowerCase()}. What would that look like?`, at && `How did you get your start at ${at}?`];
-  const list = by.filter(Boolean);
+  let list = by.filter(Boolean);
+  const mf = S.from === "search" ? null : matchField(a);
+  if (mf){
+    const fq = [S.major ? `What should a ${S.major} student do now to get into ${fieldLc(mf)}?` : `What should I do now to get into ${fieldLc(mf)}?`,
+                `How did you end up working in ${fieldLc(mf)}?`];
+    list = offer === "Advice" ? fq.concat(list) : list.slice(0, 1).concat(fq[0], list.slice(1));
+  }
   const fill = STARTERS[offer] || STARTERS["Advice"];
   for (const q of fill){ if (list.length >= 3) break; if (!list.includes(q)) list.push(q); }
   return list.slice(0, 3);
@@ -746,6 +771,7 @@ function card(a, from){
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
     <p class="meta">Class of ${a.year} · ${esc(a.major)}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
+    ${from === "list" && matchField(a) ? `<p class="match">${ico("check")}Works in ${esc(FIELD[matchField(a)])}</p>` : ""}
     ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     <p class="city">${ico("cal")}${esc(availText(a))}</p>
@@ -817,13 +843,19 @@ function drawPhoto(err){
 }
 const undecidedRow = `<button class="undecided" data-act="undecided"><div><b>Search by career interest</b><span>Any major. Good if your major and the career you want don't match, or you're undecided.</span></div>${ico("chev","chev")}</button>`;
 
+const careerBox = () => `<section class="careerbox" aria-labelledby="cbl"><h2 id="cbl">Search by career</h2>
+  <p>Any major. Tap where you want to work.</p>
+  <div class="cchips">${FIELD_ORDER.map(id => `<button class="chip" data-act="careerpick" data-v="${id}">${esc(FIELD[id])}</button>`).join("")}</div>
+  <button type="button" class="link" data-act="undecided">Pick more than one${ico("chev","chev")}</button></section>`;
 function majorsView(){
-  header("Pick a major or search by career interest", "Or search for an alum, a company or a job.");
-  view.innerHTML = `<div class="searchbar" role="search"><label for="sq" class="sr">Search majors and alumni</label>
+  header("Pick a major or search by career interest", "Tap where you want to work, or find your major.");
+  view.innerHTML = `${S.sent.length ? `<button class="minebar" data-act="mine"><span>My requests</span><span class="cnt">${S.sent.length}</span>${ico("chev","chev")}</button>` : ""}
+    ${careerBox()}
+    <h2 class="sec orpick">Or find your major</h2>
+    <div class="searchbar" role="search"><label for="sq" class="sr">Search for your major</label>
       <div class="sbox">${ico("search","sico")}
-        <input type="search" id="sq" placeholder="Search majors, alumni, companies, jobs" value="${esc(S.search)}" autocomplete="off" enterkeyhint="search">
+        <input type="search" id="sq" placeholder="Search for your major" value="${esc(S.search)}" autocomplete="off" enterkeyhint="search">
         <button type="button" class="clear" data-act="clear" aria-label="Clear search">${ico("x")}</button></div></div>
-    ${S.sent.length ? `<button class="minebar" data-act="mine"><span>My requests</span><span class="cnt">${S.sent.length}</span>${ico("chev","chev")}</button>` : ""}
     <div id="res" aria-live="polite"></div>`;
   const sq = $("sq");
   sq.addEventListener("input", () => { S.search = sq.value; drawResults(); });
@@ -836,25 +868,22 @@ function drawResults(){
   if (!q){
     const groups = {};
     MAJORS.forEach(m => { const k = /[A-Z]/i.test(m[0]) ? m[0].toUpperCase() : "#"; (groups[k] = groups[k] || []).push(m); });
-    res.innerHTML = undecidedRow + Object.entries(groups).map(([k, ms]) =>
+    res.innerHTML = Object.entries(groups).map(([k, ms]) =>
       `<div class="letter" aria-hidden="true">${k}</div><div class="list">${ms.map(majorRow).join("")}</div>`).join("");
     return;
   }
   const toks = q.split(/\s+/);
   const hit = text => { const h = text.toLowerCase(); return toks.every(t => h.includes(t)); };
+  // Majors only: sample alumni work at made-up companies, so searching a real company would always come up empty.
   const ms = MAJORS.filter(hit);
-  const as = ALUMNI.filter(a => hit([a.name, a.major, a.job, a.at, a.city, a.field || "", a.opt === "yes" ? "OPT CPT OPT/CPT international" : "", ...a.offers, a.extra || "", ...(a.fit || []),
-    ...a.areas.map(id => AREA[id].label)].join(" "))).sort(byLast);
-  const und = hit("undecided interests");
-  if (!ms.length && !as.length && !und){
-    res.innerHTML = `<div class="empty">Nothing matches “${esc(S.search.trim())}”. Try a major, a company, a job like “analyst”, a city, or “internship”.</div>`;
+  const und = hit("undecided not sure");
+  if (!ms.length && !und){
+    res.innerHTML = `<div class="empty">No major matches “${esc(S.search.trim())}”. Try a word from your major, like “finance” or “marketing”. To find alumni by where they work, tap a field above.</div>`;
     return;
   }
-  const count = [ms.length && plural(ms.length, "major", "majors"), as.length && plural(as.length, "alum", "alumni")].filter(Boolean).join(" and ");
-  res.innerHTML = (count ? `<p class="rcount">${count} match</p>` : "")
+  res.innerHTML = (ms.length ? `<p class="rcount">${plural(ms.length, "major", "majors")} match</p>` : "")
     + (und ? `<div style="margin-top:12px">${undecidedRow}</div>` : "")
-    + (ms.length ? `<div class="letter">Majors</div><div class="list">${ms.map(majorRow).join("")}</div>` : "")
-    + (as.length ? `<div class="letter">Alumni</div>${demoLine}<div class="cards">${as.map(a => card(a, "search")).join("")}</div>` : "");
+    + (ms.length ? `<div class="list">${ms.map(majorRow).join("")}</div>` : "");
 }
 
 function interestsView(){
@@ -907,11 +936,14 @@ function alumniView(){
   const empty = !list.length && !more.length
     ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone." : "No alumni match yet. Go back and pick another option."}</div>` : "";
   if (S.optOnly) sub += " Showing OPT/CPT friendly only.";
-  header(S.major || "Your interests", sub);
+  const title = S.major ? (S.workIn.length ? `${S.major} in ${orList(S.workIn.map(id => FIELD[id]))}` : S.major)
+    : S.areas.length <= 2 ? `Alumni in ${orList(S.areas.map(id => FIELD[id]))}` : "Your career interests";
+  header(title, sub);
   const wc = S.major ? workChoices() : [];
-  const workRow = wc.length ? `<div class="workf"><p class="mini" id="wkl">Where do you want to work?</p>
-    <div class="chips" role="group" aria-labelledby="wkl">${wc.map(ar => `<button class="chip" data-act="workin" data-v="${ar.id}" aria-pressed="${S.workIn.includes(ar.id)}">${esc(ar.label)}</button>`).join("")}</div></div>` : "";
-  view.innerHTML = `${offerKey()}${workRow}
+  const workRow = wc.length ? `<section class="workf" aria-labelledby="wkl"><h2 id="wkl">Where do you want to work?</h2>
+    <p>Narrow ${esc(S.major)} alumni to the field you want.</p>
+    <div class="chips" role="group" aria-labelledby="wkl">${wc.map(ar => `<button class="chip" data-act="workin" data-v="${ar.id}" aria-pressed="${S.workIn.includes(ar.id)}">${esc(FIELD[ar.id])}</button>`).join("")}</div></section>` : "";
+  view.innerHTML = `${workRow}${offerKey()}
     <button class="chip optf" data-act="optonly" aria-pressed="${S.optOnly}">${ico("globe")}Only OPT/CPT friendly</button>
     <p class="mini optnote">For international students on F-1 visas.</p>
     ${demoLine}
@@ -994,7 +1026,9 @@ function requestView(){
   const def = offers.includes("Advice") ? "Advice" : offers[0];
   if (!S.offer || !offers.includes(S.offer)) S.offer = def;
   header(`Send ${first(a.name)} a request`, `Write the questions you want to ask. ${first(a.name)} sees them up front.`);
-  view.innerHTML = `<div class="who"><h2>${esc(a.name)}</h2><p>${esc(a.job)} at ${esc(a.at)} · ${esc(a.city)}</p>${tags(offers)}</div>
+  const mf = S.from === "search" ? null : matchField(a);
+  const via = mf ? `<p class="via">${ico("check")}<span>${esc(first(a.name))} works in <b>${esc(FIELD[mf])}</b>, where you want to work. The questions below are a start.</span></p>` : "";
+  view.innerHTML = `<div class="who"><h2>${esc(a.name)}</h2><p>${esc(a.job)} at ${esc(a.at)} · ${esc(a.city)}</p>${tags(offers)}${via}</div>
     <form id="f" novalidate>
       <div class="field" id="yf"><span class="lbl" id="yl">Your year<span class="hint">Every year can ask, and alumni can't filter by year. Reaching out early is a plus.</span></span>
         <div class="chips" role="radiogroup" aria-labelledby="yl">${YEARS.map(y =>
@@ -1644,6 +1678,7 @@ document.addEventListener("click", e => {
     case "tojoin": track("door_alum"); go("join"); break;
     case "home": S.joined = null; go("welcome", true); break;
     case "mine": track("view_my_requests", {count: S.sent.length}); go("mine"); break;
+    case "careerpick": track("pick_career", {area: v}); S.major = null; S.workIn = []; S.areas = [v]; go("alumni"); break;
     case "workin": S.workIn = S.workIn.includes(v) ? S.workIn.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.workIn.includes(id));
       track("filter_work", {major: S.major, areas: S.workIn.join(",")}); alumniView();
       { const b = document.querySelector(`[data-act=workin][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } save(); break;
