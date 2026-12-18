@@ -197,6 +197,9 @@ label .hint{font-weight:400}
 .careerbox{background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 14px 4px;margin:0 0 6px}
 .careerbox .chips,.cchips{display:flex;flex-wrap:wrap;gap:8px}
 .careerbox .link{padding:0;margin:6px 0 4px;display:inline-flex;align-items:center;gap:4px}.careerbox .link .chev{width:16px;height:16px}
+.switchf{margin:0 0 14px}.switchf .swl{margin:0 2px 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.switchf .chips{display:flex;flex-wrap:wrap;gap:6px}.switchf .chip{font-size:14px;min-height:36px;padding:4px 12px}
+.switchf .chip[aria-pressed=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
 .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
 .wtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:86px;padding:14px 16px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;color:var(--ink)}
 .wtile b{font-size:17px;line-height:1.2}.wtile span{font-size:14px;color:var(--muted)}
@@ -607,8 +610,8 @@ function startersFor(a, offer){
   let list = by.filter(Boolean);
   const mf = S.from === "search" ? null : matchField(a);
   if (mf){
-    const fq = [S.major ? `What should a ${S.major} student do now to get into ${fieldLc(mf)}?` : `What should I do now to get into ${fieldLc(mf)}?`,
-                `How did you end up working in ${fieldLc(mf)}?`];
+    const fq = S.major ? [`What should a ${S.major} student do now to get into ${fieldLc(mf)}?`, `How did you end up working in ${fieldLc(mf)}?`]
+      : [`What would you major in to get into ${fieldLc(mf)} today?`, `Would you pick ${a.major} again? Why or why not?`];
     list = offer === "Advice" ? fq.concat(list) : list.slice(0, 1).concat(fq[0], list.slice(1));
   }
   const fill = STARTERS[offer] || STARTERS["Advice"];
@@ -720,7 +723,7 @@ function matches(){
 function context(){
   if (S.from === "search") return null;
   if (S.major) return S.workIn.length ? `${S.major} major, interested in ${orList(S.workIn.map(id => AREA[id].label))}` : `${S.major} major`;
-  return `Interested in ${S.areas.map(id => AREA[id].label).join(", ")}`;
+  return `Undecided, interested in ${orList(S.areas.map(id => FIELD[id]))}`;
 }
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior"];
 // Everything the alum sees about the student besides their name and questions.
@@ -855,14 +858,19 @@ const careerBox = () => `<section class="careerbox" aria-labelledby="cbl"><h2 id
   <p>Any major. Tap where you want to work.</p>
   <div class="cchips">${FIELD_ORDER.map(id => `<button class="chip" data-act="careerpick" data-v="${id}">${esc(FIELD[id])}</button>`).join("")}</div>
   <button type="button" class="link" data-act="undecided">Pick more than one${ico("chev","chev")}</button></section>`;
+// Fields with alumni for a major (most first), or every field for undecided students. [id, count, majors]
+function fieldsFor(m){
+  const pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI;
+  const f = FIELD_ORDER.map(id => { const al = pool.filter(a => a.areas.includes(id)); return [id, al.length, new Set(al.map(a => a.major)).size]; })
+    .filter(([, n]) => n > 0);
+  return m ? f.sort((x, y) => y[1] - x[1]) : f;
+}
 function whereView(){
-  const m = S.major, pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI;
-  const fields = FIELD_ORDER.map(id => [id, pool.filter(a => a.areas.includes(id)).length]).filter(([, n]) => n > 0);
-  if (m) fields.sort((x, y) => y[1] - x[1]);
+  const m = S.major, pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI, fields = fieldsFor(m);
   header(m ? `Where do you want to use ${m}?` : "Where do you want to work?",
-    m ? "Pick a field to see alumni who work there. You can change it on the next screen."
-      : "Pick a field to see alumni who work there, whatever they majored in.");
-  view.innerHTML = `<div class="wgrid">${fields.map(([id, n]) => `<button class="wtile" data-act="wherepick" data-v="${id}"><b>${esc(FIELD[id])}</b><span>${plural(n, "alum", "alumni")}</span></button>`).join("")}</div>
+    m ? "Pick a field to see alumni who work there. You can switch fields on the next screen."
+      : "Not sure of your major yet? Start with the work you want. You'll see what alumni there majored in.");
+  view.innerHTML = `<div class="wgrid">${fields.map(([id, n, k]) => `<button class="wtile" data-act="wherepick" data-v="${id}"><b>${esc(FIELD[id])}</b><span>${plural(n, "alum", "alumni")}${m ? "" : ` from ${plural(k, "major", "majors")}`}</span></button>`).join("")}</div>
     ${m ? `<button class="btn ghost wall" data-act="whereall">Not sure yet? Show all ${plural(pool.length, `${esc(m)} alum`, `${esc(m)} alumni`)}</button>`
         : `<button type="button" class="link wmore" data-act="interests">Pick more than one field${ico("chev","chev")}</button>`}`;
 }
@@ -942,7 +950,10 @@ function alumniView(){
       }
     }
   } else {
-    sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => AREA[id].label))}.`;
+    const majors = [...new Set(list.map(a => a.major))];
+    const named = majors.slice(0, 3), extra = majors.length - named.length;
+    sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => FIELD[id]))}.`
+      + (majors.length ? ` ${list.length === 1 ? "They" : "They"} majored in ${named.join(", ")}${extra ? ` and ${plural(extra, "other", "others")}` : ""}.` : "");
   }
   const shown = more.slice(0, 6);
   const moreBlock = more.length ? `
@@ -956,10 +967,10 @@ function alumniView(){
   const title = S.major ? (S.workIn.length ? `${S.major} in ${orList(S.workIn.map(id => FIELD[id]))}` : S.major)
     : S.areas.length <= 2 ? `Alumni in ${orList(S.areas.map(id => FIELD[id]))}` : "Your career interests";
   header(title, sub);
-  const wc = S.major ? workChoices() : [];
-  const workRow = wc.length ? `<section class="workf" aria-labelledby="wkl"><h2 id="wkl">Where do you want to work?</h2>
-    <p>Narrow ${esc(S.major)} alumni to the field you want.</p>
-    <div class="chips" role="group" aria-labelledby="wkl">${wc.map(ar => `<button class="chip" data-act="workin" data-v="${ar.id}" aria-pressed="${S.workIn.includes(ar.id)}">${esc(FIELD[ar.id])}</button>`).join("")}</div></section>` : "";
+  const cur = S.major ? S.workIn : S.areas, wc = fieldsFor(S.major);
+  const workRow = wc.length ? `<div class="switchf"><p class="swl" id="swl">Switch field</p>
+    <div class="chips" role="group" aria-labelledby="swl">${S.major ? `<button class="chip" data-act="switchf" data-v="" aria-pressed="${!cur.length}">All</button>` : ""}${
+      wc.map(([id]) => `<button class="chip" data-act="switchf" data-v="${id}" aria-pressed="${cur.includes(id)}">${esc(FIELD[id])}</button>`).join("")}</div></div>` : "";
   view.innerHTML = `${workRow}${offerKey()}
     <button class="chip optf" data-act="optonly" aria-pressed="${S.optOnly}">${ico("globe")}Only OPT/CPT friendly</button>
     <p class="mini optnote">For international students on F-1 visas.</p>
@@ -1696,6 +1707,9 @@ document.addEventListener("click", e => {
     case "home": S.joined = null; go("welcome", true); break;
     case "mine": track("view_my_requests", {count: S.sent.length}); go("mine"); break;
     case "careerpick": track("pick_career", {area: v}); S.major = null; S.workIn = []; S.areas = [v]; go("alumni"); break;
+    case "switchf": if (S.major) S.workIn = v ? [v] : []; else if (v) S.areas = [v];
+      track("switch_field", {major: S.major || "undecided", area: v || "all"}); alumniView(); save();
+      { const b = document.querySelector(`[data-act=switchf][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "workin": S.workIn = S.workIn.includes(v) ? S.workIn.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.workIn.includes(id));
       track("filter_work", {major: S.major, areas: S.workIn.join(",")}); alumniView();
       { const b = document.querySelector(`[data-act=workin][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } save(); break;
