@@ -939,16 +939,8 @@ function alumniView(){
                      : `No ${S.major} alumni work in ${orList(wl)} yet.`)
       : (list.length ? `${plural(list.length, "alum", "alumni")} said yes to helping ${S.major} students.`
                      : `No ${S.major} alumni have raised their hand yet.`);
-    if (list.filter(isOpen).length < FEW){
-      if (S.workIn.length){
-        areaNames = wl;
-        more = ALUMNI.filter(a => !list.includes(a) && a.areas.some(x => S.workIn.includes(x)))
-          .sort((a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b)).filter(optOk);
-      } else {
-        areaNames = (MAJOR_AREAS[S.major] || []).map(id => AREA[id].label);
-        more = related(S.major, list).filter(optOk);
-      }
-    }
+    // Only alumni who match what the student picked (their major, and the field if they chose one).
+    // No "related fields" extras: a Criminal Justice alum in Law & Government confused Accountancy students (Dec 18).
   } else {
     const majors = [...new Set(list.map(a => a.major))];
     const named = majors.slice(0, 3), extra = majors.length - named.length;
@@ -962,7 +954,9 @@ function alumniView(){
       more.length > shown.length ? ` Showing ${shown.length} of ${more.length}.` : ""}</p>
     <div class="cards">${shown.map(a => card(a, "list")).join("")}</div>` : "";
   const empty = !list.length && !more.length
-    ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone." : "No alumni match yet. Go back and pick another option."}</div>` : "";
+    ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone."
+        : S.major && S.workIn.length ? `No ${esc(S.major)} alumni work in ${esc(orList(S.workIn.map(id => FIELD[id])))} yet. Switch field above, or tap All.`
+        : "No alumni match yet. Go back and pick another option."}</div>` : "";
   if (S.optOnly) sub += " Showing OPT/CPT friendly only.";
   const title = S.major ? (S.workIn.length ? `${S.major} in ${orList(S.workIn.map(id => FIELD[id]))}` : S.major)
     : S.areas.length <= 2 ? `Alumni in ${orList(S.areas.map(id => FIELD[id]))}` : "Your career interests";
