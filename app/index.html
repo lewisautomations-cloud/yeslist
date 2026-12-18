@@ -189,6 +189,7 @@ label .hint{font-weight:400}
 .optl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin:-4px 0 10px;color:var(--ink)}
 .optl svg,.optf svg{width:15px;height:15px;flex:none}
 .optf{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0}
+.workf{margin:4px 0 6px}.workf .mini{margin:6px 2px 8px;color:var(--ink);font-weight:600}.workf .chip{font-size:15px;min-height:40px;padding:6px 14px}
 .minebar{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:12px 16px;min-height:52px;margin:0 0 12px;font-weight:600}
 .minebar span:first-child{flex:1}.minebar .cnt{background:var(--mark);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:14px}
 .status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
@@ -364,6 +365,18 @@ const ALUMNI = [
    areas:["FA"], cap:3, used:0, offers:["Advice", "Internship"],
    helps:["Finance","Accountancy","Economics (Business)","Economics (Bachelor of Arts)","Actuarial Science"],
    fit:["are curious about finance", "want to learn Excel"], note:"Ask me what a first-year analyst actually does all day."},
+  {name:"Owen Castellano", year:2012, major:"Finance", job:"Finance Manager, Hospital Operations", at:"Ashmere Regional Hospital", city:"Cincinnati, OH",
+   areas:["FA","HC"], avail:{days:[2,3], parts:["afternoon"]}, cap:3, used:1, offers:["Advice", "Internship"],
+   helps:["Finance","Accountancy","Health Administration","Economics (Business)"],
+   fit:["want to use finance in healthcare"], note:"Hospitals run on budgets. I'll show you where finance fits."},
+  {name:"Nadia Ferreira", year:2016, major:"Finance", job:"Senior Budget Analyst", at:"Tri-River Regional Budget Office", city:"Dayton, OH",
+   areas:["FA","LG"], avail:{days:[1,4], parts:["morning"]}, cap:2, used:0, offers:["Advice", "Job shadow"],
+   helps:["Finance","Accountancy","Economics (Business)","Economics (Bachelor of Arts)","Political Science"],
+   fit:["want finance work with a public mission", "are curious about government jobs"], note:"Government needs finance people too. Ask me how a budget gets made."},
+  {name:"Brooke Lindqvist", year:2019, major:"Finance", job:"Financial Analyst, FP&A", at:"Larkspur Consumer Brands", city:"Cincinnati, OH",
+   areas:["FA","BM"], avail:{days:[3,5], parts:["afternoon","evening"]}, cap:3, used:0, offers:["Advice", "Internship"],
+   helps:["Any business major"],
+   fit:["want to work at a big company"], note:"Big company, small team. Ask me what FP&A actually means."},
   {name:"Daniel Reyes", year:2011, major:"Accountancy", job:"Audit Manager", at:"Corbel & Wainwright CPAs", city:"Columbus, OH", opt:"yes",
    areas:["FA","BM"], cap:5, used:2, offers:["Advice", "Paid project", "Internship"],
    helps:["Accountancy","Finance","Economics (Business)","Business Analytics & Information Systems","Management","Entrepreneurship and Innovation"],
@@ -583,7 +596,7 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -657,16 +670,25 @@ const fileSize = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : 
 const spotsLeft = a => Math.max(0, (a.cap || 3) - (a.used || 0));
 const isOpen = a => spotsLeft(a) > 0;
 const openFirst = (a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b);
+// A student can narrow a major's alumni to where they want to work (e.g. Finance alumni in Healthcare).
+const workOk = a => !S.major || !S.workIn.length || a.areas.some(x => S.workIn.includes(x));
+// Fields worth offering as filters: ones some, but not all, of the major's alumni work in.
+function workChoices(){
+  const all = ALUMNI.filter(a => helpsMajor(a, S.major));
+  return AREAS.filter(ar => { const n = all.filter(a => a.areas.includes(ar.id)).length; return n > 0 && n < all.length; })
+    .concat(AREAS.filter(ar => S.workIn.includes(ar.id) && !all.some(a => a.areas.includes(ar.id))));
+}
 function matches(){
   const list = S.major
-    ? ALUMNI.filter(a => helpsMajor(a, S.major))
+    ? ALUMNI.filter(a => helpsMajor(a, S.major) && workOk(a))
     : ALUMNI.filter(a => a.areas.some(x => S.areas.includes(x)));
   return list.slice().sort(openFirst);
 }
 // What the alum sees about the student besides their name. Search results carry no major.
 function context(){
   if (S.from === "search") return null;
-  return S.major ? `${S.major} major` : `Interested in ${S.areas.map(id => AREA[id].label).join(", ")}`;
+  if (S.major) return S.workIn.length ? `${S.major} major, interested in ${orList(S.workIn.map(id => AREA[id].label))}` : `${S.major} major`;
+  return `Interested in ${S.areas.map(id => AREA[id].label).join(", ")}`;
 }
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior"];
 // Everything the alum sees about the student besides their name and questions.
@@ -796,7 +818,7 @@ function drawPhoto(err){
 const undecidedRow = `<button class="undecided" data-act="undecided"><div><b>Search by career interest</b><span>Any major. Good if your major and the career you want don't match, or you're undecided.</span></div>${ico("chev","chev")}</button>`;
 
 function majorsView(){
-  header("Pick your major", "Or search for a major, an alum, a company or a job.");
+  header("Pick a major or search by career interest", "Or search for an alum, a company or a job.");
   view.innerHTML = `<div class="searchbar" role="search"><label for="sq" class="sr">Search majors and alumni</label>
       <div class="sbox">${ico("search","sico")}
         <input type="search" id="sq" placeholder="Search majors, alumni, companies, jobs" value="${esc(S.search)}" autocomplete="off" enterkeyhint="search">
@@ -857,12 +879,21 @@ function alumniView(){
   const list = matches().filter(optOk);
   let sub, more = [], areaNames = [];
   if (S.major){
-    sub = list.length
-      ? `${plural(list.length, "alum", "alumni")} said yes to helping ${S.major} students.`
-      : `No ${S.major} alumni have raised their hand yet.`;
+    const wl = S.workIn.map(id => AREA[id].label);
+    sub = S.workIn.length
+      ? (list.length ? `${plural(list.length, "alum", "alumni")} who ${list.length === 1 ? "helps" : "help"} ${S.major} students ${list.length === 1 ? "works" : "work"} in ${orList(wl)}.`
+                     : `No ${S.major} alumni work in ${orList(wl)} yet.`)
+      : (list.length ? `${plural(list.length, "alum", "alumni")} said yes to helping ${S.major} students.`
+                     : `No ${S.major} alumni have raised their hand yet.`);
     if (list.filter(isOpen).length < FEW){
-      areaNames = (MAJOR_AREAS[S.major] || []).map(id => AREA[id].label);
-      more = related(S.major, list).filter(optOk);
+      if (S.workIn.length){
+        areaNames = wl;
+        more = ALUMNI.filter(a => !list.includes(a) && a.areas.some(x => S.workIn.includes(x)))
+          .sort((a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b)).filter(optOk);
+      } else {
+        areaNames = (MAJOR_AREAS[S.major] || []).map(id => AREA[id].label);
+        more = related(S.major, list).filter(optOk);
+      }
     }
   } else {
     sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => AREA[id].label))}.`;
@@ -870,14 +901,17 @@ function alumniView(){
   const shown = more.slice(0, 6);
   const moreBlock = more.length ? `
     <h2 class="sec">${list.length ? "More alumni in related fields" : "Alumni in related fields"}</h2>
-    <p class="secp">These alumni work in ${esc(orList(areaNames))}, where ${esc(S.major)} graduates often work. They've said yes to helping Xavier students in other majors.${
+    <p class="secp">These alumni work in ${esc(orList(areaNames))}${S.workIn.length ? "" : `, where ${esc(S.major)} graduates often work`}. They've said yes to helping Xavier students in other majors.${
       more.length > shown.length ? ` Showing ${shown.length} of ${more.length}.` : ""}</p>
     <div class="cards">${shown.map(a => card(a, "list")).join("")}</div>` : "";
   const empty = !list.length && !more.length
     ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone." : "No alumni match yet. Go back and pick another option."}</div>` : "";
   if (S.optOnly) sub += " Showing OPT/CPT friendly only.";
   header(S.major || "Your interests", sub);
-  view.innerHTML = `${offerKey()}
+  const wc = S.major ? workChoices() : [];
+  const workRow = wc.length ? `<div class="workf"><p class="mini" id="wkl">Where do you want to work?</p>
+    <div class="chips" role="group" aria-labelledby="wkl">${wc.map(ar => `<button class="chip" data-act="workin" data-v="${ar.id}" aria-pressed="${S.workIn.includes(ar.id)}">${esc(ar.label)}</button>`).join("")}</div></div>` : "";
+  view.innerHTML = `${offerKey()}${workRow}
     <button class="chip optf" data-act="optonly" aria-pressed="${S.optOnly}">${ico("globe")}Only OPT/CPT friendly</button>
     <p class="mini optnote">For international students on F-1 visas.</p>
     ${demoLine}
@@ -1240,7 +1274,7 @@ function backLabel(f){
 function backToList(name){
   const r = reqOf(name), f = r && r.from; S.lastCancel = null;
   if (!f){ if (S.major || S.areas.length) go("alumni"); else go("majors"); return; }
-  Object.assign(S, {major: f.major, areas: f.areas.slice(), search: f.search || "", optOnly: !!f.optOnly});
+  Object.assign(S, {major: f.major, areas: f.areas.slice(), search: f.search || "", optOnly: !!f.optOnly, workIn: (f.workIn || []).slice()});
   track("back_to_list", {from: f.view});
   go(f.view === "majors" || !(f.major || f.areas.length) ? "majors" : "alumni", false, f.y);
 }
@@ -1610,16 +1644,19 @@ document.addEventListener("click", e => {
     case "tojoin": track("door_alum"); go("join"); break;
     case "home": S.joined = null; go("welcome", true); break;
     case "mine": track("view_my_requests", {count: S.sent.length}); go("mine"); break;
+    case "workin": S.workIn = S.workIn.includes(v) ? S.workIn.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.workIn.includes(id));
+      track("filter_work", {major: S.major, areas: S.workIn.join(",")}); alumniView();
+      { const b = document.querySelector(`[data-act=workin][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } save(); break;
     case "optonly": S.optOnly = !S.optOnly; track("filter_opt", {on: S.optOnly}); alumniView(); { const b = document.querySelector("[data-act=optonly]"); if (b) b.focus({preventScroll:true}); } break;
     case "jopt": d.opt = v; document.querySelectorAll("[data-act=jopt]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); break;
     case "clear": S.search = ""; $("sq").value = ""; drawResults(); $("sq").focus(); break;
-    case "undecided": track("pick_undecided"); S.major = null; go("interests"); break;
-    case "major": track("pick_major", {major: v}); S.major = v; S.areas = []; go("alumni"); break;
+    case "undecided": track("pick_undecided"); S.major = null; S.workIn = []; go("interests"); break;
+    case "major": track("pick_major", {major: v}); S.major = v; S.areas = []; S.workIn = []; go("alumni"); break;
     case "area": S.areas = S.areas.includes(v) ? S.areas.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.areas.includes(id));
       interestsView(); { const b = document.querySelector(`.area[data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "show": if (S.areas.length){ track("pick_interests", {areas: S.areas.join(",")}); go("alumni"); } break;
     case "request": track("tap_request", {from: t.dataset.from});
-      S.listAt = {view: S.view, major: S.major, areas: S.areas.slice(), search: S.search, optOnly: S.optOnly, y: Math.round(window.scrollY)}; S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
+      S.listAt = {view: S.view, major: S.major, areas: S.areas.slice(), search: S.search, optOnly: S.optOnly, workIn: S.workIn.slice(), y: Math.round(window.scrollY)}; S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
     case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); updateSend(); save(); break;
     case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
       drawStarters(); drawResume(); updateSend(); save(); break;
@@ -1630,7 +1667,7 @@ document.addEventListener("click", e => {
     case "wu": S.wu = v; track("would_use", {answer: v}); document.querySelectorAll(".chip[data-act=wu]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); document.getElementById("wuok").hidden = false; break;
     case "rmres": S.resume = null; drawResume(); updateSend(); save(); break;
     case "toalumni": history.back(); break;
-    case "restart": S.major = null; S.areas = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
+    case "restart": S.major = null; S.areas = []; S.workIn = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
     case "jday": case "jpart": { const isDay = t.dataset.act === "jday", list = isDay ? d.days : d.parts, val = isDay ? +v : v, i = list.indexOf(val);
@@ -1649,7 +1686,7 @@ document.addEventListener("click", e => {
     case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
       if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
       S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
-    case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.search = ""; go("alumni"); break;
+    case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.search = ""; go("alumni"); break;
   }
 });
 
@@ -1660,7 +1697,7 @@ function save(){
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
-      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, workIn: S.workIn, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
       last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined, listAt: S.listAt, lastCancel: S.lastCancel,
       used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
   } catch (e) {}
@@ -1675,7 +1712,7 @@ function restore(){
     Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
       offer: d.offer || null, first: d.first || "", year: d.year || "", q: d.q || "", resume: d.resume || null,
       requested: new Set(d.requested || []), sent: (d.sent || []).map(r => Object.assign({}, r, {time: new Date(r.time)})),
-      optOnly: !!d.optOnly, wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null, listAt: d.listAt || null, lastCancel: d.lastCancel || null,
+      optOnly: !!d.optOnly, workIn: Array.isArray(d.workIn) ? d.workIn : [], wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null, listAt: d.listAt || null, lastCancel: d.lastCancel || null,
       last: d.last && byName(d.last.alum) ? Object.assign({}, d.last, {alum: byName(d.last.alum)}) : null});
     return d.v || null;
   } catch (e) { return false; }
