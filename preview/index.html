@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YesList at Xavier</title>
+<link rel="icon" href="../icons/favicon.ico" sizes="any">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script>try{if(sessionStorage.getItem("yl-splash"))document.documentElement.classList.add("nosplash")}catch(e){document.documentElement.classList.add("nosplash")}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain and direct, like a list someone marked up for you.
+   IDEA: a highlighter. The alumni who said yes are the names marked in yellow.
+   PICTURE: the working app on white paper, each alum's name under a yellow marker stroke.
+   COLOUR and TYPE: black ink, white paper, highlighter yellow; Source Serif 4 for headings and names, Instrument Sans for the rest.
+   LAYOUT: one phone-width column; on a laptop it sits centred on the same paper. */
+:root{color-scheme:light dark;--bg:#FAFAF7;--panel:#FFFFFF;--ink:#141414;--soft:#3A3A3A;--muted:#555555;--line:#E2E2DC;--tint:#FFF6BD;--hero:#F3F2EC;--sky:#141414;--btn:#141414;--onbtn:#FFFFFF;--btnhover:#3A3A3A;--plain:#EFEFEA;--mark:#FBE45B;--solid:#141414;--onsolid:#FFFFFF;--err:#B42318;
+  --band:var(--bg);
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif}
+/* Dark colours are plain values in a media query (not light-dark()) so older browsers, like Chrome 113 and Safari before 17.5, still get working colours. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121212;--panel:#1C1C1C;--ink:#F2F2EE;--soft:#D6D6D0;--muted:#A8A8A2;--line:#2F2F2C;--tint:#3A3721;--hero:#181816;--sky:#FBE45B;--btn:#FBE45B;--onbtn:#141414;--btnhover:#FDEB85;--plain:#2A2A28;--mark:rgba(251,228,91,.32);--solid:#F2F2EE;--onsolid:#141414;--err:#FF8A80}}
+:root[data-theme=dark]{--bg:#121212;--panel:#1C1C1C;--ink:#F2F2EE;--soft:#D6D6D0;--muted:#A8A8A2;--line:#2F2F2C;--tint:#3A3721;--hero:#181816;--sky:#FBE45B;--btn:#FBE45B;--onbtn:#141414;--btnhover:#FDEB85;--plain:#2A2A28;--mark:rgba(251,228,91,.32);--solid:#F2F2EE;--onsolid:#141414;--err:#FF8A80}
+:root[data-theme=light]{--bg:#FAFAF7;--panel:#FFFFFF;--ink:#141414;--soft:#3A3A3A;--muted:#555555;--line:#E2E2DC;--tint:#FFF6BD;--hero:#F3F2EC;--sky:#141414;--btn:#141414;--onbtn:#FFFFFF;--btnhover:#3A3A3A;--plain:#EFEFEA;--mark:#FBE45B;--solid:#141414;--onsolid:#FFFFFF;--err:#B42318}
+.mk{background:linear-gradient(transparent 56%,var(--mark) 56%,var(--mark) 94%,transparent 94%);padding:0 3px;margin:0 -3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.col{max-width:480px;margin:0 auto;padding:0 18px}
+header{background:var(--band);color:var(--ink);padding:12px 0 20px;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:600;font-size:17px;font-family:var(--serif)}
+.brand svg{width:22px;height:22px;flex:none;color:var(--ink)}.brand .school{font-weight:400;color:var(--muted);margin-left:-1px}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--ink);padding:10px 8px 10px 0;min-height:44px;font-weight:600}
+.back svg{width:18px;height:18px}
+h1{font-family:var(--serif);font-size:clamp(30px,8.5vw,38px);line-height:1.08;font-weight:600;letter-spacing:-.01em;margin:14px 0 6px;text-wrap:balance}
+.sub{margin:0;color:var(--muted);font-size:16px;max-width:38ch}
+main{padding:18px 0 40px}
+.undecided{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 16px;min-height:60px;margin-bottom:18px}
+.undecided b{display:block;font-size:17px}.undecided span{color:var(--muted);font-size:14px}
+.letter{font-size:13px;font-weight:700;color:var(--muted);margin:16px 4px 6px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 16px;min-height:52px;font-size:16px}
+.row:first-child{border-top:0}
+.row:active{background:var(--tint)}
+.chev{width:16px;height:16px;flex:none;color:var(--muted)}
+.areas{display:grid;gap:10px}
+.area{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;min-height:60px}
+.area[aria-pressed=true]{border-color:var(--sky);background:var(--tint)}
+.area b{display:block;font-size:17px;margin-bottom:2px}.area span{color:var(--muted);font-size:14px;line-height:1.4}
+.box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);margin-top:2px;display:grid;place-items:center}
+.area[aria-pressed=true] .box{background:var(--sky);border-color:var(--sky)}
+.box svg{width:14px;height:14px;color:var(--onbtn);opacity:0}.area[aria-pressed=true] .box svg{opacity:1}
+.dock{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:22px 0 16px;margin-top:6px}
+.dock small{display:block;text-align:center;color:var(--muted);margin-top:8px;font-size:14px}
+.btn{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--btn);color:var(--onbtn);font-weight:700;font-size:17px}
+.btn:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--ink)}
+.key{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.key div{display:grid;grid-template-columns:116px minmax(0,1fr);gap:10px;align-items:start}
+.demo{font-size:13px;color:var(--muted);margin:10px 4px 14px}
+.cards{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-family:var(--serif);font-weight:600;font-size:21px;margin:0;line-height:1.2}
+.meta{color:var(--muted);font-size:14px;margin:2px 0 8px}
+.job{margin:0;font-size:15px}
+.city{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:14px;margin:2px 0 10px}
+.city svg{width:14px;height:14px;flex:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;border:1.5px solid transparent;white-space:nowrap;justify-self:start}
+.t-advice{border-color:var(--sky);color:var(--ink)}
+.t-project{background:var(--plain);color:var(--ink)}
+.t-intern{background:var(--solid);color:var(--onsolid)}
+.req{min-height:46px;font-size:16px}
+.who{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
+.who h2{font-family:var(--serif);font-weight:600;font-size:20px;margin:0}.who p{margin:2px 0 10px;color:var(--muted);font-size:14px}
+.who .tags{margin:0}
+label,.lbl{display:block;font-weight:700;font-size:16px;margin:0 0 6px}
+.hint{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.field{margin-bottom:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600}
+.chip[aria-checked=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
+input[type=text],textarea{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+input[type=text]:focus,textarea:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
+textarea{min-height:150px;resize:vertical;line-height:1.45}
+.count{text-align:right;font-size:13px;color:var(--muted);margin-top:4px}
+.ctx{font-size:14px;color:var(--muted);margin:0 0 16px}
+.done{display:grid;justify-items:center;text-align:center;padding:8px 0 4px}
+.done svg{width:76px;height:76px}
+.ring{stroke:var(--sky)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
+@keyframes draw{from{stroke-dashoffset:60}}
+@media (prefers-reduced-motion:reduce){.tick{animation:none}}
+.copy{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0 10px}
+.copy dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.copy dt{color:var(--muted)}.copy dd{margin:0}
+.copy .q{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.stack{display:grid;gap:10px;margin-top:18px}
+.sec{font-family:var(--serif);font-weight:600;font-size:20px;margin:26px 4px 4px;line-height:1.25}
+.secp{margin:0 4px 12px;color:var(--muted);font-size:14px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.searchbar{position:sticky;top:0;z-index:3;background:var(--bg);padding:12px 0;margin:-18px 0 6px}
+.sbox{position:relative}
+.sbox input{width:100%;min-height:50px;padding:12px 46px 12px 44px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-size:16px;-webkit-appearance:none;appearance:none}
+.sbox input:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
+input[type=search]::-webkit-search-cancel-button{display:none}
+.sico{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);pointer-events:none}
+.clear{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:10px}
+.clear svg{width:16px;height:16px}.clear[hidden]{display:none}
+.rcount{font-size:14px;color:var(--muted);margin:4px 4px 0}
+.upl{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.upl svg{width:18px;height:18px}
+.upl:has(+ input:focus-visible){outline:3px solid var(--sky);outline-offset:2px}
+.file{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid var(--sky);border-radius:12px;padding:8px 6px 8px 14px}
+.file>div{flex:1}.file b{display:block;font-size:15px;overflow-wrap:anywhere}.file span{font-size:13px;color:var(--muted)}
+.file svg{width:22px;height:22px;flex:none;color:var(--sky)}
+.link{background:none;border:0;color:var(--sky);font-weight:700;min-height:44px;padding:0 10px}
+.err{color:var(--err);font-size:14px;margin:6px 0 0}.err:empty{display:none}
+.mode{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin:12px 0 0;background:var(--plain);color:var(--ink)}
+.mode.alum{background:var(--mark)}.mode+h1{margin-top:10px}
+.doors{display:grid;gap:14px}
+.door{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:20px}
+.door.alum{border-color:var(--ink)}
+.door h2{font-family:var(--serif);font-size:25px;font-weight:600;margin:12px 0 4px;line-height:1.15}
+.door p{margin:0 0 16px;color:var(--muted)}
+.door .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--plain)}
+.door.alum .ic{background:var(--mark)}.door.alum .btn{background:var(--mark);color:var(--ink);border:0}.door .ic svg{width:24px;height:24px}
+details.key{padding:4px 14px}
+details.key summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:600;color:var(--ink);font-size:15px}
+details.key summary::-webkit-details-marker{display:none}
+details.key summary .chev{transition:transform .15s}details.key[open] summary .chev{transform:rotate(90deg)}
+details.key[open]{padding-bottom:12px}
+.fit{margin:0 0 12px;font-size:14px;color:var(--soft)}.fit b{font-weight:600;color:var(--ink)}
+.yr input{max-width:140px}
+select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;min-height:50px;color:var(--ink)}
+.chipset{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip[aria-pressed=true],.chip.on{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
+.chip:disabled{opacity:.45;cursor:not-allowed}
+.chip .xs{width:12px;height:12px;vertical-align:-1px;margin-left:4px}
+.opt{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.opt input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.opt b{display:block;font-weight:600}.opt small{display:block;color:var(--muted);font-size:14px}
+.opt:has(input:checked){border-color:var(--sky);background:var(--tint)}
+.info{background:var(--tint);border-radius:14px;padding:14px 16px;font-size:15px;margin:0 0 18px}
+.mini{font-size:14px;color:var(--muted);margin:6px 4px}
+.optnote{margin:6px 2px 0}
+.t-other{border-color:var(--line);color:var(--ink);border-style:dashed}
+.lib{margin:12px 0 8px}.lis{margin:0 4px 10px}.li{margin:4px 0 0;font-size:15px}.li a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+.li svg{width:14px;height:14px}
+.tip{font-size:14px;color:var(--soft);background:var(--tint);border-radius:10px;padding:8px 12px;margin:8px 0 0}
+.need.warn{color:var(--err);font-weight:600}
+.remindopt{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;font-size:15px;line-height:1.35;cursor:pointer}
+.remindopt input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--ink)}
+.remindopt small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.remind{border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 16px;margin:16px 0 0}
+.remind .rl{margin:0 0 10px;font-size:15px;color:var(--soft)}.remind .rl b{color:var(--ink)}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px}
+.mtg .chips{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}.mtg .chip{padding:8px 4px;font-size:15px}
+.remindopt small{font-weight:400}.mtg .remindopt{margin:2px 0 12px}
+.mlbl{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 12px}
+.mlbl select,.mlbl input{margin-top:4px}
+.mtgrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=date],input[type=time]{display:block;width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px;min-height:50px;color:var(--ink);-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
+.btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
+.btn.sm svg{width:16px;height:16px;flex:none}
+.liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
+.liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.lihelp [hidden]{display:none}
+.linklike{background:none;border:0;padding:10px 4px 0;font:inherit;font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lihelp{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.lihelp .btn.sm{flex:1 1 100%;width:100%}
+.starters{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
+.starter{font:inherit;font-size:15px;text-align:left;line-height:1.35;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.starter:hover{border-color:var(--ink)}
+.starter:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.starter[disabled]{cursor:default;opacity:.55;background:var(--mark);border-color:transparent}
+.ask{background:var(--mark);border-radius:16px;padding:14px 16px;margin:16px 0 0}
+.askq{margin:0 0 10px;font-weight:600;font-size:16px}
+.ask .mini{margin:10px 0 0;color:var(--ink)}
+label .hint{font-weight:400}
+.spots{font-size:13px;color:var(--muted);margin:0 0 10px}.spots.full{color:var(--ink);font-weight:600}
+.chip[role=radio][aria-checked=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
+.optl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin:-4px 0 10px;color:var(--ink)}
+.optl svg,.optf svg{width:15px;height:15px;flex:none}
+.optf{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0}
+.workf{background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 14px 12px;margin:0 0 14px}
+.workf h2,.careerbox h2{font-family:var(--serif);font-weight:600;font-size:19px;margin:0 0 2px;line-height:1.25}
+.workf p,.careerbox p{margin:0 0 10px;color:var(--soft);font-size:14px}
+.workf .chip,.careerbox .chip{font-size:15px;min-height:40px;padding:6px 14px;background:var(--panel)}
+.workf .chip[aria-pressed=true]{background:var(--solid);color:var(--onsolid)}
+.careerbox{background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 14px 4px;margin:0 0 6px}
+.careerbox .chips,.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.careerbox .link{padding:0;margin:6px 0 4px;display:inline-flex;align-items:center;gap:4px}.careerbox .link .chev{width:16px;height:16px}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.wtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:86px;padding:14px 16px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;color:var(--ink)}
+.wtile b{font-size:17px;line-height:1.2}.wtile span{font-size:14px;color:var(--muted)}
+.wtile:active{background:var(--tint);border-color:var(--sky)}
+.wall{margin-top:4px}.wmore{display:inline-flex;align-items:center;gap:4px;padding:6px 2px}.wmore .chev{width:16px;height:16px}
+.undlist{margin-bottom:18px}.row.und span{display:flex;flex-direction:column;gap:2px}.row.und small{color:var(--muted);font-size:14px}
+.orpick{margin:22px 4px 2px}.orpick + .searchbar{margin-top:0;padding-top:8px}.careerbox{margin-top:4px}
+.match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
+.match svg{width:14px;height:14px}
+.via{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:14px;color:var(--soft)}
+.via svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--ink)}.via b{color:var(--ink)}
+.minebar{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:12px 16px;min-height:52px;margin:0 0 12px;font-weight:600}
+.minebar span:first-child{flex:1}.minebar .cnt{background:var(--mark);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:14px}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}.pill.wait{background:var(--tint);color:var(--ink)}
+.pill.yes{background:var(--solid);color:var(--onsolid)}.pill.no{background:var(--plain);color:var(--ink)}.pill svg{width:13px;height:13px}
+.meet{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.meet .mwhen{font-weight:700;font-size:17px;margin:0 0 4px}.meet .mnote{margin:0 0 10px;color:var(--soft);font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.meet .remindopt{margin:8px 0 12px}.meet .mrow{display:grid;gap:8px}
+.nudge{background:var(--mark);border-radius:14px;padding:12px 14px;margin:12px 0 4px;font-size:15px;color:var(--ink)}.nudge p{margin:0 0 10px}
+.demolinks{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px}.nudgeline{margin:4px 2px 12px}
+.dayrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;margin:0 0 10px}
+.daychip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:8px 4px;line-height:1.2}
+.daychip span{font-size:13px;font-weight:500}.cxback{margin-top:12px}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
+.parts{margin-top:8px}.parts .chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px}.parts .chip small{font-size:12px;font-weight:500;opacity:.8}
+.ahead{display:flex;gap:12px;align-items:center;margin:0 0 6px}
+.av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--plain);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;letter-spacing:.02em}
+.av img{width:100%;height:100%;object-fit:cover;display:block}.av.lg{width:72px;height:72px;font-size:24px}
+.phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
+.mvbox{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mvbox .dayrow{margin:0}.mvbox .mrow{margin-top:4px}.mvrow{margin-top:12px}.moved{margin:0 0 10px}
+.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg textarea{min-height:52px;resize:none;overflow:hidden}a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}.reachrow{grid-template-columns:1fr 1fr}.mnote a[href^="tel:"]{white-space:nowrap;word-break:normal}.reachrow a:only-child{grid-column:1 / -1}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
+.cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
+.cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
+.again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
+.lite{font-weight:400;color:var(--muted)}
+.banner{background:var(--mark);border-radius:14px;padding:12px 14px;margin:14px 0 0;font-size:15px;color:var(--ink)}
+.need{font-size:14px;color:var(--muted);text-align:center;margin:8px 0 0}.need:empty{display:none}
+</style>
+<style>
+/* Opening animation: the yellow icon opens up, the hand waves once, "YesList" types out,
+   then the yellow shrinks into the highlighter stripe under the word and the app fades in. */
+@font-face{font-family:"YL Serif";font-weight:600;src:url(data:font/woff;base64,d09GRgABAAAAAAeYABEAAAAACFAABAEGAAAAAAAAAAAAAAAAAAAAAAAAAABCQVNFAAAGFAAAAEYAAABGZSNdvUdERUYAAAZcAAAAFgAAABYAEQAHR1BPUwAABnQAAACgAAAA5AWu7MlHU1VCAAAHFAAAADYAAAA2kxWCFk9TLzIAAATUAAAAVQAAAGBdilmNU1RBVAAAB0wAAABMAAAAWlksP/pjbWFwAAAFLAAAAEUAAABUAOABp2dhc3AAAAYMAAAACAAAAAgAAAAQZ2x5ZgAAAYAAAAKtAAADFPFT7IhoZWFkAAAEYAAAADYAAAA2Km6keGhoZWEAAAS0AAAAIAAAACQL6wbDaG10eAAABJgAAAAcAAAAHA3gAQBsb2NhAAAEUAAAABAAAAAQAo8DWW1heHAAAAQwAAAAHQAAACAAHwFDbmFtZQAABXwAAAB6AAAAuhNVJhlwb3N0AAAF+AAAABMAAAAg/9EAMnByZXAAAAV0AAAABwAAAAdoBoyFeJxFkstrE1EUh8+502bQpJmmnRdJm8zkpjNJTJM0994ZQt801b6g1SpKESxS2yL4qEUFQXQhWKQiutBsC+IDNy5diaB/gauKCwuuBFeVLpvKtBU3h99Zfb/vcKAJZgBImdRBAhnCoACsIkObIpPsmC3F7NgMPp9oXN4fEzLONV6N4Bap7y6T+u4GcXY3ggxN0AVAqqQOTWBCKthWhc806nlcCM4dl4VCqqapqm5QYcs+k1HYmky7HkYHCSJ5hIRgDYWbOX5kdwf71nMiPMQWF8o+X1qqsMUl3t998RKrWu++kAXOI9AMMQByn9T3UxwscA6YhkY97nHBVFXXDVdi7dRvZ9IhTjBNphtPck9/IT5AxJtb9Xe6+WzkR2MDS/d6sOXnfEKEw4LWxk+VSifHR+kmfmqs92K1MYTrnEciARwQ3L1t/I07kAUYTTuO4J7HKrquqSHZFszzBHccmg6FNFXXWcXzjSjB1OT1/qGrtYHzvElqrH1Pthu5RIpb2bFi93Dc0vypaN/K9MytYTY30JaMlJs7zEzRdM6MDZzOpZJxyjtBgg4ApOQbNIMJmf/GB2d2XeEbcoDUpHTQiVWCRnS5svgRkYy/NwniiFUoWFahUFKUUmJi2u5xqyk53yuvPbanJxJkLGdZ2ayVygeW+b1tfIM7wAHOph3XZQYV+z6Bn+sWyaG3IVOXafvGmqobRpJoaij0tTybwVGznOjL0G4935PP9dmlcwOFSdpc0wtmJZnvdniaDaXYhajWfvuuiLW1WWpnRolGXd85NprT2q5cK7Uq6c4OKxZuLVS7iieyQKBl7w/OkxWQIAkwK9ihrBBU+MFrGTH1381ffLjRP4ZTd4rlGZkk462dihlxevD14GBjarCm5+KbQqFvXyqNz44dPmrHEspf8lKbQwAAAHicY2BkYGBgZ5jEwMWwloGLAcRDAGYGZgAfMAFjAAAAAAAAJABdAJwA2AEPAVoBigABAAAABAEGkE+BKF8PPPUAAwPoAAAAANwwvV8AAAAA50eiev76/sII4gP0AAAABgACAAAAAAAAAoAAUAJbACUCiAARAg8AJwFBABwBywAqAWIADXicY2BkYGDh+beRgYGT+9+vf/85HjEwMqACdgCgjAa8eJxjYGFyZYpgYGVgYOpiimBgYPCG0IxxDEaMsgwMTCxszKwsrExMLAwMDIwMSMDRxcmf4QCDD0MJC8+/jQwMzB8ZXWBqGG8zzWNgYFBgYAYAxm8KxQAAAHicPcuxDUBQAAbhj6dQKA1kAAsYQKFmEq1EbwDz/ZJXuOZyxaFFwahoqjsTBr1WZ7ZYbY6Ev/Ykb57cuXLW7+cD1HcQfgAAALgB/4WwBI0AeJwtyksLAVEAgNHjUR5JllbyF2zYWdixURRlN40bk2Fkxsavl3F3p74PHSctjXZP05C/G0cjw+jU2CT6pmseXRpYRlcGNtFvfQc7wcVbLvGyF9xlVgq5s62nSiaVyE2VMh/BzKIuR0Hm4qqyVtXX794p3CUeXw4UF5EAAHicY2BmAIP/5xiMGLAAAC8BAgMAAAEAAf//AA8AAQAAAAgAAAAEAA4AAmlkZW9yb21uAARERkxUABpjeXJsABpncmVrABpsYXRuABoABgAAAAAAAQACAAgADAAB/1sAAQAAAAAAAQAAAAwAAAAAAAAAAgABAAEABgABAAB4nE2OMQrCUBBE3/78xOgR/ik8gZVYWXoB0WCRkCLY2HkQz2Ahtp7BA4i9raDYZeR/LFwYdhhmdgcDRoyZ4Kez+YKw2nUNYdNVNaFZblsCHkAieq2uupYysgTPkBJLcECJY50SLXsKBqAP6MLf6PHHj2S666wrqFevG+DiLb1Bh+R5gZ6gk/oUchhGkRrE7dNvIyf7KUaGw5NTfAH5xipKAAEAAAAKADIANAAEREZMVAAaY3lybAAkZ3JlawAkbGF0bgAkAAQAAAAA//8AAAAAAAAAAAAAAAB4nB2JMQqAMBTF8n5BXJXOnsD76CoOKhUU+kXw9NIuCSEI0RKAWDli150/rfBuuyujw5dTjtHQMyAAJbqiUppsBgKG6aFu+AHJpAi5) format("woff")}
+.splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nosplash .splash{display:none}
+.splash .sheet{position:absolute;inset:0;background:#FBE45B}
+.splash .stage{position:relative;display:grid;justify-items:center;gap:6px}
+.splash .hand{width:min(34vw,150px);height:min(34vw,150px);fill:#141414;transform-origin:52% 95%}
+.splash .word{position:relative;font:600 clamp(52px,15vw,84px)/1 "YL Serif","Source Serif 4",Georgia,serif;color:#141414;letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:baseline}
+.splash .word i{font-style:normal;opacity:0}
+.splash .caret{position:absolute;left:0;top:.12em;width:.07em;height:.8em;background:currentColor;opacity:0}
+.splash .caret.on{animation:blink .9s steps(1) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.splash .skip{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:#141414;opacity:.55}
+</style>
+</head>
+<body>
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="sheet" id="spSheet"></div>
+  <div class="stage">
+    <svg class="hand" id="spHand" viewBox="0 0 24 24"><path d="M8.2 3.6c.7 0 1.3.6 1.3 1.3v6h.6V3.3c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v7.6h.6V4.1c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v7.4h.6V6.6c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v8.1c0 4-2.9 7.3-6.9 7.3-2.4 0-4.2-1-5.6-3l-3.4-4.9c-.4-.6-.3-1.4.3-1.9.6-.4 1.4-.3 1.9.2l1.9 2.2V4.9c0-.7.6-1.3 1.3-1.3z"/></svg>
+    <div class="word" id="spWord"><i>Y</i><i>e</i><i>s</i><i>L</i><i>i</i><i>s</i><i>t</i><span class="caret" id="spCaret"></span></div>
+  </div>
+  <div class="skip" id="spSkip">Tap to skip</div>
+</div>
+<script>
+{
+const splash = document.getElementById("splash");
+if (splash && !document.documentElement.classList.contains("nosplash")){
+  try { sessionStorage.setItem("yl-splash", "1"); } catch (e) {}
+  const $ = id => document.getElementById(id), sheet = $("spSheet"), hand = $("spHand"), word = $("spWord"), caret = $("spCaret"), skip = $("spSkip");
+  const letters = [...word.querySelectorAll("i")], reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let done = false;
+  const anim = (el, kf, opt) => el.animate(kf, Object.assign({fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)"}, opt));
+  const finish = async ms => {
+    if (done) return; done = true;
+    letters.forEach(l => l.style.opacity = 1); caret.classList.remove("on");
+    const a = anim(splash, [{opacity: 1}, {opacity: 0}], {duration: ms, easing: "ease-out"});
+    anim(word, [{transform: "scale(1)"}, {transform: "scale(1.04)"}], {duration: ms});
+    await a.finished.catch(() => {}); splash.remove();
+  };
+  const live = () => !done;
+  splash.addEventListener("click", () => finish(220));
+  addEventListener("keydown", () => finish(220), {once: true});
+  (async () => {
+    if (reduce){ letters.forEach(l => l.style.opacity = 1); await wait(700); return finish(250); }
+    // 1. the yellow app icon you tapped opens up into the screen
+    const h = hand.getBoundingClientRect(), sp = splash.getBoundingClientRect(), side = h.width * 1.45, cx = h.left + h.width / 2 - sp.left, cy = h.top + h.height * .52 - sp.top;
+    const icon = `inset(${cy - side / 2}px ${sp.width - cx - side / 2}px ${sp.height - cy - side / 2}px ${cx - side / 2}px round ${side * .225}px)`;
+    caret.style.left = letters[0].offsetLeft + "px";
+    anim(sheet, [{clipPath: icon}, {clipPath: "inset(0px 0px 0px 0px round 0px)"}], {duration: 460, easing: "cubic-bezier(.7,0,.2,1)"});
+    await wait(300); if (!live()) return;
+    // 2. one wave from the wrist
+    anim(hand, [{transform: "translateY(10px) rotate(0deg)", offset: 0}, {transform: "translateY(0) rotate(-22deg)", offset: .35}, {transform: "rotate(18deg)", offset: .75}, {transform: "rotate(0deg)", offset: 1}], {duration: 720, easing: "ease-in-out"});
+    await wait(600); if (!live()) return;
+    // 3. YesList types out, the cursor following the letters
+    caret.style.opacity = 1;
+    for (const l of letters){ await wait(85); if (!live()) return; l.style.opacity = 1; caret.style.left = (l.offsetLeft + l.offsetWidth + 2) + "px"; }
+    caret.classList.add("on"); skip.style.opacity = 0;
+    await wait(520); if (!live()) return;
+    // 4. the yellow shrinks into the highlighter stripe under the word, like the logo
+    const s = splash.getBoundingClientRect(), a0 = letters[0].getBoundingClientRect(), a1 = letters[letters.length - 1].getBoundingClientRect(), fs = parseFloat(getComputedStyle(word).fontSize);
+    const pad = fs * .1, base = a0.bottom - fs * .15;
+    const top = base - fs * .30 - s.top, bot = s.bottom - (base + fs * .10), left = a0.left - pad - s.left, right = s.right - (a1.right + pad);
+    caret.classList.remove("on"); caret.style.opacity = 0;
+    anim(sheet, [{clipPath: "inset(0px 0px 0px 0px)", background: "#FBE45B"}, {clipPath: `inset(${top}px ${right}px ${bot}px ${left}px)`, background: dark ? "#5D5529" : "#FBE45B"}], {duration: 640, easing: "cubic-bezier(.65,0,.35,1)"});
+    if (dark){ anim(word, [{color: "#141414"}, {color: "#F2F2EE"}], {duration: 640}); anim(hand, [{fill: "#141414"}, {fill: "#F2F2EE"}], {duration: 640}); }
+    await wait(1000); if (!live()) return;
+    finish(420);
+  })();
+} else if (splash) splash.remove();
+}
+</script>
+<script>
+// Usage counts with PostHog. Paste the project key (starts with phc_) between the quotes to turn it on; empty means off.
+// Same key goes in both index.html (page) and app/index.html (app).
+window.POSTHOG_KEY = "phc_m3kqDvPWk8jDub7UEWu8a8MErH9sezByQcx9bY6z7xGJ";
+if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init(window.POSTHOG_KEY, {api_host: "https://us.i.posthog.com", defaults: "2026-08-30",
+    autocapture: false, disable_session_recording: true, persistence: "memory"});
+}
+</script>
+<header><div class="col" id="head"></div></header>
+<main><div class="col" id="view"></div></main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hand" viewBox="0 0 24 24"><path fill="currentColor" d="M8.2 3.6c.7 0 1.3.6 1.3 1.3v6h.6V3.3c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v7.6h.6V4.1c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v7.4h.6V6.6c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v8.1c0 4-2.9 7.3-6.9 7.3-2.4 0-4.2-1-5.6-3l-3.4-4.9c-.4-.6-.3-1.4.3-1.9.6-.4 1.4-.3 1.9.2l1.9 2.2V4.9c0-.7.6-1.3 1.3-1.3z"/></symbol>
+  <symbol id="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="left" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="pin" viewBox="0 0 16 16"><path fill="currentColor" d="M8 1.5a4.8 4.8 0 0 0-4.8 4.8c0 3.4 4.2 7.8 4.4 8a.6.6 0 0 0 .8 0c.2-.2 4.4-4.6 4.4-8A4.8 4.8 0 0 0 8 1.5zm0 6.6a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/></symbol>
+  <symbol id="search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 2.8h8l4.2 4.2v14.2H6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M14 2.8V7h4.2M9 12h6M9 15.5h6"/></symbol>
+  <symbol id="up" viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M4 13v3.5h12V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 8h12.4M8 1.8c1.8 1.9 2.6 4 2.6 6.2S9.8 12.3 8 14.2M8 1.8C6.2 3.7 5.4 5.8 5.4 8s.8 4.3 2.6 6.2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v4h-9.5V4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<script>
+{
+// App name and school. Each school gets its own YesList; this one is Xavier's.
+const APP_NAME = "YesList";
+const SCHOOL = "Xavier";
+const TEST = new URLSearchParams(location.search).get("c"); // class-test links only, e.g. ?c=class
+
+const AREAS = [
+  {id:"AME", label:"Arts, Media & Entertainment", desc:"Create, perform or produce art, music, theatre, film, TV, video games and news."},
+  {id:"BM",  label:"Business & Marketing", desc:"Help companies sell, advertise, hire and grow, from big brands and consulting firms to small startups."},
+  {id:"FA",  label:"Finance & Accounting", desc:"Track, protect and grow money for people and companies at banks, accounting firms, investment firms and insurance companies."},
+  {id:"HC",  label:"Healthcare", desc:"Care for patients, or help run the hospitals, clinics and therapy practices that treat them."},
+  {id:"LG",  label:"Law & Government", desc:"Practice or enforce the law, or serve the public in government, from city hall to federal agencies, the military and embassies abroad."},
+  {id:"NSS", label:"Nonprofits & Social Services", desc:"Help people and communities in need through charities, social service agencies, foundations and churches."},
+  {id:"ST",  label:"Schools & Teaching", desc:"Teach and support students in preschools, elementary, middle and high schools, and colleges."},
+  {id:"SE",  label:"Science & Environment", desc:"Run experiments in labs, help develop new medicines and products, or protect air, water, land and wildlife."},
+  {id:"SF",  label:"Sports & Fitness", desc:"Work for teams, athletic departments, gyms and sports companies, on the field or behind the scenes."},
+  {id:"TE",  label:"Tech & Engineering", desc:"Build software and AI, analyze data, protect computer systems, or design machines and products."}
+];
+
+const MAJORS = [
+  "3D Animation and Immersive Game Design","Accountancy","Actuarial Science","Applied Physics",
+  "Applied Physics (Pre-Engineering)","Art","Artificial Intelligence","Biology","Biochemistry",
+  "Biomedical Sciences (Pre-Med)","Biological Sciences for Business","Biophysics",
+  "Business Analytics & Information Systems","Chemistry","Classical Humanities","Communication Studies",
+  "Computer Science","Criminal Justice","Cybersecurity","Digital Innovation, Film, and Television",
+  "Digital and Strategic Communication","Economics (Bachelor of Arts)","Economics (Business)",
+  "Economics, Sustainability and Society","Education: P-5 Primary","Education: Middle Childhood",
+  "Education: Special","Engineering","English","Entrepreneurship and Innovation","Environmental Management",
+  "Environmental Science","Exercise Science","Finance","Fine Arts","Gender & Diversity Studies",
+  "General Science","Genetics","Graphic Design","Health Administration","Health Science and Wellness",
+  "History","International Business","International Studies","Liberal Arts (APEX only)",
+  "Life Sciences for Business","Management","Marketing","Mathematics","Medical and Health Humanities",
+  "Microbiology","Music","Musical Theatre","Neuroscience","Nonprofit Management","Nursing",
+  "Occupational Therapy","Organizational Leadership","Pharmaceutical Science","Philosophy","Physics",
+  "Political Science","Psychology","Social Work","Sociology","Spanish",
+  "Speech, Language and Communicative Behavior","Sport Management","Sport Marketing","Theatre","Theology"
+];
+
+// Invented people and invented employers for a class demo. No real people, no real companies.
+const ALUMNI = [
+  {name:"Maya Okafor", year:2015, major:"Finance", job:"Senior Analyst, Corporate Finance", at:"Halvorsen Pike Advisors", city:"Cincinnati, OH",
+   areas:["FA"], cap:3, used:0, offers:["Advice", "Internship"],
+   helps:["Finance","Accountancy","Economics (Business)","Economics (Bachelor of Arts)","Actuarial Science"],
+   fit:["are curious about finance", "want to learn Excel"], note:"Ask me what a first-year analyst actually does all day."},
+  {name:"Owen Castellano", year:2012, major:"Finance", job:"Finance Manager, Hospital Operations", at:"Ashmere Regional Hospital", city:"Cincinnati, OH",
+   areas:["FA","HC"], avail:{days:[2,3], parts:["afternoon"]}, cap:3, used:1, offers:["Advice", "Internship"],
+   helps:["Finance","Accountancy","Health Administration","Economics (Business)"],
+   fit:["want to use finance in healthcare"], note:"Hospitals run on budgets. I'll show you where finance fits."},
+  {name:"Nadia Ferreira", year:2016, major:"Finance", job:"Senior Budget Analyst", at:"Tri-River Regional Budget Office", city:"Dayton, OH",
+   areas:["FA","LG"], avail:{days:[1,4], parts:["morning"]}, cap:2, used:0, offers:["Advice", "Job shadow"],
+   helps:["Finance","Accountancy","Economics (Business)","Economics (Bachelor of Arts)","Political Science"],
+   fit:["want finance work with a public mission", "are curious about government jobs"], note:"Government needs finance people too. Ask me how a budget gets made."},
+  {name:"Brooke Lindqvist", year:2019, major:"Finance", job:"Financial Analyst, FP&A", at:"Larkspur Consumer Brands", city:"Cincinnati, OH",
+   areas:["FA","BM"], avail:{days:[3,5], parts:["afternoon","evening"]}, cap:3, used:0, offers:["Advice", "Internship"],
+   helps:["Any business major"],
+   fit:["want to work at a big company"], note:"Big company, small team. Ask me what FP&A actually means."},
+  {name:"Daniel Reyes", year:2011, major:"Accountancy", job:"Audit Manager", at:"Corbel & Wainwright CPAs", city:"Columbus, OH", opt:"yes",
+   areas:["FA","BM"], cap:5, used:2, offers:["Advice", "Paid project", "Internship"],
+   helps:["Accountancy","Finance","Economics (Business)","Business Analytics & Information Systems","Management","Entrepreneurship and Innovation"],
+   fit:["are thinking about the CPA", "like solving number puzzles"], note:"I can walk you through the CPA path and what busy season is really like."},
+  {name:"Priya Nandakumar", year:2018, major:"Actuarial Science", job:"Actuarial Analyst", at:"Lantern Mutual Insurance", city:"Indianapolis, IN", opt:"yes",
+   areas:["FA","TE"], cap:3, used:2, offers:["Advice", "Internship"],
+   helps:["Actuarial Science","Mathematics","Finance","Economics (Bachelor of Arts)","Business Analytics & Information Systems","Computer Science"],
+   fit:["like math and probability"], note:"Happy to talk exams, Excel, and how to land an actuarial internship."},
+  {name:"Marcus Bell", year:2013, major:"Marketing", job:"Brand Manager", at:"Fernway Home Goods", city:"Cincinnati, OH",
+   areas:["BM"], cap:10, used:1, offers:["Advice", "Job shadow", "Paid project"],
+   helps:["Marketing","Management","Communication Studies","Digital and Strategic Communication","Graphic Design","International Business","Sport Marketing"],
+   fit:["love brands and ads"], note:"Bring me a brand you love and we'll talk about why it works."},
+  {name:"Sofia Marchetti", year:2017, major:"Entrepreneurship and Innovation", job:"Founder and CEO", at:"Tidewell Coffee Co.", city:"Cincinnati, OH",
+   areas:["BM"], cap:5, used:3, offers:["Job shadow", "Paid project", "Internship"],
+   helps:["Entrepreneurship and Innovation","Management","Marketing","Organizational Leadership","Philosophy","Liberal Arts (APEX only)","Economics (Business)"],
+   fit:["want to start something", "like a fast pace"], note:"Small team. You'd own a real project from week one."},
+  {name:"Kevin Tran", year:2012, major:"International Business", job:"Supply Chain Manager", at:"Arcwick Logistics", city:"Louisville, KY", opt:"yes",
+   areas:["BM"], cap:3, used:2, offers:["Advice", "Internship"],
+   helps:["International Business","Management","Economics (Business)","Business Analytics & Information Systems","Economics, Sustainability and Society","Spanish"],
+   fit:["are curious about global trade"], note:"Ask me about logistics careers nobody tells you about."},
+  {name:"Hannah Whitfield", year:2016, major:"Communication Studies", job:"Talent Acquisition Lead", at:"Thistlegate Staffing", city:"Chicago, IL",
+   areas:["BM"], cap:3, used:3, offers:["Advice"],
+   helps:["Communication Studies","Organizational Leadership","Management","Psychology","Liberal Arts (APEX only)","Philosophy"],
+   fit:["want to know what recruiters look for"], note:"I read hundreds of résumés a month. Ask me what makes one stand out."},
+  {name:"Rachel Kim", year:2019, major:"Biological Sciences for Business", job:"Product Specialist", at:"Sablewood Diagnostics", city:"Cincinnati, OH", opt:"yes",
+   areas:["BM","SE"], cap:3, used:1, offers:["Advice", "Job shadow", "Paid project", "Internship"],
+   helps:["Biological Sciences for Business","Life Sciences for Business","Biology","Chemistry","Marketing","Economics, Sustainability and Society"],
+   fit:["like science and people"], note:"Science plus business is a real job. I can show you where to find it."},
+  {name:"Jamal Pierce", year:2014, major:"Digital Innovation, Film, and Television", job:"Producer", at:"Lockhart Lane Media", city:"Cincinnati, OH",
+   areas:["AME"], cap:10, used:6, offers:["Advice", "Job shadow", "Paid project"],
+   helps:["Digital Innovation, Film, and Television","Communication Studies","Digital and Strategic Communication","English","Theatre","Musical Theatre"],
+   fit:["want to work on a set"], note:"I bring students onto shoot days when the budget allows."},
+  {name:"Elena Vasquez", year:2018, major:"Graphic Design", job:"Senior Designer", at:"Kitefoil Creative", city:"Columbus, OH",
+   areas:["AME","BM"], cap:5, used:3, offers:["Advice", "Paid project", "Internship"],
+   helps:["Graphic Design","Art","Fine Arts","3D Animation and Immersive Game Design","Marketing","Digital and Strategic Communication","Digital Innovation, Film, and Television"],
+   fit:["are building a portfolio"], note:"Send me your portfolio questions. I'll be honest."},
+  {name:"Tyler Brooks", year:2016, major:"Computer Science", job:"Gameplay Engineer", at:"Quarry Fox Games", city:"Cleveland, OH", opt:"yes",
+   areas:["AME","TE"], cap:3, used:1, offers:["Advice", "Internship"],
+   helps:["3D Animation and Immersive Game Design","Computer Science","Artificial Intelligence","Art","Mathematics"],
+   fit:["love games", "are learning to code"], note:"Games are software first. Ask me how to break in."},
+  {name:"Grace Holloway", year:2010, major:"English", job:"Senior Editor", at:"Quillfern Press", city:"Cincinnati, OH",
+   areas:["AME","ST"], cap:5, used:2, offers:["Advice", "Paid project"],
+   helps:["English","Classical Humanities","History","Communication Studies","Philosophy","Theology"],
+   fit:["love to write"], note:"Writers: ask me how to get paid for it."},
+  {name:"Andre Coleman", year:2009, major:"Music", job:"Music Director", at:"Lumen Hall Performing Arts Center", city:"Dayton, OH",
+   areas:["AME","ST"], cap:3, used:0, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Music","Musical Theatre","Theatre","Fine Arts","Art","Education: P-5 Primary"],
+   fit:["want to perform or teach music"], note:"Performing and teaching can be one career. Ask me how."},
+  {name:"Nicole Adeyemi", year:2012, major:"Nursing", job:"Nurse Manager", at:"Ashmere Regional Hospital", city:"Cincinnati, OH",
+   areas:["HC"], cap:10, used:1, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Nursing","Health Administration","Biology","Health Science and Wellness","Psychology","Medical and Health Humanities"],
+   fit:["are thinking about nursing"], note:"Ask me what clinicals don't teach you."},
+  {name:"Samuel Ortiz", year:2008, major:"Biology", job:"Family Physician", at:"Fennimore Family Medicine", city:"Cincinnati, OH",
+   areas:["HC","SE"], cap:5, used:3, offers:["Advice", "Job shadow"],
+   helps:["Biomedical Sciences (Pre-Med)","Biology","Biochemistry","Neuroscience","Chemistry","Medical and Health Humanities","Genetics"],
+   fit:["are thinking about med school"], note:"Pre-med? Ask me what I'd do differently."},
+  {name:"Lauren Fischer", year:2015, major:"Occupational Therapy", job:"Occupational Therapist", at:"Pinwheel Therapy Group", city:"Louisville, KY",
+   areas:["HC"], cap:3, used:0, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Occupational Therapy","Exercise Science","Health Science and Wellness","Psychology","Speech, Language and Communicative Behavior"],
+   fit:["are curious about therapy careers"], note:"I take a student intern every semester."},
+  {name:"Brian Mensah", year:2014, major:"Health Administration", job:"Director of Clinic Operations", at:"Harrowgate Health Network", city:"Columbus, OH",
+   areas:["HC","BM"], cap:5, used:2, offers:["Advice", "Paid project", "Internship"],
+   helps:["Health Administration","Management","Liberal Arts (APEX only)","Nursing","Business Analytics & Information Systems","Medical and Health Humanities"],
+   fit:["like healthcare and business"], note:"Hospitals are businesses too. I'll show you that side."},
+  {name:"Aisha Rahman", year:2017, major:"Psychology", job:"Mental Health Counselor", at:"Lamplit Counseling Collective", city:"Cincinnati, OH",
+   areas:["HC","NSS"], cap:3, used:2, offers:["Advice"],
+   helps:["Psychology","Social Work","Neuroscience","Sociology","Gender & Diversity Studies","Speech, Language and Communicative Behavior"],
+   fit:["are thinking about counseling"], note:"Ask me about grad school paths into counseling."},
+  {name:"Megan Doyle", year:2016, major:"Speech, Language and Communicative Behavior", job:"Speech-Language Pathologist", at:"Little Lanterns Pediatric Therapy", city:"Dayton, OH",
+   areas:["HC","ST"], cap:10, used:6, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Speech, Language and Communicative Behavior","Education: Special","Psychology","Occupational Therapy","Education: P-5 Primary"],
+   fit:["are curious about speech therapy"], note:"Curious about speech therapy? Come see a day in the clinic."},
+  {name:"Wei Zhang", year:2012, major:"Chemistry", job:"Research Scientist", at:"Kestrelbrook Pharmaceuticals", city:"Cincinnati, OH", opt:"yes",
+   areas:["SE","HC"], cap:5, used:3, offers:["Advice", "Internship"],
+   helps:["Chemistry","Biochemistry","Pharmaceutical Science","Microbiology","Biophysics","Genetics","General Science"],
+   fit:["want lab experience"], note:"Lab internships start with one email. Send it."},
+  {name:"Olivia Hart", year:2019, major:"Environmental Science", job:"Environmental Consultant", at:"Mossgate Environmental", city:"Columbus, OH",
+   areas:["SE"], cap:3, used:2, offers:["Paid project", "Internship"],
+   helps:["Environmental Science","Environmental Management","Economics, Sustainability and Society","Biology","Chemistry","Life Sciences for Business"],
+   fit:["like working outdoors"], note:"I have field projects every summer."},
+  {name:"Ben Adler", year:2013, major:"Environmental Management", job:"Sustainability Manager", at:"Harlow & Finch Manufacturing", city:"Cincinnati, OH",
+   areas:["SE","BM"], cap:5, used:2, offers:["Advice", "Job shadow", "Paid project"],
+   helps:["Environmental Management","Environmental Science","Economics, Sustainability and Society","Biological Sciences for Business","Life Sciences for Business","Engineering"],
+   fit:["care about sustainability"], note:"Companies are hiring for sustainability. Ask me what they look for."},
+  {name:"Isaac Feldman", year:2011, major:"Physics", job:"Optical Engineer", at:"Halcyonwood Optics", city:"Dayton, OH", opt:"yes",
+   areas:["SE","TE"], cap:3, used:1, offers:["Advice", "Internship"],
+   helps:["Physics","Applied Physics","Applied Physics (Pre-Engineering)","Biophysics","Engineering","Mathematics"],
+   fit:["like physics and building things"], note:"Physics opens more doors than you think. Ask me which ones."},
+  {name:"Carmen Delgado", year:2016, major:"Biology", job:"Clinical Research Coordinator", at:"Wrenfield Clinical Research", city:"Cincinnati, OH",
+   areas:["SE","HC"], cap:10, used:1, offers:["Advice", "Paid project", "Internship"],
+   helps:["Biology","Microbiology","Neuroscience","Genetics","General Science","Pharmaceutical Science","Biomedical Sciences (Pre-Med)","Nursing"],
+   fit:["want research experience"], note:"Clinical research is a great gap year before med school."},
+  {name:"Ethan Kowalski", year:2017, major:"Computer Science", job:"Software Engineer", at:"Parsec Grove Software", city:"Chicago, IL", opt:"yes",
+   areas:["TE"], cap:5, used:3, offers:["Advice"],
+   helps:["Computer Science","Artificial Intelligence","Cybersecurity","Mathematics","Business Analytics & Information Systems"],
+   fit:["are learning to code"], note:"Ask me how to prep for technical interviews."},
+  {name:"Jasmine Wright", year:2018, major:"Business Analytics & Information Systems", job:"Data Analyst", at:"Copperwren Analytics", city:"Cincinnati, OH", opt:"yes",
+   areas:["TE","BM"], cap:3, used:1, offers:["Advice", "Paid project", "Internship"],
+   helps:["Business Analytics & Information Systems","Computer Science","Artificial Intelligence","Economics (Business)","Mathematics","Marketing"],
+   fit:["like data", "want to learn SQL or Excel"], note:"Learn a little SQL, then message me."},
+  {name:"Rafael Santos", year:2014, major:"Computer Science", job:"Security Analyst", at:"Ironhollow Cyber", city:"Columbus, OH", opt:"yes",
+   areas:["TE","LG"], cap:5, used:2, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Cybersecurity","Computer Science","Criminal Justice","Business Analytics & Information Systems","Mathematics"],
+   fit:["are curious about cybersecurity"], note:"Cybersecurity needs people from every background. Ask me how I got in."},
+  {name:"Natalie Ross", year:2013, major:"Applied Physics (Pre-Engineering)", job:"Mechanical Engineer", at:"Talonworks Aerospace", city:"Dayton, OH",
+   areas:["TE"], cap:3, used:0, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Engineering","Applied Physics (Pre-Engineering)","Applied Physics","Physics","Mathematics"],
+   fit:["like building things"], note:"Ask me what engineers actually build day to day."},
+  {name:"Thomas Greene", year:2007, major:"Political Science", job:"Partner", at:"Ashby Morrow LLP", city:"Cincinnati, OH",
+   areas:["LG"], cap:1, used:1, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Political Science","Philosophy","History","Economics (Bachelor of Arts)","Criminal Justice","Classical Humanities","International Studies"],
+   fit:["are thinking about law school"], note:"Thinking about law school? Talk to me first."},
+  {name:"Danielle Moore", year:2015, major:"Criminal Justice", job:"Probation Officer", at:"Ridgemont County Court Services", city:"Dayton, OH",
+   areas:["LG","NSS"], cap:5, used:3, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Criminal Justice","Sociology","Psychology","Social Work","Political Science"],
+   fit:["are curious about the courts"], note:"Ask me what working in the courts is really like."},
+  {name:"Victor Nguyen", year:2012, major:"International Studies", job:"Policy Advisor", at:"Larkmoor Policy Institute", city:"Washington, DC",
+   areas:["LG","NSS"], cap:3, used:0, offers:["Advice", "Paid project"],
+   helps:["International Studies","Political Science","Economics (Bachelor of Arts)","Spanish","History","Gender & Diversity Studies","Sociology"],
+   fit:["like policy and research"], note:"I need research help on short projects a few times a year."},
+  {name:"Teresa Alvarez", year:2010, major:"Social Work", job:"Program Director", at:"Northside Hearth Family Services", city:"Cincinnati, OH",
+   areas:["NSS","HC"], cap:5, used:2, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Social Work","Psychology","Sociology","Nonprofit Management","Spanish","Gender & Diversity Studies"],
+   fit:["want to help families"], note:"Our field placements turn into jobs. Ask me how."},
+  {name:"Michael Osei", year:2014, major:"Theology", job:"Campus Minister", at:"St. Aldric High School", city:"Cincinnati, OH",
+   areas:["NSS","ST"], cap:3, used:2, offers:["Advice", "Paid project", "Internship"],
+   helps:["Theology","Philosophy","Classical Humanities","Nonprofit Management","History","Education: Middle Childhood"],
+   fit:["care about faith and service"], note:"Ministry, teaching and nonprofit work overlap more than you'd think."},
+  {name:"Laura Bennett", year:2016, major:"Organizational Leadership", job:"Director of Development", at:"Wickerline Food Alliance", city:"Cincinnati, OH",
+   areas:["NSS","BM"], cap:10, used:1, offers:["Advice", "Paid project", "Internship"],
+   helps:["Nonprofit Management","Organizational Leadership","Communication Studies","Management","Marketing","International Studies"],
+   fit:["like nonprofits", "want to build sales skills"], note:"Fundraising is sales with a mission. I'll teach you both."},
+  {name:"Jessica Turner", year:2011, major:"Education: Middle Childhood", job:"Seventh-Grade Math Teacher", at:"Hollis Grove Middle School", city:"Cincinnati, OH",
+   areas:["ST"], cap:5, used:3, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Education: Middle Childhood","Education: P-5 Primary","Education: Special","Mathematics","English","History","Spanish"],
+   fit:["are thinking about teaching"], note:"Come sit in on a class before you student-teach."},
+  {name:"Robert Chen", year:2009, major:"Mathematics", job:"Assistant Dean of Admissions", at:"Brennock College", city:"Columbus, OH",
+   areas:["ST"], cap:3, used:2, offers:["Advice"],
+   helps:["Mathematics","Classical Humanities","Education: Special","Education: P-5 Primary","Music","English","Spanish"],
+   fit:["are curious about jobs at a college"], note:"Ask me about careers in college admissions and student life."},
+  {name:"Chris Donovan", year:2014, major:"Sport Management", job:"Director of Ticket Sales", at:"Queen City Kestrels", city:"Cincinnati, OH",
+   areas:["SF","BM"], cap:3, used:3, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Sport Management","Sport Marketing","Marketing","Management","Communication Studies"],
+   fit:["love sports", "are open to sales"], note:"Every front office starts in sales. Ask me why that's a good thing."},
+  {name:"Alicia Monroe", year:2017, major:"Exercise Science", job:"Head Strength Coach", at:"Marlow Ridge University Athletics", city:"Dayton, OH",
+   areas:["SF","HC"], cap:3, used:1, offers:["Advice", "Job shadow", "Internship"],
+   helps:["Exercise Science","Health Science and Wellness","Sport Management","Biomedical Sciences (Pre-Med)","Psychology"],
+   fit:["are into fitness and coaching"], note:"I hire student coaches every fall."},
+  {name:"Derrick Hayes", year:2019, major:"Sport Marketing", job:"Partnerships Manager", at:"Ninth Inning Partners", city:"Indianapolis, IN",
+   areas:["SF","BM"], cap:10, used:6, offers:["Paid project", "Internship"],
+   helps:["Sport Marketing","Sport Management","Marketing","Digital and Strategic Communication","Graphic Design","Entrepreneurship and Innovation"],
+   fit:["love sports marketing"], note:"We pay students to help with sponsorship decks."}
+];
+
+// Where graduates of each major most often work (majors.md, "Interest areas" column).
+// Used to show alumni in related fields when a major has few or no alumni.
+const MAJOR_AREAS = {
+  "3D Animation and Immersive Game Design":["AME","TE"],"Accountancy":["FA"],"Actuarial Science":["FA"],
+  "Applied Physics":["TE","SE"],"Applied Physics (Pre-Engineering)":["TE"],"Art":["AME"],"Artificial Intelligence":["TE"],
+  "Biology":["HC","SE"],"Biochemistry":["SE","HC"],"Biomedical Sciences (Pre-Med)":["HC","SE"],
+  "Biological Sciences for Business":["BM","SE"],"Biophysics":["SE","HC"],"Business Analytics & Information Systems":["TE","BM"],
+  "Chemistry":["SE","HC"],"Classical Humanities":["ST","LG"],"Communication Studies":["BM","AME"],"Computer Science":["TE"],
+  "Criminal Justice":["LG"],"Cybersecurity":["TE"],"Digital Innovation, Film, and Television":["AME"],
+  "Digital and Strategic Communication":["BM","AME"],"Economics (Bachelor of Arts)":["FA","LG"],"Economics (Business)":["FA","BM"],
+  "Economics, Sustainability and Society":["SE","BM"],"Education: P-5 Primary":["ST"],"Education: Middle Childhood":["ST"],
+  "Education: Special":["ST"],"Engineering":["TE"],"English":["AME","ST"],"Entrepreneurship and Innovation":["BM"],
+  "Environmental Management":["SE"],"Environmental Science":["SE"],"Exercise Science":["HC","SF"],"Finance":["FA"],
+  "Fine Arts":["AME"],"Gender & Diversity Studies":["NSS","LG"],"General Science":["SE","HC"],"Genetics":["SE","HC"],
+  "Graphic Design":["AME","BM"],"Health Administration":["HC"],"Health Science and Wellness":["HC","SF"],"History":["LG","ST"],
+  "International Business":["BM"],"International Studies":["LG","NSS"],"Liberal Arts (APEX only)":["BM","HC"],
+  "Life Sciences for Business":["BM","SE"],"Management":["BM"],"Marketing":["BM"],"Mathematics":["TE","ST"],
+  "Medical and Health Humanities":["HC"],"Microbiology":["SE","HC"],"Music":["AME","ST"],"Musical Theatre":["AME"],
+  "Neuroscience":["SE","HC"],"Nonprofit Management":["NSS"],"Nursing":["HC"],"Occupational Therapy":["HC"],
+  "Organizational Leadership":["BM","NSS"],"Pharmaceutical Science":["SE","HC"],"Philosophy":["LG","BM"],"Physics":["SE","TE"],
+  "Political Science":["LG"],"Psychology":["HC","NSS"],"Social Work":["NSS","HC"],"Sociology":["NSS","LG"],"Spanish":["ST","NSS"],
+  "Speech, Language and Communicative Behavior":["HC","ST"],"Sport Management":["SF"],"Sport Marketing":["SF","BM"],
+  "Theatre":["AME"],"Theology":["NSS","ST"]
+};
+
+
+// What alumni can offer, lightest commitment first. cls sets the tag style.
+const OFFERS = [
+  {o:"Advice", d:"A short call to answer your questions.", cls:"t-advice"},
+  {o:"Job shadow", d:"Spend part of a day seeing the alum's work up close.", cls:"t-project"},
+  {o:"Paid project", d:"A short paid task, roughly <span style=\"white-space:nowrap\">20–40 hours</span>, done around classes.", cls:"t-project"},
+  {o:"Internship", d:"A summer or semester internship where the alum works.", cls:"t-intern"}
+];
+const ORDER = OFFERS.map(x => x.o);
+const TAG = Object.fromEntries(OFFERS.map(x => [x.o, x.cls]));
+const RESUME_FOR = ["Internship"];   // requests that can include a résumé (optional: it can follow after the alum says yes)
+// Tap-to-add starter questions, by what the student is asking about. Students can edit them after adding.
+// Starter questions built from the alum's employer, so requests aren't all identical.
+// Falls back to the general STARTERS when something is missing.
+// Short names for the fields alumni work in, for chips, titles and questions.
+const FIELD = {FA:"Finance", BM:"Business", SF:"Sports", HC:"Healthcare", LG:"Law & Government", TE:"Tech",
+  NSS:"Nonprofits", AME:"Arts & Media", SE:"Science", ST:"Teaching"};
+const FIELD_ORDER = ["FA", "BM", "SF", "HC", "LG", "TE", "NSS", "AME", "SE", "ST"];
+const fieldLc = id => FIELD[id].toLowerCase().replace(" & ", " and ");
+// The field a student said they want to work in that this alum works in, if any.
+const matchField = a => { const want = S.major ? S.workIn : S.areas; return a ? (a.areas.find(x => want.includes(x)) || null) : null; };
+function startersFor(a, offer){
+  if (!a) return STARTERS[offer] || STARTERS["Advice"];
+  const at = (a.at || "").trim();
+  const by = {
+    "Advice": [at && `What does a typical day at ${at} look like for you?`, at && `How did you get your start at ${at}?`],
+    "Job shadow": [at && `Could I shadow you for part of a day at ${at} this semester?`, `What should I pay attention to while I'm there?`],
+    "Paid project": [at && `What kind of short project could I help with at ${at}?`, `What skills would I need to do it well?`],
+    "Internship": [at && `Is ${at} hiring interns, and how should I apply?`, `What do you look for in an intern?`]
+  }[offer] || [`I'd love your help with ${offer.toLowerCase()}. What would that look like?`, at && `How did you get your start at ${at}?`];
+  let list = by.filter(Boolean);
+  const mf = S.from === "search" ? null : matchField(a);
+  if (mf){
+    const fq = [S.major ? `What should a ${S.major} student do now to get into ${fieldLc(mf)}?` : `What should I do now to get into ${fieldLc(mf)}?`,
+                `How did you end up working in ${fieldLc(mf)}?`];
+    list = offer === "Advice" ? fq.concat(list) : list.slice(0, 1).concat(fq[0], list.slice(1));
+  }
+  const fill = STARTERS[offer] || STARTERS["Advice"];
+  for (const q of fill){ if (list.length >= 3) break; if (!list.includes(q)) list.push(q); }
+  return list.slice(0, 3);
+}
+const STARTERS = {
+  "Advice": ["What does a typical day in your job look like?", "How did you land your first internship or job?", "What would you do differently if you were at Xavier now?"],
+  "Job shadow": ["Could I shadow you for part of a day this semester?", "What does a typical day in your job look like?", "What should I pay attention to while I'm there?"],
+  "Paid project": ["What kind of short project could I help with?", "What skills would I need for it?", "How did you get started in your field?"],
+  "Internship": ["Is your team hiring interns, and how should I apply?", "What do you look for in an intern?", "How did you land your first internship?"]
+};
+const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine"];
+const ALUM_VIEWS = ["join", "preview", "joined", "reply"];
+const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
+const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
+const head = document.getElementById("head"), view = document.getElementById("view");
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ico = (id, cls) => `<svg class="${cls||""}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const first = n => n.trim().split(/\s+/)[0];
+const lastName = n => n.trim().split(/\s+/).slice(-1)[0];
+const byLast = (a, b) => lastName(a.name).localeCompare(lastName(b.name));
+const sortOffers = offers => ORDER.filter(o => offers.includes(o));
+// An alum's offers: the standard ones in order, then anything they typed under "Something else".
+const allOffers = a => sortOffers(a.offers || []).concat(a.extra ? [a.extra] : []);
+const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${TAG[o] || "t-other"}">${esc(o)}</span>`).join("")}</div>`;
+// LinkedIn: accept "linkedin.com/in/name" with or without https/www, store one clean link. Anything else is rejected.
+const LI = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})/i;   // found anywhere, so LinkedIn's whole "share" message works too
+const liUrl = t => { const m = (t || "").trim().match(LI); return m ? `https://www.linkedin.com/in/${m[1]}` : null; };
+// When an alum can usually meet: days of the week plus mornings, afternoons or evenings. Students pick a 30-minute time from these.
+const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]];
+const PARTS = [{k: "morning", l: "Mornings", h: "9 AM to noon", t: ["09:00", "10:30"]},
+               {k: "afternoon", l: "Afternoons", h: "noon to 5 PM", t: ["13:00", "15:00"]},
+               {k: "evening", l: "Evenings", h: "5 to 8 PM", t: ["17:30", "19:00"]}];
+// Sample alumni get steady made-up hours from their name, so every card has times to pick.
+function availOf(a){
+  if (a.avail && a.avail.days && a.avail.days.length && a.avail.parts && a.avail.parts.length) return a.avail;
+  let h = 0; for (const c of a.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const days = [...new Set([1 + h % 6, 1 + (h >>> 4) % 6, ...(h % 2 ? [1 + (h >>> 8) % 6] : [])])].sort();
+  const parts = [...new Set([PARTS[h % 3].k, ...(h % 4 === 0 ? [PARTS[(h >>> 2) % 3].k] : [])])];
+  return {days, parts};
+}
+// Major holidays: no meeting times are offered on these days.
+// New Year's Eve and Day, MLK Day, Easter Sunday, Memorial Day, Juneteenth, July 4, Labor Day,
+// Thanksgiving and the day after, Christmas Eve and Christmas Day.
+function easter(y){ const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+  g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
+  m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, mo - 1, da); }
+function isHoliday(d){
+  const mo = d.getMonth() + 1, da = d.getDate(), wd = d.getDay(), nth = Math.ceil(da / 7), lastWeek = da + 7 > new Date(d.getFullYear(), mo, 0).getDate();
+  if (["1-1", "6-19", "7-4", "12-24", "12-25", "12-31"].includes(`${mo}-${da}`)) return true;
+  if (mo === 1 && wd === 1 && nth === 3) return true;                   // Martin Luther King Jr. Day
+  if (mo === 5 && wd === 1 && lastWeek) return true;                    // Memorial Day
+  if (mo === 9 && wd === 1 && nth === 1) return true;                   // Labor Day
+  if (mo === 11 && wd === 4 && da >= 22 && da <= 28) return true;       // Thanksgiving
+  if (mo === 11 && wd === 5 && da >= 23 && da <= 29) return true;       // the day after Thanksgiving
+  return ymd(d) === ymd(easter(d.getFullYear()));                       // Easter Sunday
+}
+function slotsFor(a, span = 14){
+  const av = availOf(a), out = [], base = new Date(); base.setHours(0, 0, 0, 0);
+  for (let i = 1; i <= span; i++){
+    const d = new Date(base); d.setDate(base.getDate() + i);
+    if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
+    const times = PARTS.filter(p => av.parts.includes(p.k)).flatMap(p => p.t);
+    if (times.length) out.push({date: ymd(d), times});
+  }
+  return out;
+}
+const availText = a => { const av = availOf(a);
+  return `Usually free ${andList(DAYS.filter(([, n]) => av.days.includes(n)).map(([l]) => l))} ${andList(PARTS.filter(p => av.parts.includes(p.k)).map(p => p.l.toLowerCase()))}`; };
+const orList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " or " + arr[arr.length - 1];
+const andList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// Usage events for the class test. No names, questions or files are ever sent: only which step was reached.
+// Does nothing until an analytics provider is connected (see README).
+const T0 = Date.now();
+function track(event, props = {}){
+  if (/\/preview\//.test(location.pathname)) return;   // preview copies send no usage data
+  const data = Object.assign({secs: Math.round((Date.now() - T0) / 1000)}, props);
+  try { if (window.posthog && window.posthog.capture) window.posthog.capture(event, data); } catch (e) {}
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: "event/" + event, title: event, event: true}); } catch (e) {}
+}
+const fileSize = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`;
+
+// Each alum sets how many requests a month they'll take; "used" is this month's count so far.
+const spotsLeft = a => Math.max(0, (a.cap || 3) - (a.used || 0));
+const isOpen = a => spotsLeft(a) > 0;
+const openFirst = (a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b);
+// A student can narrow a major's alumni to where they want to work (e.g. Finance alumni in Healthcare).
+const workOk = a => !S.major || !S.workIn.length || a.areas.some(x => S.workIn.includes(x));
+// Fields worth offering as filters: ones some, but not all, of the major's alumni work in.
+function workChoices(){
+  const all = ALUMNI.filter(a => helpsMajor(a, S.major));
+  return AREAS.filter(ar => { const n = all.filter(a => a.areas.includes(ar.id)).length; return n > 0 && n < all.length; })
+    .concat(AREAS.filter(ar => S.workIn.includes(ar.id) && !all.some(a => a.areas.includes(ar.id))));
+}
+function matches(){
+  const list = S.major
+    ? ALUMNI.filter(a => helpsMajor(a, S.major) && workOk(a))
+    : ALUMNI.filter(a => a.areas.some(x => S.areas.includes(x)));
+  return list.slice().sort(openFirst);
+}
+// What the alum sees about the student besides their name. Search results carry no major.
+function context(){
+  if (S.from === "search") return null;
+  if (S.major) return S.workIn.length ? `${S.major} major, interested in ${orList(S.workIn.map(id => AREA[id].label))}` : `${S.major} major`;
+  return `Interested in ${S.areas.map(id => AREA[id].label).join(", ")}`;
+}
+const YEARS = ["Freshman", "Sophomore", "Junior", "Senior"];
+// Everything the alum sees about the student besides their name and questions.
+const fullContext = () => [context(), S.year && S.year.toLowerCase()].filter(Boolean).join(", ");
+function drawCtx(){ const el = $("ctx"); if (!el || !S.alum) return; const c = fullContext();
+  el.hidden = !c; el.textContent = c ? `${first(S.alum.name)} will also see: ${c}.` : ""; }
+function valid(v){
+  if (["welcome", "majors", "interests", "join", "mine"].includes(v)) return true;
+  if (v === "where") return true;
+  if (v === "alumni") return !!S.major || S.areas.length > 0;
+  if (v === "request") return !!S.alum;
+  if (v === "sent") return !!S.last && !lastDone();
+  if (v === "preview") return needJoin().length === 0;
+  if (v === "joined") return !!S.joined;
+  if (v === "reply"){ const r = reqOf(S.replyTo); return !!r && r.status !== "cancelled"; }
+  return false;
+}
+// The "Request sent" page only applies while the request waits for its first answer. Once the alum answers
+// (or the student cancels), Back steps over it, so it never looks like the request is still waiting.
+const lastDone = () => { if (!S.last) return false; const r = reqOf(S.last.alum.name); return !r || (!!r.status && r.status !== "wait"); };
+// Each history entry is numbered (i), so going Back can step over a page that no longer applies.
+function go(v, replace, y){
+  S.view = v; if (!replace) S.hi++;
+  history[replace ? "replaceState" : "pushState"]({v, i: S.hi}, "", "#" + v);
+  render(); window.scrollTo(0, y || 0);
+  if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+}
+window.addEventListener("popstate", e => {
+  formLeft("browser_back");
+  const st = e.state || {}, v = st.v || location.hash.slice(1), i = typeof st.i === "number" ? st.i : S.hi, dir = i < S.hi ? -1 : 1;
+  S.hi = i;
+  if (v === "sent" && lastDone()) { history.go(dir); return; }
+  if (valid(v)) { S.view = v; render(); }
+  else go("welcome", true);
+});
+
+function header(title, sub){
+  const back = S.view === "welcome" ? "<span></span>"
+    : `<button class="back" data-act="back">${ico("left")}Back</button>`;
+  const mode = STUDENT_VIEWS.includes(S.view) ? `<span class="mode">For students</span>`
+    : ALUM_VIEWS.includes(S.view) ? `<span class="mode alum">For alumni</span>` : "";
+  head.innerHTML = `<div class="bar">${back}<div class="brand">${ico("hand")}<span class="mk">${esc(APP_NAME)}</span><span class="school">at ${esc(SCHOOL)}</span></div></div>
+    ${mode}<h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}`;
+}
+
+function card(a, from){
+  const done = S.requested.has(a.name);
+  const fit = (a.fit || []).filter(Boolean);
+  const left = spotsLeft(a), cap = a.cap || 3;
+  const spots = from === "preview" ? `<p class="spots">Takes up to ${cap} ${cap === 1 ? "request" : "requests"} a month</p>`
+    : left ? `<p class="spots">${left} of ${cap} ${cap === 1 ? "spot" : "spots"} left this month</p>`
+    : `<p class="spots full">Full this month. Check back next month.</p>`;
+  const action = from === "preview"
+    ? `<p class="mini" style="margin:0">Students tap Request here to send you their questions.</p>`
+    : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? "Request sent" : left ? "Request" : "Full this month"}</button>`;
+  return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
+    <p class="meta">Class of ${a.year} · ${esc(a.major)}</p></div></div>
+    <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
+    ${from === "list" && matchField(a) ? `<p class="match">${ico("check")}Works in ${esc(FIELD[matchField(a)])}</p>` : ""}
+    ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
+    <p class="city">${ico("pin")}${esc(a.city)}</p>
+    <p class="city">${ico("cal")}${esc(availText(a))}</p>
+    ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
+    ${fit.length ? `<p class="fit"><b>Good fit if you</b> ${esc(orList(fit))}.</p>` : ""}
+    ${tags(allOffers(a))}
+    ${spots}
+    ${liBtn(a, from)}
+    ${action}
+  </article>`;
+}
+// Tap to learn more about the alum. Sample alumni are made up, so they get a note instead of a link to a real stranger.
+const liBtn = (a, from) => {
+  const label = `${ico("ext")}See ${esc(first(a.name))}'s LinkedIn`;
+  if (a.linkedin) return `<a class="btn ghost sm lib" href="${esc(a.linkedin)}" target="_blank" rel="noopener noreferrer" data-act="li">${label}</a>`;
+  if (from === "preview") return "";
+  return `<button type="button" class="btn ghost sm lib" data-act="lisample">${label}</button>
+    <p class="mini lis" hidden>Sample alum for the class demo, so there's no real profile. Real alumni add their LinkedIn when they sign up.</p>`;
+};
+const offerKey = () => `<details class="key"><summary>What each offer means${ico("chev","chev")}</summary>${OFFERS.map(x =>
+  `<div><span class="tag ${x.cls}">${esc(x.o)}</span><span>${x.d}</span></div>`).join("")}</details>`;
+const demoLine = `<p class="demo">Sample alumni for a class demo. Every alum is open to students in any year.</p>`;
+
+/* ---------- Start: two doors ---------- */
+function welcomeView(){
+  // First screen: say "alumni" and "career" right away (a first-time tester thought this connected students across majors).
+  header("Your major doesn't decide your career. A\u00a0Xavier alum can help.",
+    "Every alum here already said yes to helping students, so you're not messaging strangers who never answer. Find them by major or career interest, then pick a time they're free.");
+  view.innerHTML = `<div class="doors">
+      <section class="door"><span class="ic">${ico("search")}</span>
+        <h2>I'm a student</h2><p>Find alumni by major or career interest, see when they're free, and send your questions. No account needed.</p>
+        <button class="btn" data-act="tostudents">Find alumni</button></section>
+      <section class="door alum"><span class="ic">${ico("hand")}</span>
+        <h2>I'm a Xavier alum</h2><p>Raise your hand: say which students you'll help, what you can offer and when you're free. You choose how many requests a month.</p>
+        <button class="btn ghost" data-act="tojoin">Raise your hand</button></section>
+    </div>
+    <p class="demo">Class demo with sample alumni. Nothing anyone sends leaves this phone.${window.POSTHOG_KEY ? " It counts which steps people reach, anonymously, to see if it works." : ""}</p>`;
+}
+
+/* ---------- Student side ---------- */
+const majorRow = m => `<button class="row" data-act="major" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`;
+// Alumni photo (optional, set at sign-up). Without one, the card shows initials. Sample alumni are made up, so they get initials.
+const initials = n => (String(n || "?").trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("") || "?").toUpperCase();
+const avatar = (a, big) => `<span class="av${big ? " lg" : ""}" aria-hidden="true">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : esc(initials(a.name))}</span>`;
+function readPhoto(file){
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const z = 240, c = document.createElement("canvas"), m = Math.min(img.naturalWidth, img.naturalHeight);
+      c.width = c.height = z; c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, z, z);
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.85)); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("unreadable")); };
+    img.src = url;
+  });
+}
+function drawPhoto(err){
+  const w = $("jphw"); if (!w) return; const d = S.draft;
+  w.innerHTML = `<div class="phrow">${avatar({name: d.name, photo: d.photo}, true)}
+      <label class="btn ghost sm" for="jpf">${ico("up")}${d.photo ? "Change photo" : "Add a photo"}</label>
+      <input type="file" id="jpf" class="sr" accept="image/*">
+      ${d.photo ? `<button type="button" class="link" data-act="jphrm">Remove</button>` : ""}</div>
+    <p class="err" role="alert">${err ? esc(err) : ""}</p>`;
+  const f = $("jpf");
+  if (f) f.addEventListener("change", async () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    if (!/^image\//.test(file.type || "image/")) return drawPhoto("That file isn't a photo. Pick a JPG, PNG or HEIC.");
+    try { d.photo = await readPhoto(file); drawPhoto(); updateJoin(); save(); track("alum_photo"); }
+    catch (e) { drawPhoto("Couldn't read that photo. Try a different one, or a screenshot of it."); }
+  });
+}
+const undecidedRow = `<div class="list undlist"><button class="row und" data-act="undecided"><span><b>Undecided</b><small>Start with where you want to work. Seniors can browse by field here too.</small></span>${ico("chev","chev")}</button></div>`;
+
+const careerBox = () => `<section class="careerbox" aria-labelledby="cbl"><h2 id="cbl">Search by career</h2>
+  <p>Any major. Tap where you want to work.</p>
+  <div class="cchips">${FIELD_ORDER.map(id => `<button class="chip" data-act="careerpick" data-v="${id}">${esc(FIELD[id])}</button>`).join("")}</div>
+  <button type="button" class="link" data-act="undecided">Pick more than one${ico("chev","chev")}</button></section>`;
+function whereView(){
+  const m = S.major, pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI;
+  const fields = FIELD_ORDER.map(id => [id, pool.filter(a => a.areas.includes(id)).length]).filter(([, n]) => n > 0);
+  if (m) fields.sort((x, y) => y[1] - x[1]);
+  header(m ? `Where do you want to use ${m}?` : "Where do you want to work?",
+    m ? "Pick a field to see alumni who work there. You can change it on the next screen."
+      : "Pick a field to see alumni who work there, whatever they majored in.");
+  view.innerHTML = `<div class="wgrid">${fields.map(([id, n]) => `<button class="wtile" data-act="wherepick" data-v="${id}"><b>${esc(FIELD[id])}</b><span>${plural(n, "alum", "alumni")}</span></button>`).join("")}</div>
+    ${m ? `<button class="btn ghost wall" data-act="whereall">Not sure yet? Show all ${plural(pool.length, `${esc(m)} alum`, `${esc(m)} alumni`)}</button>`
+        : `<button type="button" class="link wmore" data-act="interests">Pick more than one field${ico("chev","chev")}</button>`}`;
+}
+function majorsView(){
+  header("Pick your major", "Next, you'll pick where you want to use it.");
+  view.innerHTML = `<div class="searchbar" role="search"><label for="sq" class="sr">Search for your major</label>
+      <div class="sbox">${ico("search","sico")}
+        <input type="search" id="sq" placeholder="Search for your major" value="${esc(S.search)}" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="clear" data-act="clear" aria-label="Clear search">${ico("x")}</button></div></div>
+    ${S.sent.length ? `<button class="minebar" data-act="mine"><span>My requests</span><span class="cnt">${S.sent.length}</span>${ico("chev","chev")}</button>` : ""}
+    <div id="res" aria-live="polite"></div>`;
+  const sq = $("sq");
+  sq.addEventListener("input", () => { S.search = sq.value; drawResults(); });
+  sq.addEventListener("keydown", e => { if (e.key === "Enter") sq.blur(); });
+  drawResults();
+}
+function drawResults(){
+  const res = $("res"), q = S.search.trim().toLowerCase();
+  document.querySelector(".clear").hidden = !q;
+  if (!q){
+    const groups = {};
+    MAJORS.forEach(m => { const k = /[A-Z]/i.test(m[0]) ? m[0].toUpperCase() : "#"; (groups[k] = groups[k] || []).push(m); });
+    res.innerHTML = undecidedRow + Object.entries(groups).map(([k, ms]) =>
+      `<div class="letter" aria-hidden="true">${k}</div><div class="list">${ms.map(majorRow).join("")}</div>`).join("");
+    return;
+  }
+  const toks = q.split(/\s+/);
+  const hit = text => { const h = text.toLowerCase(); return toks.every(t => h.includes(t)); };
+  // Majors only: sample alumni work at made-up companies, so searching a real company would always come up empty.
+  const ms = MAJORS.filter(hit);
+  const und = hit("undecided not sure");
+  if (!ms.length && !und){
+    res.innerHTML = `<div class="empty">No major matches “${esc(S.search.trim())}”. Try a word from your major, like “finance” or “marketing”. Not sure of your major? Tap Undecided to start with where you want to work.</div>` + undecidedRow;
+    return;
+  }
+  res.innerHTML = (ms.length ? `<p class="rcount">${plural(ms.length, "major", "majors")} match</p>` : "")
+    + (und ? `<div style="margin-top:12px">${undecidedRow}</div>` : "")
+    + (ms.length ? `<div class="list">${ms.map(majorRow).join("")}</div>` : "");
+}
+
+function interestsView(){
+  header("What careers interest you?", "Pick one or more. You'll see alumni working in those fields, whatever they majored in.");
+  const n = S.areas.length;
+  view.innerHTML = `<div class="areas">${AREAS.map(a => `<button class="area" data-act="area" data-v="${a.id}" aria-pressed="${S.areas.includes(a.id)}">
+      <span class="box">${ico("check")}</span><div><b>${esc(a.label)}</b><span>${esc(a.desc)}</span></div></button>`).join("")}</div>
+    <div class="dock"><button class="btn" data-act="show" ${n ? "" : "disabled"}>Show alumni</button>
+    <small>${n ? `${n} selected` : "Pick at least one"}</small></div>`;
+}
+
+// When a major has fewer than this many alumni, also show alumni in related fields.
+const FEW = 3;
+function related(major, exclude){
+  const areas = MAJOR_AREAS[major] || [];
+  const score = a => a.areas.filter(x => areas.includes(x)).length * 2 + (a.areas.includes(areas[0]) ? 1 : 0);
+  return ALUMNI.filter(a => !exclude.includes(a) && a.areas.some(x => areas.includes(x)))
+    .sort((a, b) => (isOpen(b) - isOpen(a)) || score(b) - score(a) || byLast(a, b));
+}
+function alumniView(){
+  const optOk = a => !S.optOnly || a.opt === "yes";
+  const list = matches().filter(optOk);
+  let sub, more = [], areaNames = [];
+  if (S.major){
+    const wl = S.workIn.map(id => FIELD[id]);
+    sub = S.workIn.length
+      ? (list.length ? `${plural(list.length, "alum", "alumni")} who ${list.length === 1 ? "helps" : "help"} ${S.major} students ${list.length === 1 ? "works" : "work"} in ${orList(wl)}.`
+                     : `No ${S.major} alumni work in ${orList(wl)} yet.`)
+      : (list.length ? `${plural(list.length, "alum", "alumni")} said yes to helping ${S.major} students.`
+                     : `No ${S.major} alumni have raised their hand yet.`);
+    if (list.filter(isOpen).length < FEW){
+      if (S.workIn.length){
+        areaNames = wl;
+        more = ALUMNI.filter(a => !list.includes(a) && a.areas.some(x => S.workIn.includes(x)))
+          .sort((a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b)).filter(optOk);
+      } else {
+        areaNames = (MAJOR_AREAS[S.major] || []).map(id => AREA[id].label);
+        more = related(S.major, list).filter(optOk);
+      }
+    }
+  } else {
+    sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => AREA[id].label))}.`;
+  }
+  const shown = more.slice(0, 6);
+  const moreBlock = more.length ? `
+    <h2 class="sec">${list.length ? "More alumni in related fields" : "Alumni in related fields"}</h2>
+    <p class="secp">These alumni work in ${esc(orList(areaNames))}${S.workIn.length ? "" : `, where ${esc(S.major)} graduates often work`}. They've said yes to helping Xavier students in other majors.${
+      more.length > shown.length ? ` Showing ${shown.length} of ${more.length}.` : ""}</p>
+    <div class="cards">${shown.map(a => card(a, "list")).join("")}</div>` : "";
+  const empty = !list.length && !more.length
+    ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone." : "No alumni match yet. Go back and pick another option."}</div>` : "";
+  if (S.optOnly) sub += " Showing OPT/CPT friendly only.";
+  const title = S.major ? (S.workIn.length ? `${S.major} in ${orList(S.workIn.map(id => FIELD[id]))}` : S.major)
+    : S.areas.length <= 2 ? `Alumni in ${orList(S.areas.map(id => FIELD[id]))}` : "Your career interests";
+  header(title, sub);
+  const wc = S.major ? workChoices() : [];
+  const workRow = wc.length ? `<section class="workf" aria-labelledby="wkl"><h2 id="wkl">Where do you want to work?</h2>
+    <p>Narrow ${esc(S.major)} alumni to the field you want.</p>
+    <div class="chips" role="group" aria-labelledby="wkl">${wc.map(ar => `<button class="chip" data-act="workin" data-v="${ar.id}" aria-pressed="${S.workIn.includes(ar.id)}">${esc(FIELD[ar.id])}</button>`).join("")}</div></section>` : "";
+  view.innerHTML = `${workRow}${offerKey()}
+    <button class="chip optf" data-act="optonly" aria-pressed="${S.optOnly}">${ico("globe")}Only OPT/CPT friendly</button>
+    <p class="mini optnote">For international students on F-1 visas.</p>
+    ${demoLine}
+    ${list.length ? `<div class="cards">${list.map(a => card(a, "list")).join("")}</div>` : ""}
+    ${moreBlock}${empty}`;
+}
+
+function missing(){
+  const m = [];
+  if (!S.year) m.push("your year");
+  if (!S.offer) m.push("what you're asking about");
+  if (!S.first.trim()) m.push("your first name");
+  if (!S.q.trim()) m.push("your questions");
+  if (S.noneWork ? !S.freeNote.trim() : !S.slot) m.push(S.noneWork ? "when you're free" : "a time");
+  return m;
+}
+function updateSend(){
+  const m = missing(), send = $("send"); if (!send) return;
+  $("need").textContent = m.length ? `Still needed: ${m.join(", ")}.` : "";
+  $("need").classList.toggle("warn", !!(m.length && FORM.tried));
+}
+function drawResume(err){
+  const rz = $("rz"); if (!rz) return;
+  if (!RESUME_FOR.includes(S.offer)){ rz.innerHTML = ""; return; }
+  const who = S.alum ? first(S.alum.name) : "the alum";
+  rz.innerHTML = `<div class="field"><span class="lbl">Your résumé <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">No résumé on your phone? Send it after ${esc(who)} says yes. PDF or Word, up to ${MAX_MB} MB.</span></span>
+    ${S.resume
+      ? `<div class="file">${ico("doc")}<div><b>${esc(S.resume.name)}</b><span>${fileSize(S.resume.size)}</span></div>
+         <button type="button" class="link" data-act="rmres">Remove</button></div>`
+      : `<label class="btn ghost upl" for="rf">${ico("up")}Add résumé</label>
+         <input type="file" id="rf" class="sr" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">`}
+    <p class="err" role="alert">${err ? esc(err) : ""}</p></div>`;
+  const rf = $("rf");
+  if (rf) rf.addEventListener("change", () => {
+    const f = rf.files && rf.files[0]; if (!f) return;
+    if (!/\.(pdf|docx?)$/i.test(f.name)) return drawResume("That file isn't a PDF or Word document. Pick a .pdf, .doc or .docx file.");
+    if (f.size > MAX_MB * 1048576) return drawResume(`That file is ${fileSize(f.size)}. Pick one under ${MAX_MB} MB.`);
+    S.resume = {name: f.name, size: f.size};
+    drawResume(); updateSend(); save();
+  });
+}
+
+// Starter questions: tapping one appends it to the questions box. A chip turns off once its question is in the box.
+function drawStarters(){
+  const st = $("st"); if (!st) return;
+  const tip = $("tip");
+  if (tip){ const show = !!S.q.trim() && !FORM.edited();
+    tip.hidden = !show; tip.textContent = show ? `Tip: add one sentence about you, like your major and what you're working toward, so ${first(S.alum.name)} knows who's asking.` : ""; }
+  const list = startersFor(S.alum, S.offer);
+  st.innerHTML = list.map((q, i) => { const on = S.q.includes(q);
+    return `<button type="button" class="starter" data-act="starter" data-i="${i}" aria-pressed="${on}" ${on ? "disabled" : ""}>${on ? "" : "+ "}${esc(q)}</button>`; }).join("");
+}
+// What we learn when someone leaves the form without sending: which offer, and which boxes had anything in them. Never the text itself.
+const FORM = {left:false, starters:0,
+  edited(){ const list = startersFor(S.alum, S.offer); let rest = S.q; list.forEach(q => { rest = rest.split(q).join(""); }); return rest.trim().length > 0; },
+  state(){ return {offer: S.offer, name: !!S.first.trim(), questions: !!S.q.trim(), starters: FORM.starters, resume: !!S.resume, year: !!S.year}; }};
+function formLeft(how){ if (S.view !== "request" || FORM.left) return; FORM.left = true; track("form_left", Object.assign({how}, FORM.state())); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && S.view === "request" && !FORM.left) track("form_hidden", FORM.state()); });
+
+// Pick a time from the alum's open times, or say none work and when you're free.
+function resetTime(){ S.slot = null; S.slotDay = null; S.noneWork = false; S.freeNote = ""; }
+function drawTimes(){
+  const tw = $("tw"); if (!tw || !S.alum) return;
+  const days = slotsFor(S.alum), f = esc(first(S.alum.name));
+  if (S.slot && !days.some(x => x.date === S.slot.date && x.times.includes(S.slot.time))) S.slot = null;
+  if (!days.some(x => x.date === S.slotDay)) S.slotDay = S.slot && days.some(x => x.date === S.slot.date) ? S.slot.date : (days[0] && days[0].date);
+  const day = days.find(x => x.date === S.slotDay), on = (d, t) => !S.noneWork && S.slot && S.slot.date === d && S.slot.time === t;
+  const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
+  tw.innerHTML = `${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="slotday" data-v="${x.date}" aria-checked="${x.date === S.slotDay}">
+        <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
+      ${day ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="slot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}` : ""}
+    <button type="button" class="linklike" data-act="nonework" aria-expanded="${S.noneWork}">${S.noneWork ? "Pick one of the times instead" : "None of these work"}</button>
+    <div id="nww"${S.noneWork ? "" : " hidden"}><label class="mlbl" style="margin:10px 0 4px">When are you free?<input type="text" id="fw" maxlength="80" placeholder="e.g., weekdays after 3 PM" value="${esc(S.freeNote)}"></label>
+      <p class="mini" style="margin:0">${f} will pick a time that works for both of you.</p></div>`;
+  const fw = $("fw"); if (fw) fw.addEventListener("input", e => { S.freeNote = e.target.value; updateSend(); save(); });
+}
+function requestView(){
+  const a = S.alum, offers = allOffers(a), one = offers.length === 1;
+  // Start on Advice (the lightest ask) when the alum offers it, otherwise their first offer. Others stay one tap away.
+  const def = offers.includes("Advice") ? "Advice" : offers[0];
+  if (!S.offer || !offers.includes(S.offer)) S.offer = def;
+  header(`Send ${first(a.name)} a request`, `Write the questions you want to ask. ${first(a.name)} sees them up front.`);
+  const mf = S.from === "search" ? null : matchField(a);
+  const via = mf ? `<p class="via">${ico("check")}<span>${esc(first(a.name))} works in <b>${esc(FIELD[mf])}</b>, where you want to work. The questions below are a start.</span></p>` : "";
+  view.innerHTML = `<div class="who"><h2>${esc(a.name)}</h2><p>${esc(a.job)} at ${esc(a.at)} · ${esc(a.city)}</p>${tags(offers)}${via}</div>
+    <form id="f" novalidate>
+      <div class="field" id="yf"><span class="lbl" id="yl">Your year<span class="hint">Every year can ask, and alumni can't filter by year. Reaching out early is a plus.</span></span>
+        <div class="chips" role="radiogroup" aria-labelledby="yl">${YEARS.map(y =>
+          `<button type="button" class="chip" role="radio" data-act="year" data-v="${y}" aria-checked="${S.year === y}">${y}</button>`).join("")}</div></div>
+      <div class="field"><span class="lbl" id="ol">What are you asking about?${one ? "" : `<span class="hint">${esc(def)} is picked to start. Tap another to change it.</span>`}</span>
+        <div class="chips" role="radiogroup" aria-labelledby="ol">${offers.map(o =>
+          `<button type="button" class="chip" role="radio" data-act="offer" data-v="${esc(o)}" aria-checked="${S.offer === o}">${esc(o)}</button>`).join("")}</div></div>
+      <div class="field"><label for="fn">Your first name</label>
+        <input type="text" id="fn" maxlength="40" autocomplete="given-name" value="${esc(S.first)}"></div>
+      <div class="field"><label for="qs">Your questions for ${esc(first(a.name))}<span class="hint">Tap a question to add it, then edit or add your own.</span></label>
+        <div class="starters" id="st"></div>
+        <textarea id="qs" maxlength="500" placeholder="Type your own question, or tap one above.">${esc(S.q)}</textarea>
+        <div class="count" id="qc">${S.q.length} / 500</div>
+        <p class="tip" id="tip" hidden></p></div>
+      <div id="rz"></div>
+      <div class="field" id="tf"><span class="lbl">Pick a time<span class="hint">From ${esc(first(a.name))}'s open times. 30 minutes.</span></span><div id="tw"></div></div>
+      <p class="ctx" id="ctx"></p>
+      <p class="mini nudgeline">In the real app, if ${esc(first(a.name))} hasn't answered in 3 days, YesList reminds ${esc(first(a.name))} and lets you know.</p>
+      <button class="btn" id="send" type="submit">Send request</button>
+      <p class="need" id="need"></p>
+    </form>`;
+  const fn = $("fn"), qs = $("qs");
+  const sync = () => { S.first = fn.value; S.q = qs.value;
+    $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); };
+  fn.addEventListener("input", sync); qs.addEventListener("input", sync);
+  FORM.left = false; FORM.starters = 0; FORM.tried = false;
+  drawStarters(); drawResume(); drawTimes(); updateSend(); drawCtx();
+  $("f").addEventListener("submit", e => { e.preventDefault(); const miss = missing();
+    if (miss.length){ FORM.tried = true; updateSend();
+      jumpTo(miss[0] === "your year" ? "yf" : miss[0] === "your first name" ? "fn" : miss[0] === "your questions" ? "qs" : miss[0] === "a time" ? "tf" : miss[0] === "when you're free" ? "fw" : "ol");
+      track("form_missing", {first: miss[0], count: miss.length}); return; }
+    S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), ctx:fullContext(), fromSearch: S.from === "search",
+              resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume,
+              slot: S.noneWork ? null : S.slot, freeNote: S.noneWork ? S.freeNote.trim() : ""};
+    S.requested.add(a.name); a.used = (a.used || 0) + 1;
+    S.sent = S.sent.filter(x => !(x.name === a.name && x.status === "cancelled"));
+    S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date(), status:"wait",
+      first:S.last.first, ctx:S.last.ctx, q:S.last.q, resume:S.last.resume ? S.last.resume.name : "", slot:S.last.slot, freeNote:S.last.freeNote, from:S.listAt});
+    track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, year: !!S.year, starters: FORM.starters, edited: FORM.edited(), time: S.noneWork ? "none_work" : "picked"});
+    FORM.left = true; S.q = ""; S.offer = null; S.resume = null; resetTime();
+    go("sent", true); });
+}
+
+const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ring" cx="38" cy="38" r="34" fill="none" stroke-width="4"/>
+  <path class="tick" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+
+/* ---------- Reminders: add to the student's own calendar (no accounts, nothing stored) ---------- */
+const APP_URL = "https://yohanlewis.org/yeslist/app/";
+const pad2 = n => String(n).padStart(2, "0");
+const fmtDay = d => d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
+const icsTime = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
+const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsFold = line => { const out = []; let rest = [...line]; out.push(rest.splice(0, 73).join("")); while (rest.length) out.push(" " + rest.splice(0, 72).join("")); return out.join("\r\n"); };
+// A reminder event: when it happens, how long, and when the phone should alert ("-P3D" = 3 days before, "-PT2H" = 2 hours before).
+function reminder(kind, key){
+  // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and 2 hours before.
+  const r = reqOf(key) || S.sent[0], m = r.meet;
+  if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: 30, alert: ["-P3D", "-PT2H"],
+    details: `${r.first || "A Xavier student"} asked about ${r.offer}.${m.note ? ` You wrote: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
+  return {title: `${m.type} with ${r.name}`, start: meetDate(m), minutes: 30, alert: m.remind === false ? [] : ["-P3D", "-PT2H"],
+    details: `${m.type} with ${r.name}, ${r.job} at ${r.emp}.${m.note ? ` ${first(r.name)}: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
+}
+const MTG_TYPES = ["Meeting", "Phone call", "Video call"];
+const NOTE_PH = {"Meeting": "e.g., coffee near campus", "Phone call": "e.g., 513-555-0123", "Video call": "e.g., zoom.us/j/123456789"};
+// Phone and video calls need the alum's number or link (required); a meeting's "where or how" stays optional.
+const noteLabel = t => t === "Phone call" ? "Your number" : t === "Video call" ? "Video link" : `Where or how <span class="lite">(optional)</span>`;
+const noteMode = t => t === "Phone call" ? "tel" : t === "Video call" ? "url" : "text";
+function linkOf(n){ const t = (n || "").trim(); if (!t || /\s/.test(t)) return null;
+  try { const u = new URL(/^https?:\/\//i.test(t) ? t : "https://" + t); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : null; } catch (e) { return null; } }
+// The first phone number or link inside the note, however long the note is.
+function phoneIn(n){ const x = (n || "").match(/\+?\(?\d[\d\s().-]{5,}\d/); if (!x) return null; const dg = x[0].replace(/\D/g, "").length; return dg >= 7 && dg <= 15 ? {text: x[0], index: x.index, href: "tel:" + x[0].replace(/[^\d+]/g, "")} : null; }
+function urlIn(n){ const x = (n || "").match(/https?:\/\/[^\s<>"]+|(?:[\w-]+\.)+[a-z]{2,}(?:\/[^\s<>"]*)?/i); if (!x) return null;
+  const t = x[0].replace(/[.,;:!?)\]]+$/, ""), href = linkOf(t); return href ? {text: t, index: x.index, href} : null; }
+const isPhone = n => !!phoneIn(n);
+function emailIn(n){ const x = (n || "").match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); return x ? {text: x[0], index: x.index, href: "mailto:" + x[0], kind: "email"} : null; }
+// Links and emails are blanked out (same length) before looking for a number, so digits inside them aren't read as a phone number.
+const blankOut = n => (n || "").replace(/https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}\/\S*|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi, x => " ".repeat(x.length));
+// A number counts for meetings and phone calls; on a video call, digits are usually a meeting ID, so only the link counts.
+const phoneOf = m => m.type === "Video call" ? null : phoneIn(blankOut(m.note));
+function noteIssue(m){
+  if (m.type === "Phone call" && !phoneIn(m.note)) return "Add your number, like 513-555-0123.";
+  if (m.type === "Video call" && !urlIn(m.note)) return "Add a video link, like zoom.us/j/123456789.";
+  return "";
+}
+// What the student sees: the alum's whole note, with the number (tap to call) or video link made tappable.
+function noteLine(m, f){
+  if (!m.note) return "";
+  const note = m.note.trim(), mm = Object.assign({}, m, {note});
+  const hits = [phoneOf(mm), emailIn(note), m.type === "Video call" ? urlIn(note) : null].filter(Boolean).sort((a, b) => a.index - b.index)
+    .filter((h, i, all) => i === 0 || h.index >= all[i - 1].index + all[i - 1].text.length);
+  if (!hits.length) return `<p class="mnote">${f}: “${esc(note)}”</p>`;
+  const link = h => `<a href="${esc(h.href)}"${h.href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(h.text)}</a>`;
+  if (hits.length === 1 && hits[0].text === note && !hits[0].href.startsWith("mailto:")) return `<p class="mnote">${hits[0].href.startsWith("tel:") ? `${f}'s number` : "Video link"}: ${link(hits[0])}</p>`;
+  let out = "", at = 0;
+  for (const h of hits){ out += esc(note.slice(at, h.index)) + link(h); at = h.index + h.text.length; }
+  return `<p class="mnote">${f}: “${out}${esc(note.slice(at))}”</p>`;
+}
+// How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
+function reachLine(m, f){
+  const ph = m.note ? phoneOf(Object.assign({}, m, {note: m.note.trim()})) : null, em = m.note ? emailIn(m.note) : null;
+  if (ph) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="${esc(ph.href)}">Call ${f}</a><a class="btn ghost" href="${esc("sms:" + ph.href.slice(4))}">Text ${f}</a></div>`;
+  if (em) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="${esc(em.href)}">Email ${f}</a></div>`;
+  return `<p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>`;
+}
+// 1. The alum answers on one of their own open days, never on a holiday.
+const alumOf = r => ALUMNI.find(x => x.name === r.name) || null;
+function dateIssue(r, v){
+  if (!v) return "Pick a day.";
+  const [y, mo, da] = v.split("-").map(Number), d = new Date(y, mo - 1, da), av = alumOf(r) ? availOf(alumOf(r)) : null;
+  if (isHoliday(d)) return `${fmtDay(d)} is a holiday. Pick another day.`;
+  if (av && !av.days.includes(d.getDay())) return `Pick one of your open days: ${andList(DAYS.filter(([, n]) => av.days.includes(n)).map(([l]) => l))}.`;
+  return "";
+}
+// 2. Suggest a day and time from the student's note ("any weekday after 3 PM", "Tuesday mornings") that fits the alum's open days.
+const DAY_RX = [[/\bsun(day)?s?\b/, 0], [/\bmon(day)?s?\b/, 1], [/\btue(s|sday)?s?\b/, 2], [/\bwed(nesday)?s?\b/, 3], [/\bthu(r|rs|rsday)?s?\b/, 4], [/\bfri(day)?s?\b/, 5], [/\bsat(urday)?s?\b/, 6]];
+function noteHour(t, word){
+  const x = t.match(new RegExp(`\\b${word}\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?`)); if (!x) return null;
+  let h = +x[1]; const mi = +(x[2] || 0), ap = (x[3] || "").replace(/\./g, "");
+  if (ap === "pm" && h < 12) h += 12; else if (ap === "am" && h === 12) h = 0; else if (!ap && h >= 1 && h <= 7) h += 12;
+  return h * 60 + mi;
+}
+function suggestFrom(note, a, avoid){
+  const t = (note || "").toLowerCase(), av = a ? availOf(a) : {days: [0, 1, 2, 3, 4, 5, 6], parts: PARTS.map(p => p.k)};
+  let days = DAY_RX.filter(([rx]) => rx.test(t)).map(([, n]) => n);
+  if (/\bweekdays?\b/.test(t)) days = days.concat([1, 2, 3, 4, 5]);
+  if (/\bweekends?\b/.test(t)) days = days.concat([0, 6]);
+  const after = noteHour(t, "after"), before = noteHour(t, "before"), at = noteHour(t, "(?:at|around)");
+  const part = /\bmornings?\b/.test(t) ? "morning" : /\bafternoons?\b/.test(t) ? "afternoon" : /\b(evenings?|nights?|after work)\b/.test(t) ? "evening" : /\b(noon|lunch)\b/.test(t) ? "noon" : null;
+  const toMin = hm => { const [h, mi] = hm.split(":").map(Number); return h * 60 + mi; }, toHM = n => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+  const fits = n => (after == null || n >= after) && (before == null || n <= before) && (at == null || Math.abs(n - at) <= 30)
+    && (!part || (part === "morning" ? n < 720 : part === "afternoon" ? n >= 720 && n < 1020 : part === "evening" ? n >= 1020 : n >= 690 && n <= 780));
+  const asked = after != null || before != null || at != null || !!part;
+  const own = PARTS.filter(p => av.parts.includes(p.k)).flatMap(p => p.t);
+  const time = own.find(x => fits(toMin(x))) || (at != null ? toHM(at) : after != null ? toHM(Math.ceil(after / 30) * 30) : part === "noon" ? "12:00"
+    : part ? PARTS.find(p => p.k === part).t[0] : before != null ? toHM(Math.max(540, before - 60)) : own[0] || "12:00");
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  const open = d => av.days.includes(d.getDay()) && !isHoliday(d) && !(avoid && ymd(d) === avoid.date);
+  for (const strict of [true, false]) for (let i = 1; i <= 28; i++){
+    const d = new Date(base); d.setDate(base.getDate() + i);
+    if (open(d) && (!strict || !days.length || days.includes(d.getDay()))) return {date: ymd(d), time, matched: strict && (days.length > 0 || asked)};
+  }
+  return {date: ymd(new Date(base.getTime() + 7 * 864e5)), time, matched: false};
+}
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const reqOf = name => S.sent.find(x => x.name === name) || null;
+const slug = n => String(n).replace(/[^A-Za-z0-9]/g, "-");
+// No answer from the alum in 3 days: YesList reminds the alum and tells the student (a text or email in the pilot).
+const NUDGE_DAYS = 3;
+const waitingSince = r => new Date(r.status === "again" && r.againAt ? r.againAt : r.status === "move" && r.moveAt ? r.moveAt : r.time);
+const nudged = r => (!r.status || ["wait", "again", "move"].includes(r.status)) && (r.skip || Date.now() - waitingSince(r) >= NUDGE_DAYS * 864e5);
+function meetDate(m){ const [y, mo, da] = m.date.split("-").map(Number), [h, mi] = m.time.split(":").map(Number); return new Date(y, mo - 1, da, h || 0, mi || 0); }
+const meetWhen = m => `${fmtDay(meetDate(m))} at ${fmtTime(meetDate(m))}`;
+const meetLine = m => `${m.type} on ${meetWhen(m)}`;
+function icsFile(ev){
+  const end = new Date(ev.start.getTime() + ev.minutes * 60000);
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YesList//Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@yeslist`, `DTSTAMP:${icsTime(new Date())}`,
+    `DTSTART:${icsTime(ev.start)}`, `DTEND:${icsTime(end)}`, `SUMMARY:${icsText(ev.title)}`, `DESCRIPTION:${icsText(ev.details)}`, `URL:${APP_URL}`,
+    ...[].concat(ev.alert).flatMap(t => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, `TRIGGER:${t}`, "END:VALARM"]),
+    "END:VEVENT", "END:VCALENDAR"].map(icsFold).join("\r\n");
+}
+function googleLink(ev){
+  const end = new Date(ev.start.getTime() + ev.minutes * 60000);
+  const q = new URLSearchParams({action: "TEMPLATE", text: ev.title, dates: `${icsTime(ev.start)}/${icsTime(end)}`, details: ev.details});
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+function addToCalendar(kind, key){
+  const ev = reminder(kind, key), blob = new Blob([icsFile(ev)], {type: "text/calendar;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = kind === "alum" ? "yeslist-meeting-alum.ics" : "yeslist-meeting.ics";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>${calBtns(kind)}</div>`;
+const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}" data-k="${esc(key)}">${ico("cal")}Add to phone calendar</button>
+  <a class="btn ghost sm" data-act="gcal" data-v="${kind}" data-k="${esc(key)}" href="${esc(googleLink(reminder(kind, key)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div>`;
+
+function sentView(){
+  const L = S.last;
+  header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
+  const ask = TEST ? `<div class="ask"><p class="askq">One question: would you use this to reach alumni?</p>
+      <div class="chips" role="radiogroup" aria-label="Would you use this">${["Yes","Maybe","No"].map(a => `<button class="chip" role="radio" data-act="wu" data-v="${a}" aria-checked="${S.wu === a}">${a}</button>`).join("")}</div>
+      <p class="mini" id="wuok"${S.wu ? "" : " hidden"}>Thanks. Got it.</p></div>` : "";
+  view.innerHTML = `${tick}${ask}
+    <div class="copy"><dl><dt>To</dt><dd>${esc(L.alum.name)}, ${esc(L.alum.job)} at ${esc(L.alum.at)}</dd>
+      <dt>From</dt><dd>${esc(L.first)}</dd><dt>Asking about</dt><dd>${esc(L.offer)}</dd>
+      ${L.slot ? `<dt>Time</dt><dd>${esc(meetWhen(L.slot))}</dd>` : L.freeNote ? `<dt>You're free</dt><dd>${esc(L.freeNote)}</dd>` : ""}
+      ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
+      ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : L.resumeLater ? `<dt>Résumé</dt><dd>Will send after ${esc(first(L.alum.name))} says yes</dd>` : ""}</dl>
+      <p class="q">${esc(L.q)}</p></div>
+    <div class="remind"><p class="rl" style="margin:0"><b>No answer in 3 days?</b> In the real app, YesList reminds ${esc(first(L.alum.name))} and lets you know. In this demo, tap “Skip ahead 3 days” in My requests to see it.</p></div>
+    <p class="demo">Class demo: nothing was actually sent${L.resume ? ", and your résumé never left this phone" : ""}.</p>
+    <div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
+      <button class="btn ghost" data-act="mine">See my requests</button>
+      <button class="btn ghost" data-act="restart">Start over</button></div>`;
+}
+
+/* ---------- My requests ---------- */
+const fmtTime = d => d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+// Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
+function reqCard(r){
+  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = `<button type="button" class="linklike" data-act="answer" data-v="${k}">Class demo: answer as ${f}</button>`;
+  const head = `<h2>${esc(r.name)}</h2><p class="meta">${esc(r.job)} at ${esc(r.emp)}</p><p class="job">Asking about: ${esc(r.offer)}</p>`;
+  const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${noteLine(m, f)}` : "";
+  let body;
+  if (r.status === "yes") body = `<div class="status"><span class="pill yes">${f} said yes</span></div>
+    <div class="meet">${r.slot && !r.againAt ? `<p class="mini" style="margin:0 0 6px">${f} suggested a different time:</p>` : ""}${when}
+      <label class="remindopt"><input type="checkbox" class="mrem" data-k="${k}" ${m.remind === false ? "" : "checked"}>
+        <span>Remind me 3 days before and 2 hours before</span></label>
+      <div class="mrow"><button type="button" class="btn" data-act="confirm" data-v="${k}">Confirm</button>
+        <button type="button" class="btn ghost" data-act="againopen" data-v="${k}">Ask for another time</button></div>
+      <div class="again" id="ag-${slug(r.name)}" hidden><label class="mlbl">When works better? <span class="lite">(optional)</span>
+        <input type="text" class="agnote" maxlength="80" placeholder="e.g., any weekday after 3 PM"></label>
+        <button type="button" class="btn ghost" data-act="againsend" data-v="${k}">Send to ${f}</button></div></div>`;
+  else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
+    <div class="meet">${when}
+      ${r.keptOld ? `<p class="mini" style="margin:0 0 10px">${f} can't move it, so it stays at this time. Can't make it? Cancel the meeting below.</p>`
+        : `${r.moveFrom ? `<p class="mini moved"><b>Moved from ${esc(meetWhen(r.moveFrom))}.</b> If that one's on your calendar, delete it there.</p>` : ""}
+      <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
+      ${calBtns("meeting", r.name)}
+      ${!r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
+      ${reachLine(m, f)}
+      ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
+  else if (r.status === "move"){
+    const nud = nudged(r), o = r.moveFrom || m;
+    body = `<div class="status"><span class="pill wait">${nud ? `Reminded ${f}` : `Asked ${f} to reschedule`}</span></div>
+      <div class="meet"><p class="mwhen">${esc(o.type)} on ${esc(meetWhen(o))}</p>
+        <p class="mnote">${r.slot ? `You asked to move it to ${esc(meetWhen(r.slot))}.` : `You asked to move it. You're free: ${esc(r.freeNote)}.`} Waiting for ${f} to confirm.</p></div>
+      ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p></div>` : ""}
+      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Class demo: skip ahead 3 days</button>`}</div>`;
+  }
+  else if (r.status === "again" || r.status === "wait" || !r.status){
+    const nud = nudged(r), again = r.status === "again";
+    body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
+      ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p>
+        <button type="button" class="btn ghost sm" data-act="tostudents">Ask another alum too</button></div>` : ""}
+      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Class demo: skip ahead 3 days</button>`}</div>`;
+  }
+  else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
+    <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
+  else if (r.status === "cancelled") body = `<div class="status"><span class="pill no">Cancelled</span></div>
+    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>
+    ${r.name === S.lastCancel ? `<div class="stack cxback"><button type="button" class="btn" data-act="backlist" data-v="${k}">${esc(backLabel(r.from))}</button></div>` : ""}`;
+  // Cancel anytime before the meeting: one tap, then a quick "are you sure".
+  const live = !["no", "cancelled"].includes(r.status), conf = ["confirmed", "move"].includes(r.status);
+  const cancel = live ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">${conf ? "Cancel meeting" : "Cancel request"}</button>
+    <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b> ${f} gets a note so nobody's left waiting.</p>
+      <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
+        <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
+  return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
+}
+// Reschedule a confirmed meeting: pick a new 30-minute time from the alum's open times (not the current one), or say when you're free.
+function mvBox(r){
+  const f = esc(first(r.name)), k = esc(r.name), a = ALUMNI.find(x => x.name === r.name), mv = S.mv, cur = r.meet;
+  const days = a ? slotsFor(a).map(x => ({date: x.date, times: x.times.filter(t => !(x.date === cur.date && t === cur.time))})).filter(x => x.times.length) : [];
+  if (!days.length) mv.none = true;
+  if (!days.some(x => x.date === mv.day)) mv.day = mv.slot ? mv.slot.date : (days[0] && days[0].date);
+  const day = days.find(x => x.date === mv.day), on = (d, t) => !mv.none && mv.slot && mv.slot.date === d && mv.slot.time === t;
+  const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
+  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 30 minutes. ${f} confirms it.</span></p>
+    ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="mvday" data-v="${x.date}" aria-checked="${x.date === mv.day}">
+        <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
+      ${day && !mv.none ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="mvslot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}
+      <button type="button" class="linklike" style="justify-self:start" data-act="mvnone" aria-expanded="${mv.none}">${mv.none ? "Pick one of the times instead" : "None of these work"}</button>` : ""}
+    ${mv.none ? `<label class="mlbl" style="margin:0">When are you free?<input type="text" id="mvnote" maxlength="80" placeholder="e.g., weekdays after 3 PM" value="${esc(mv.note)}"></label>` : ""}
+    <p class="need warn" id="mvneed"></p>
+    <div class="mrow"><button type="button" class="btn" data-act="mvsend" data-v="${k}">Send to ${f}</button>
+      <button type="button" class="btn ghost" data-act="mvclose" data-v="${k}">Keep this time</button></div></div>`;
+}
+// Where "Back to ... alumni" goes after a cancel: the list the student found that alum in.
+function backLabel(f){
+  if (!f) return S.major ? `Back to ${S.major} alumni` : "Find another alum";
+  if (f.view === "majors") return f.search ? "Back to your search" : "Back to majors";
+  return f.major ? `Back to ${f.major} alumni` : "Back to alumni in your interests";
+}
+function backToList(name){
+  const r = reqOf(name), f = r && r.from; S.lastCancel = null;
+  if (!f){ if (S.major || S.areas.length) go("alumni"); else go("majors"); return; }
+  Object.assign(S, {major: f.major, areas: f.areas.slice(), search: f.search || "", optOnly: !!f.optOnly, workIn: (f.workIn || []).slice()});
+  track("back_to_list", {from: f.view});
+  go(f.view === "majors" || !(f.major || f.areas.length) ? "majors" : "alumni", false, f.y);
+}
+function mineView(){
+  const n = S.sent.length;
+  header("My requests", n ? `${plural(n, "request", "requests")} sent from this phone.` : "Requests you send show up here.");
+  view.innerHTML = n ? `<div class="cards">${[...S.sent].sort((x, y) => (x.status === "cancelled") - (y.status === "cancelled")).map(reqCard).join("")}</div>
+      ${S.sent.some(r => r.status === "no") ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
+      <p class="demo">Class demo: alumni don't get these. Tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>`
+    : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
+      <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
+  view.querySelectorAll(".mrem").forEach(c => c.addEventListener("change", () => { const r = reqOf(c.dataset.k); if (r){ r.meet.remind = c.checked; save(); } }));
+  const mvn = $("mvnote"); if (mvn) mvn.addEventListener("input", e => { if (S.mv) S.mv.note = e.target.value; const n = $("mvneed"); if (n) n.textContent = ""; });
+  if (S.flash){ const el = document.getElementById("rq-" + slug(S.flash)); S.flash = null; if (el) setTimeout(() => el.scrollIntoView({block: "center"}), 30); }
+}
+
+/* ---------- The alum's answer (class demo: what the alum sees when a request comes in) ---------- */
+function replyDraft(r){
+  if (!S.reply || S.reply.for !== r.name){
+    const d = new Date(); d.setDate(d.getDate() + 7);
+    const m = r.meet || {}, sl = r.status !== "again" && r.slot;
+    const note = r.status === "again" ? r.againNote : r.freeNote, g = sl ? null : suggestFrom(note, alumOf(r), r.status === "again" ? r.meet : r.status === "move" ? r.moveFrom : null);
+    S.reply = {for: r.name, type: m.type || "Meeting", date: sl ? r.slot.date : g ? g.date : ymd(d), time: sl ? r.slot.time : g ? g.time : (m.time || "12:00"), note: m.note || "",
+      hint: !sl && note ? (g.matched ? `Suggested from ${r.first || "the student"}'s note.` : `${r.first || "The student"}'s note didn't match your open days, so this is your next open day.`) : ""};
+  }
+  return S.reply;
+}
+function replyView(){
+  const r = reqOf(S.replyTo); if (!r || r.status === "cancelled"){ go("mine", true); return; }
+  const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r), move = r.status === "move" && r.moveFrom;
+  const again = r.status === "again";
+  header(again ? `${r.first || "The student"} asked for another time` : `${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
+  view.innerHTML = `${move ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} needs to move your ${esc(r.moveFrom.type.toLowerCase())} on ${esc(meetWhen(r.moveFrom))}.</b> ${r.slot ? `${st} picked a new time from your open times.` : `None of your open times work for ${st}.`} Once the new time is set, delete the old one from your calendar.</div>` : ""}${nudged(r) && !["again", "move"].includes(r.status) ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
+    <div class="copy"><dl><dt>From</dt><dd>${st}${r.ctx ? `, ${esc(r.ctx)}` : ""}</dd><dt>Asking about</dt><dd>${esc(r.offer)}</dd>
+      ${again ? "" : r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
+      ${r.resume ? `<dt>Résumé</dt><dd>${esc(r.resume)}</dd>` : ""}</dl>${r.q ? `<p class="q">${esc(r.q)}</p>` : ""}</div>
+    <div class="remind mtg"><p class="rl">${move ? (r.slot ? `<b>Say yes to the new time,</b> or pick another. ${st} confirms if you change it.` : `<b>Pick a new time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`)
+      : r.status === "again" ? `<b>Pick another time.</b> ${st} confirms, then it goes on both calendars with reminders.`
+      : r.slot ? `<b>Say yes.</b> ${st} picked one of your open times. Change it only if you need to.`
+      : `<b>Say yes and pick a time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`}</p>
+      <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
+      <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
+        <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>
+      <p class="need warn mdmsg" id="mdmsg" aria-live="polite">${m.date ? esc(dateIssue(r, m.date)) : ""}</p>${m.hint ? `<p class="mini mdhint" id="mdhint">${esc(m.hint)}</p>` : ""}
+      <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><textarea id="mn" rows="2" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}">${esc(m.note)}</textarea></label>
+      <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
+    <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
+      <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
+    <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
+      ${move ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
+    <p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`;
+  const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
+  bind("md", "date"); bind("mt", "time"); bind("mn", "note");
+  $("md").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, e.target.value); const h = $("mdhint"); if (h) h.hidden = true; m.hint = ""; });
+  const grow = () => { const n = $("mn"); n.style.height = "auto"; n.style.height = n.scrollHeight + 2 + "px"; };
+  $("mn").addEventListener("input", () => { $("mnmsg").textContent = ""; grow(); }); grow();
+  $("acal").addEventListener("change", e => { m.cal = e.target.checked; save(); });
+}
+function alumAnswer(yes){
+  const r = reqOf(S.replyTo); if (!r) return;
+  const again = r.status === "again", m = S.reply;
+  if (yes){ const di = dateIssue(r, m.date), ni = noteIssue(m);
+    if (di || ni){ $("mdmsg").textContent = di; $("mnmsg").textContent = ni; const el = $(di ? "md" : "mn"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_fix", {day: !!di, contact: !!ni}); return; } }
+  // Kept the time the student picked: it's set, no back-and-forth. Changed it (or the student had none that worked): the student confirms.
+  const kept = !!(yes && !again && r.slot && m.date === r.slot.date && m.time === r.slot.time);
+  if (yes){ r.meet = {type: m.type, date: m.date, time: m.time, note: m.note.trim(), remind: r.meet ? r.meet.remind : true}; r.status = kept ? "confirmed" : "yes"; r.direct = kept; r.againNote = ""; r.skip = false; r.keptOld = false; }
+  else r.status = "no";
+  // The alum's calendar only gets the meeting once the time is final: now if they kept the student's time,
+  // otherwise when the student confirms. No stale events while times go back and forth.
+  r.alumLater = !!(yes && !kept && m.cal !== false);
+  if (yes && kept && m.cal !== false){ addToCalendar("alum", r.name); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
+  track(yes ? "alum_yes" : "alum_no", yes ? {type: m.type, again, note: !!m.note.trim(), kept} : {again});
+  S.reply = null; S.flash = r.name; save(); history.back();
+}
+
+/* ---------- Alumni side: raise your hand ---------- */
+function needJoin(){
+  const d = S.draft, m = [], y = Number(d.year), add = (t, id) => m.push({t, id});
+  if (!d.name.trim()) add("your name", "jn");
+  if (!d.year.trim()) add("your class year", "jy");
+  else if (!/^\d{4}$/.test(d.year.trim()) || y < 1950 || y > THIS_YEAR) add(`a class year from 1950 to ${THIS_YEAR} (the year you graduated)`, "jy");
+  if (!d.major.trim()) add("the major you graduated with", "jm");
+  if (!d.job.trim()) add("your job title", "jt");
+  if (!d.at.trim()) add("your employer", "je");
+  if (!d.city.trim()) add("your city", "jc");
+  if (!liUrl(d.linkedin)) add(d.linkedin.trim() ? "a LinkedIn link like linkedin.com/in/yourname" : "your LinkedIn link", "jl");
+  if (!d.areas.length && !d.other) add("the kind of work you do", "ja");
+  if (d.other && !d.otherText.trim()) add("your field (or untick Other)", "jot");
+  if (!d.helps.length) add("at least one major you'll help", "jhq");
+  if (!d.offers.length && !(d.customOn && d.customText.trim())) add("at least one thing you can offer", "jof");
+  if (d.customOn && !d.customText.trim()) add("what else you'd offer (or untick Something else)", "jxt");
+  if (!(d.days || []).length) add("days you can meet", "jav");
+  if (!(d.parts || []).length) add("times of day you can meet", "jav");
+  return m;
+}
+function draftAlum(){
+  const d = S.draft;
+  return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
+          areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
+          fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
+          linkedin: liUrl(d.linkedin) || "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), parts: (d.parts || []).slice()}};
+}
+const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
+  <input type="text" id="${id}" value="${esc(val)}" ${attrs}></div>`;
+
+function joinView(){
+  const d = S.draft; d.days = d.days || []; d.parts = d.parts || [];
+  header("Raise your hand", "Tell Xavier students who you'll help and what you can give. They see your card and send you their questions.");
+  view.innerHTML = `<form id="jf" novalidate>
+    ${txt("jn", "Your name", d.name, 'maxlength="60" autocomplete="name"')}
+    <div class="field yr"><label for="jy">Class year</label>
+      <input type="text" id="jy" value="${esc(d.year)}" maxlength="4" inputmode="numeric" placeholder="2016"></div>
+    <div class="field"><label for="jm">Major you graduated with<span class="hint">Start typing and pick it from the list.</span></label>
+      <input type="text" id="jm" value="${esc(d.major)}" maxlength="80" autocomplete="off" placeholder="Like Finance or Nursing" aria-describedby="jmr" aria-autocomplete="list">
+      <div id="jmr"></div></div>
+    ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
+    ${txt("je", "Employer", d.at, 'maxlength="60"')}
+    ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Type your city"')}
+    <div class="field"><span class="lbl">Photo <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Shows on your card, so students recognize who they're asking. A clear photo of your face works best.</span></span>
+      <div id="jphw"></div></div>
+    <div class="field"><label for="jl">LinkedIn profile<span class="hint">Students tap it to see who you are before they ask. Open your profile, copy its link, then come back and paste.</span></label>
+      <div class="liback" id="liback"${d.liPending && !liUrl(d.linkedin) ? "" : " hidden"}>
+        <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then Share or Copy link. Then tap Paste here.</p>
+        <button type="button" class="btn" data-act="lipaste">Paste my LinkedIn link</button>
+        <button type="button" class="linklike" data-act="lidismiss">Not now</button></div>
+      <div class="lihelp"><a class="btn ghost sm" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer" data-act="liopen">${ico("ext")}Open my LinkedIn</a>
+        <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
+      <input type="text" id="jl" maxlength="300" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}">
+      <p class="mini" id="liok" aria-live="polite"></p></div>
+    <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Students searching by career interest find you this way. Not listed? Tap Other and type it.</span></span>
+      <div class="chipset" id="ja"></div><div id="jow"></div></div>
+    <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Any majors, not only your own. Students in these majors see your card.</span></span>
+      <div class="chipset" id="jhs"></div>
+      <input type="text" id="jhq" placeholder="Add a major" autocomplete="off" value="${esc(d.hq)}">
+      <div id="jhr"></div></div>
+    <div class="field" id="jof"><span class="lbl">What can you offer?<span class="hint">Pick any. Students ask for one at a time.</span></span>
+      ${OFFERS.map(x => `<label class="opt"><input type="checkbox" data-offer="${esc(x.o)}" ${d.offers.includes(x.o) ? "checked" : ""}>
+        <span><b>${esc(x.o)}</b><small>${x.d}</small></span></label>`).join("")}
+      <label class="opt"><input type="checkbox" id="jxo" ${d.customOn ? "checked" : ""}>
+        <span><b>Something else</b><small>Type what you'd offer, like mock interviews or résumé reviews.</small></span></label>
+      <div id="jxw"></div></div>
+    <div class="field"><span class="lbl">Good fit if you…<span class="hint">Optional. Up to 3 short phrases about interests, not grades or class year.</span></span>
+      ${[0,1,2].map(i => `<input type="text" class="fitin" data-i="${i}" maxlength="60" value="${esc(d.fit[i])}" placeholder="${["are curious about finance","want to learn Excel","love sports"][i]}" aria-label="Good fit phrase ${i + 1}" style="margin-bottom:8px">`).join("")}</div>
+    <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
+      <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
+        `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
+    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick days and times of day. Students pick a 30-minute time from these when they ask.</span></span>
+      <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
+        `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
+      <div class="chipset parts" role="group" aria-label="Times of day">${PARTS.map(p =>
+        `<button type="button" class="chip" role="checkbox" data-act="jpart" data-v="${p.k}" aria-checked="${d.parts.includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div>
+      <p class="mini" style="margin:10px 0 0">Add each meeting to your calendar with reminders 3 days and 2 hours before. In the real app, YesList also nudges you if a request has waited 3 days.</p></div>
+    <div class="field"><span class="lbl" id="optlb">Does your employer hire international students on OPT or CPT?<span class="hint">OPT and CPT let international students work in their field during or after school. If you say yes, your card shows "OPT/CPT friendly, as far as you know."</span></span>
+      <div class="chipset" role="radiogroup" aria-labelledby="optlb">${[["yes","Yes"],["no","No"],["unsure","Not sure"]].map(([v, l]) =>
+        `<button type="button" class="chip" role="radio" data-act="jopt" data-v="${v}" aria-checked="${d.opt === v}">${l}</button>`).join("")}</div></div>
+    <p class="info"><b>Open to every year.</b> YesList doesn't let alumni pick which class years can ask. Freshmen through seniors all see your card.</p>
+    <button class="btn" id="jp" type="submit">Preview my card</button>
+    <p class="need" id="jneed"></p>
+  </form>`;
+  const bind = (id, key) => $(id).addEventListener("input", e => { S.draft[key] = e.target.value; updateJoin(); });
+  bind("jn", "name"); $("jn").addEventListener("input", () => { if (!S.draft.photo) drawPhoto(); }); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city");
+  $("jl").addEventListener("input", e => { setLinkedIn(e.target.value, false); });
+  $("jl").addEventListener("blur", e => { setLinkedIn(e.target.value, true); });
+  setLinkedIn(d.linkedin, false);
+  $("jxo").addEventListener("change", e => { d.customOn = e.target.checked; drawCustom(); updateJoin(); if (d.customOn) $("jxt").focus(); });
+  $("jm").addEventListener("input", e => { d.major = e.target.value; drawMajor(); updateJoin(); });
+  $("jm").addEventListener("change", () => { const m = canonMajor(d.major); if (m){ pickMajor(m); } });
+  $("jhq").addEventListener("input", e => { d.hq = e.target.value; drawHelps(); });
+  // Enter in "Add a major" adds the top match instead of submitting the form.
+  $("jhq").addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); addTypedHelp(true); });
+  view.querySelectorAll("[data-offer]").forEach(c => c.addEventListener("change", () => {
+    d.offers = [...view.querySelectorAll("[data-offer]:checked")].map(x => x.dataset.offer); updateJoin(); }));
+  view.querySelectorAll(".fitin").forEach(c => c.addEventListener("input", () => { d.fit[+c.dataset.i] = c.value; }));
+  $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
+    if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length, fields: m.map(x => x.id).join(",")}); return; }
+    track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
+  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); updateJoin();
+}
+// Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
+// Alumni can say they'll help any business major, or any major at all.
+const ANY_BIZ = "Any business major", ANY_MAJOR = "Any major";
+// The Williams College of Business majors, as listed on xavier.edu/williams/programs/undergraduate.
+const BUSINESS_MAJORS = ["Accountancy", "Business Analytics & Information Systems", "Economics (Business)", "Entrepreneurship and Innovation",
+  "Finance", "International Business", "Management", "Marketing"];
+const helpsMajor = (a, m) => a.helps.includes(m) || a.helps.includes(ANY_MAJOR) || (a.helps.includes(ANY_BIZ) && BUSINESS_MAJORS.includes(m));
+const helpCount = a => a.helps.includes(ANY_MAJOR) ? "every major"
+  : plural(new Set(a.helps.flatMap(h => h === ANY_BIZ ? BUSINESS_MAJORS : [h])).size, "major", "majors");
+const canonMajor = t => MAJORS.find(m => m.toLowerCase() === t.trim().toLowerCase()) || null;
+function pickMajor(m){
+  const d = S.draft; d.major = m; $("jm").value = m;
+  if (!d.helps.includes(m)) d.helps.unshift(m);
+  $("jmr").innerHTML = ""; drawHelps(); updateJoin();
+}
+function drawMajor(){
+  const d = S.draft, q = d.major.trim().toLowerCase(), box = $("jmr");
+  if (!q || canonMajor(d.major)){ box.innerHTML = ""; return; }
+  const list = MAJORS.filter(m => m.toLowerCase().includes(q)).slice(0, 6);
+  box.innerHTML = (list.length ? `<div class="list" style="margin-top:6px">${list.map(m =>
+      `<button type="button" class="row" data-act="pickmajor" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`).join("")}</div>` : "")
+    + `<p class="mini">${list.length ? "Not listed? " : ""}Majors change over time. If yours isn't on today's list, keep what you typed and your card will show it.</p>`;
+}
+function drawAreas(){
+  const d = S.draft, full = d.areas.length + (d.other ? 1 : 0) >= 3;
+  $("ja").innerHTML = AREAS.map(a => `<button type="button" class="chip" data-act="jarea" data-v="${a.id}" aria-pressed="${d.areas.includes(a.id)}"
+    ${!d.areas.includes(a.id) && full ? "disabled" : ""}>${esc(a.label)}</button>`).join("")
+    + `<button type="button" class="chip" data-act="jother" aria-pressed="${d.other}" ${!d.other && full ? "disabled" : ""}>Other</button>`;
+  const w = $("jow");
+  if (!d.other){ w.innerHTML = ""; return; }
+  if (!$("jot")){
+    w.innerHTML = `<label for="jot" class="sr">Your field</label><input type="text" id="jot" maxlength="50" value="${esc(d.otherText)}" placeholder="Type your field, like real estate or aviation">`;
+    $("jot").addEventListener("input", e => { d.otherText = e.target.value; updateJoin(); });
+  }
+}
+function drawHelps(){
+  const d = S.draft, q = d.hq.trim().toLowerCase();
+  $("jhs").innerHTML = d.helps.length
+    ? d.helps.map(m => `<button type="button" class="chip on" data-act="rmhelp" data-v="${esc(m)}" aria-label="Remove ${esc(m)}">${esc(m)} ${ico("x","xs")}</button>`).join("")
+    : `<p class="mini" style="margin:0">None yet. Search below or pick from the suggestions.</p>`;
+  const quick = d.helps.includes(ANY_MAJOR) ? [] : [ANY_BIZ, ANY_MAJOR].filter(x => !d.helps.includes(x));
+  if (quick.length) $("jhs").innerHTML += `<div class="anyrow">${quick.map(x => `<button type="button" class="chip" data-act="addany" data-v="${x}">${ico("plus","xs")}${x}</button>`).join("")}</div>`;
+  let list, label;
+  if (q){ list = MAJORS.filter(m => !d.helps.includes(m) && m.toLowerCase().includes(q)).slice(0, 8); label = list.length ? "" : "No major matches that."; }
+  else { list = MAJORS.filter(m => !d.helps.includes(m) && (MAJOR_AREAS[m] || []).some(x => d.areas.includes(x))).slice(0, 6);
+         label = list.length ? "Suggested from the work you picked" : (d.areas.length ? "" : "Pick the kind of work you do to see suggestions."); }
+  $("jhr").innerHTML = (label ? `<p class="mini">${label}</p>` : "")
+    + (list.length ? `<div class="list">${list.map(m => `<button type="button" class="row" data-act="addhelp" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("plus","chev")}</button>`).join("")}</div>` : "");
+}
+// A major typed into "Add a major" but never tapped still counts: exact name on submit, or the top match on Enter.
+function addTypedHelp(topMatch){
+  const d = S.draft, q = d.hq.trim().toLowerCase(); if (!q) return;
+  const m = MAJORS.find(x => x.toLowerCase() === q) || (topMatch ? MAJORS.find(x => !d.helps.includes(x) && x.toLowerCase().includes(q)) : null);
+  if (m && !d.helps.includes(m)){ d.helps.push(m); d.hq = ""; const i = $("jhq"); if (i) i.value = ""; drawHelps(); updateJoin(); }
+}
+// Keep whatever was pasted, but when it contains a LinkedIn profile link, show (and on leaving the box, keep) just the clean link.
+function setLinkedIn(text, tidy){
+  const d = S.draft, url = liUrl(text), ok = $("liok"), box = $("jl");
+  d.linkedin = text || "";
+  if (url && tidy && box && box.value !== url){ box.value = url; d.linkedin = url; }
+  if (url && d.liPending){ d.liPending = false; liBox(false); save(); }
+  if (ok) ok.textContent = url ? `Found it: ${url.replace("https://www.", "")}` : (text || "").trim() ? "That doesn't look like a LinkedIn profile link yet. It should include linkedin.com/in/." : "";
+  updateJoin();
+}
+// The yellow Paste box appears the moment they tap "Open my LinkedIn", so it is waiting
+// however they come back: new tab, LinkedIn app, Split View or a second window.
+function liBox(on){ const lb = $("liback"), p2 = $("lip2"); if (lb) lb.hidden = !on; if (p2) p2.hidden = on; }
+let liAway = false;
+function liCameBack(){
+  if (!liAway) return; liAway = false;
+  if (S.view !== "join" || !S.draft.liPending || liUrl(S.draft.linkedin)) return;
+  const lb = $("liback"); if (!lb) return;
+  liBox(true); lb.scrollIntoView({behavior: "smooth", block: "center"});
+  track("li_back_shown");
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") liAway = true; });
+window.addEventListener("blur", () => { liAway = true; });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") liCameBack(); });
+window.addEventListener("focus", liCameBack);
+async function pasteLinkedIn(){
+  const box = $("jl");
+  try {
+    const text = await navigator.clipboard.readText();
+    const url = liUrl(text);
+    if (url){ box.value = url; setLinkedIn(url, true); track("li_paste", {ok: true}); return; }
+    $("liok").textContent = "Your clipboard doesn't have a LinkedIn link. Open your profile, tap Share or More, then Copy link.";
+    track("li_paste", {ok: false});
+  } catch (e) {
+    box.focus(); $("liok").textContent = "Press and hold in the box, then tap Paste.";
+    track("li_paste", {ok: false, blocked: true});
+  }
+}
+function drawCustom(){
+  const d = S.draft, w = $("jxw"); if (!w) return;
+  if (!d.customOn){ w.innerHTML = ""; return; }
+  if (!$("jxt")){
+    w.innerHTML = `<label for="jxt" class="sr">What else you'd offer</label><input type="text" id="jxt" maxlength="40" value="${esc(d.customText)}" placeholder="Like mock interviews" style="margin:2px 0 6px">`;
+    $("jxt").addEventListener("input", e => { d.customText = e.target.value; updateJoin(); });
+  }
+}
+// Tapping Preview with something missing scrolls to the first missing field instead of doing nothing.
+function jumpTo(id){
+  const el = $(id); if (!el) return;
+  el.scrollIntoView({behavior: "smooth", block: "center"});
+  const f = el.matches("input,textarea,button") ? el : el.querySelector("input,button,textarea");
+  if (f) setTimeout(() => f.focus({preventScroll: true}), 250);
+}
+function updateJoin(){
+  const m = needJoin(), b = $("jp"); if (!b) return;
+  $("jneed").textContent = m.length && S.joinTried ? `Still needed: ${m.map(x => x.t).join(", ")}.` : "";
+  $("jneed").classList.toggle("warn", !!(m.length && S.joinTried));
+}
+
+function previewView(){
+  const a = draftAlum(), names = a.helps;
+  header("Here's your card", "This is exactly what students see.");
+  view.innerHTML = `<div class="cards">${card(a, "preview")}</div>
+    <p class="mini" style="margin:14px 4px">Students in ${plural(names.length, "major", "majors")} will see you: ${esc(andList(names.slice(0, 4)))}${names.length > 4 ? ` and ${names.length - 4} more` : ""}.${
+      a.areas.length ? ` Undecided students who pick ${esc(orList(a.areas.map(id => AREA[id].label)))} will too.` : ""}${
+      a.field ? ` Anyone can find you by searching “${esc(a.field)}”.` : ""} You'll get at most ${plural(a.cap, "request", "requests")} a month.</p>
+    <div class="stack"><button class="btn" data-act="addme">Add me to ${esc(APP_NAME)}</button>
+      <button class="btn ghost" data-act="back">Edit</button></div>`;
+}
+function joinedView(){
+  const a = S.joined;
+  header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
+  view.innerHTML = `${tick}
+    <p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>
+    <div class="stack"><button class="btn" data-act="seeasstudent">See your card as a student</button>
+      <button class="btn ghost" data-act="home">Back to start</button></div>`;
+}
+
+function render(){
+  document.title = `${APP_NAME} at ${SCHOOL}`; save();
+  ({welcome:welcomeView, majors:majorsView, where:whereView, interests:interestsView, alumni:alumniView, request:requestView, sent:sentView,
+    mine:mineView, reply:replyView, join:joinView, preview:previewView, joined:joinedView}[S.view] || welcomeView)();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]"); if (!t) return;
+  const v = t.dataset.v, d = S.draft;
+  switch (t.dataset.act){
+    case "back": formLeft("back"); history.back(); break;
+    case "li": track("open_linkedin", {from: S.view}); break;
+    case "lisample": { const n = t.nextElementSibling; if (n){ n.hidden = !n.hidden; if (!n.hidden) track("open_linkedin", {from: S.view, sample: true}); } break; }
+    case "liopen": S.draft.liPending = true; liBox(true); save(); track("li_open"); break;
+    case "lidismiss": S.draft.liPending = false; liBox(false); save(); break;
+    case "lipaste": pasteLinkedIn(); break;
+    case "cal": addToCalendar(v, t.dataset.k); track("add_reminder", {kind: v, cal: "file"}); break;
+    case "gcal": track("add_reminder", {kind: v, cal: "google"}); break;
+    case "answer": S.replyTo = v; go("reply"); break;
+    case "cxopen": { const b = document.getElementById("cx-" + slug(v)); if (b){ b.hidden = false; t.hidden = true; } break; }
+    case "cxno": { const b = document.getElementById("cx-" + slug(v)); if (b){ b.hidden = true; const o = b.previousElementSibling; if (o) o.hidden = false; } break; }
+    case "cxyes": { const r = reqOf(v); if (!r) break; const from = r.status || "wait";
+      r.cancelledFrom = from; r.status = "cancelled"; r.skip = false; S.requested.delete(r.name);
+      const a = ALUMNI.find(x => x.name === r.name); if (a && a.used) a.used -= 1;
+      if (S.reply && S.reply.for === r.name) S.reply = null;
+      S.flash = r.name; S.lastCancel = r.name; track("cancel_request", {from}); save(); render(); break; }
+    case "backlist": backToList(v); break;
+    case "skip3": { const r = reqOf(v); if (!r) break; r.skip = true; S.flash = r.name; track("nudge_demo", {again: r.status === "again"}); save(); render(); break; }
+    case "mtype": if (S.reply){ S.reply.type = v; view.querySelectorAll("[data-act=mtype]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); const n = $("mn"); if (n){ n.placeholder = NOTE_PH[v]; n.inputMode = noteMode(v); }
+      const l = $("mnl"); if (l) l.innerHTML = noteLabel(v); const mm = $("mnmsg"); if (mm) mm.textContent = ""; save(); } break;
+    case "alumyes": alumAnswer(true); break;
+    case "alumno": alumAnswer(false); break;
+    case "alumkeep": { const r = reqOf(S.replyTo); if (!r || !r.moveFrom) break;
+      r.meet = Object.assign({}, r.moveFrom); r.status = "confirmed"; r.keptOld = true; r.direct = false; r.alumLater = false; r.skip = false;
+      S.reply = null; S.flash = r.name; track("alum_keep_time"); save(); history.back(); break; }
+    case "mvopen": S.mv = {name: v, day: null, slot: null, none: false, note: ""}; S.flash = v; track("reschedule_open"); render(); break;
+    case "mvclose": S.mv = null; render(); break;
+    case "mvday": if (S.mv){ S.mv.day = v; render(); } break;
+    case "mvslot": if (S.mv){ const [date, time] = v.split("|"); S.mv.slot = {date, time}; S.mv.day = date; S.mv.none = false; render(); } break;
+    case "mvnone": if (S.mv){ S.mv.none = !S.mv.none; if (S.mv.none) S.mv.slot = null; render(); const n = $("mvnote"); if (n) n.focus(); } break;
+    case "mvsend": { const r = reqOf(v), mv = S.mv; if (!r || !mv || r.status !== "confirmed") break;
+      const need = !mv.none && !mv.slot ? "Pick a new time." : mv.none && !mv.note.trim() ? "Say when you're free." : "";
+      if (need){ const n = $("mvneed"); if (n) n.textContent = need; break; }
+      r.moveFrom = Object.assign({}, r.meet); r.moveAt = new Date().toISOString(); r.status = "move";
+      r.slot = mv.none ? null : mv.slot; r.freeNote = mv.none ? mv.note.trim().slice(0, 80) : "";
+      r.keptOld = false; r.direct = false; r.alumLater = false; r.skip = false; r.againAt = null; r.againNote = "";
+      if (S.reply && S.reply.for === r.name) S.reply = null;
+      S.mv = null; S.flash = r.name; track("reschedule_send", {time: r.slot ? "picked" : "none_work"}); save(); render(); break; }
+    case "confirm": { const r = reqOf(v); if (!r) break; r.status = "confirmed"; S.flash = r.name;
+      if (r.meet.remind !== false){ addToCalendar("meeting", r.name); track("add_reminder", {kind: "meeting", cal: "file", auto: true}); }
+      track("meet_confirm", {type: r.meet.type, remind: r.meet.remind !== false, alum_later: !!r.alumLater}); save(); render(); break; }
+    case "againopen": { const g = document.getElementById("ag-" + slug(v)); if (g){ g.hidden = false; const i = g.querySelector("input"); if (i) i.focus(); } break; }
+    case "againsend": { const r = reqOf(v), g = document.getElementById("ag-" + slug(v)); if (!r) break;
+      r.againNote = ((g && g.querySelector("input").value) || "").trim().slice(0, 80); r.status = "again"; r.againAt = new Date().toISOString(); r.skip = false; S.flash = r.name;
+      track("meet_again", {note: !!r.againNote}); save(); render(); break; }
+    case "tostudents": track("door_student"); go("majors"); break;
+    case "tojoin": track("door_alum"); go("join"); break;
+    case "home": S.joined = null; go("welcome", true); break;
+    case "mine": track("view_my_requests", {count: S.sent.length}); go("mine"); break;
+    case "careerpick": track("pick_career", {area: v}); S.major = null; S.workIn = []; S.areas = [v]; go("alumni"); break;
+    case "workin": S.workIn = S.workIn.includes(v) ? S.workIn.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.workIn.includes(id));
+      track("filter_work", {major: S.major, areas: S.workIn.join(",")}); alumniView();
+      { const b = document.querySelector(`[data-act=workin][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } save(); break;
+    case "optonly": S.optOnly = !S.optOnly; track("filter_opt", {on: S.optOnly}); alumniView(); { const b = document.querySelector("[data-act=optonly]"); if (b) b.focus({preventScroll:true}); } break;
+    case "jopt": d.opt = v; document.querySelectorAll("[data-act=jopt]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); break;
+    case "clear": S.search = ""; $("sq").value = ""; drawResults(); $("sq").focus(); break;
+    case "undecided": track("pick_undecided"); S.major = null; S.workIn = []; S.areas = []; go("where"); break;
+    case "interests": S.areas = []; go("interests"); break;
+    case "wherepick": if (S.major) S.workIn = [v]; else S.areas = [v]; track("pick_where", {major: S.major || "undecided", area: v}); go("alumni"); break;
+    case "whereall": S.workIn = []; track("pick_where", {major: S.major, area: "all"}); go("alumni"); break;
+    case "major": track("pick_major", {major: v}); S.major = v; S.areas = []; S.workIn = []; go("where"); break;
+    case "area": S.areas = S.areas.includes(v) ? S.areas.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.areas.includes(id));
+      interestsView(); { const b = document.querySelector(`.area[data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
+    case "show": if (S.areas.length){ track("pick_interests", {areas: S.areas.join(",")}); go("alumni"); } break;
+    case "request": track("tap_request", {from: t.dataset.from});
+      S.listAt = {view: S.view, major: S.major, areas: S.areas.slice(), search: S.search, optOnly: S.optOnly, workIn: S.workIn.slice(), y: Math.round(window.scrollY)}; S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
+    case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); updateSend(); save(); break;
+    case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
+      drawStarters(); drawResume(); updateSend(); save(); break;
+    case "starter": { const q = startersFor(S.alum, S.offer)[+t.dataset.i]; const box = $("qs");
+      if (q && box && !S.q.includes(q)){ S.q = (S.q.trim() ? S.q.replace(/\s+$/, "") + "\n" : "") + q; box.value = S.q;
+        FORM.starters++; track("use_starter", {offer: S.offer, n: +t.dataset.i});
+        $("qc").textContent = `${S.q.length} / 500`; drawStarters(); updateSend(); save(); box.focus({preventScroll:true}); } } break;
+    case "wu": S.wu = v; track("would_use", {answer: v}); document.querySelectorAll(".chip[data-act=wu]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); document.getElementById("wuok").hidden = false; break;
+    case "rmres": S.resume = null; drawResume(); updateSend(); save(); break;
+    case "toalumni": history.back(); break;
+    case "restart": S.major = null; S.areas = []; S.workIn = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
+    case "pickmajor": pickMajor(v); break;
+    case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
+    case "jday": case "jpart": { const isDay = t.dataset.act === "jday", list = isDay ? d.days : d.parts, val = isDay ? +v : v, i = list.indexOf(val);
+      if (i >= 0) list.splice(i, 1); else list.push(val); t.setAttribute("aria-checked", i < 0); updateJoin(); save(); break; }
+    case "slotday": S.slotDay = v; drawTimes(); save(); break;
+    case "slot": { const [date, time] = v.split("|"); S.slot = {date, time}; S.slotDay = date; S.noneWork = false; drawTimes(); updateSend(); save(); track("pick_time"); break; }
+    case "nonework": S.noneWork = !S.noneWork; if (S.noneWork) S.slot = null; drawTimes(); updateSend(); save(); if (S.noneWork){ const fw = $("fw"); if (fw) fw.focus(); track("none_work"); } break;
+    case "jcap": d.cap = +v; document.querySelectorAll("[data-act=jcap]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); break;
+    case "jother": d.other = !d.other; if (!d.other) d.otherText = ""; drawAreas(); updateJoin();
+      { const b = document.querySelector("[data-act=jother]"); if (b) b.focus({preventScroll:true}); if (d.other && $("jot")) $("jot").focus(); } break;
+    case "jarea": d.areas = d.areas.includes(v) ? d.areas.filter(x => x !== v) : (d.areas.length + (d.other ? 1 : 0) < 3 ? AREAS.map(a => a.id).filter(id => id === v || d.areas.includes(id)) : d.areas);
+      drawAreas(); drawHelps(); updateJoin(); { const b = document.querySelector(`[data-act=jarea][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
+    case "addhelp": if (!d.helps.includes(v)) d.helps.push(v); d.hq = ""; $("jhq").value = ""; drawHelps(); updateJoin(); break;
+    case "addany": if (!d.helps.includes(v)) d.helps.push(v); drawHelps(); updateJoin(); save(); track("alum_any_major", {v: v === ANY_MAJOR ? "any" : "business"}); break;
+    case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
+    case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
+      if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
+      S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
+    case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.search = ""; go("alumni"); break;
+  }
+});
+
+// Keep this tab's place if the phone reloads the page (iPhones often do when you switch apps).
+// Stored only in this tab (sessionStorage): it never leaves the phone and is gone when the tab closes.
+const KEY = "yeslist-tab";
+function save(){
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
+      alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, workIn: S.workIn, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
+      last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined, listAt: S.listAt, lastCancel: S.lastCancel,
+      used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
+  } catch (e) {}
+}
+function restore(){
+  let d; try { d = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { d = null; }
+  if (!d) return false;
+  try {
+    if (d.joined && !ALUMNI.some(a => a.name === d.joined.name)) ALUMNI.push(d.joined);
+    const byName = n => ALUMNI.find(a => a.name === n) || null;
+    Object.entries(d.used || {}).forEach(([n, u]) => { const a = byName(n); if (a) a.used = u; });
+    Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
+      offer: d.offer || null, first: d.first || "", year: d.year || "", q: d.q || "", resume: d.resume || null,
+      requested: new Set(d.requested || []), sent: (d.sent || []).map(r => Object.assign({}, r, {time: new Date(r.time)})),
+      optOnly: !!d.optOnly, workIn: Array.isArray(d.workIn) ? d.workIn : [], wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null, listAt: d.listAt || null, lastCancel: d.lastCancel || null,
+      last: d.last && byName(d.last.alum) ? Object.assign({}, d.last, {alum: byName(d.last.alum)}) : null});
+    return d.v || null;
+  } catch (e) { return false; }
+}
+
+// Start screen, a deep link (#join for alumni, #students or #majors for students), or the screen this tab was on before a reload.
+const start = location.hash.slice(1);
+const was = restore();
+const back = was && start === was && valid(was) && was !== "welcome";
+track("open", {entry: start || "welcome", restored: !!back});
+S.hi = history.state && typeof history.state.i === "number" ? history.state.i : 0;
+if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + was); render(); }
+else {
+  history.replaceState({v:"welcome", i: S.hi}, "", "#welcome");
+  if (start === "join") go("join");
+  else if (start === "students" || start === "majors") go("majors");
+  else render();
+}
+}
+</script>
+</body>
+</html>
