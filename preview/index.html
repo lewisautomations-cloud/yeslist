@@ -231,13 +231,6 @@ label .hint{font-weight:400}
 .dayrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;margin:0 0 10px}
 .daychip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:8px 4px;line-height:1.2}
 .daychip span{font-size:13px;font-weight:500}.cxback{margin-top:12px}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
-.sameday{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.sameday .knob{flex:none;position:relative;width:44px;height:26px;border-radius:13px;background:#9A9A94;transition:background .15s}
-.sameday .knob::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
-.sameday[aria-checked=true] .knob{background:var(--solid)}.sameday[aria-checked=true] .knob::after{transform:translateX(18px);background:var(--onsolid)}
-.sameday b{display:block;font-weight:600}.sameday small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
-.sameday:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
-@media (prefers-reduced-motion:reduce){.sameday .knob,.sameday .knob::after{transition:none}}
 .daytimes{margin-top:12px;padding:10px 12px 12px;border:1.5px solid var(--line);border-radius:12px}.daytimes .dtl{margin:0 0 6px;font-weight:600}.daytimes .parts{margin-top:0}
 .parts{margin-top:8px}.parts .chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px}.parts .chip small{font-size:12px;font-weight:500;opacity:.8}
 .ahead{display:flex;gap:12px;align-items:center;margin:0 0 6px}
@@ -643,7 +636,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, same:true, autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -1453,8 +1446,7 @@ function needJoin(){
   if (!d.offers.length && !(d.customOn && d.customText.trim())) add("at least one thing you can offer", "jof");
   if (d.customOn && !d.customText.trim()) add("what else you'd offer (or untick Something else)", "jxt");
   if (!(d.days || []).length) add("days you can meet", "jav");
-  if (d.same && (d.days || []).length && !(d.parts || []).length) add("times of day you can meet", "jav");
-  else if (!d.same) DAYS.filter(([, n]) => (d.days || []).includes(n) && !((d.times || {})[n] || []).length).forEach(([, n]) => add(`times for ${FULLDAY[n]}`, "jav"));
+  DAYS.filter(([, n]) => (d.days || []).includes(n) && !((d.times || {})[n] || []).length).forEach(([, n]) => add(`times for ${FULLDAY[n]}`, "jav"));
   return m;
 }
 function draftAlum(){
@@ -1472,7 +1464,6 @@ function joinView(){
   const d = S.draft; d.days = d.days || []; d.parts = d.parts || [];
   // Older drafts had one set of times for every day: copy them onto each picked day.
   if (!d.times){ d.times = {}; d.days.forEach(n => { d.times[n] = d.parts.slice(); }); }
-  if (typeof d.same !== "boolean") d.same = d.days.every(n => (d.times[n] || []).join() === (d.times[d.days[0]] || []).join());
   header("Raise your hand", "Tell Xavier students who you'll help and what you can give. They see your card and send you their questions.");
   view.innerHTML = `<form id="jf" novalidate>
     <p class="testnote">${ico("hand")}<span><b>Test version.</b> Please use made-up details for now.</span></p>
@@ -1514,8 +1505,6 @@ function joinView(){
     <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 30-minute time from these when they ask.</span></span>
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
-      <button type="button" class="sameday" role="switch" data-act="jsame" aria-checked="${d.same}"><span class="knob" aria-hidden="true"></span>
-        <span><b>Same times every day</b><small>Turn it off to pick different times for each day.</small></span></button>
       <div id="jtimes"></div>
       <p class="mini" style="margin:10px 0 0">Add each meeting to your calendar with reminders 3 days and 2 hours before. In the real app, YesList also nudges you if a request has waited 3 days.</p></div>
     <div class="field"><span class="lbl" id="optlb">Does your employer hire international students on OPT or CPT?<span class="hint">OPT and CPT let international students work in their field during or after school. If you say yes, your card shows "OPT/CPT friendly, as far as you know."</span></span>
@@ -1580,16 +1569,8 @@ function drawAreas(){
     $("jot").addEventListener("input", e => { d.otherText = e.target.value; updateJoin(); });
   }
 }
-const partChips = (sel, attrs) => PARTS.map(p =>
-  `<button type="button" class="chip" role="checkbox" ${attrs} data-v="${p.k}" aria-checked="${sel.includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("");
 function drawDayTimes(){
   const d = S.draft, box = $("jtimes"); if (!box) return;
-  if (d.same){
-    const on = DAYS.filter(([, n]) => d.days.includes(n)).map(([l]) => l);
-    box.innerHTML = `<div class="daytimes"><p class="dtl" id="dtlall">${on.length ? andList(on) : "Every day you pick"}</p>
-      <div class="chipset parts" role="group" aria-labelledby="dtlall">${partChips(d.parts, 'data-act="jallpart"')}</div></div>`;
-    return;
-  }
   box.innerHTML = DAYS.filter(([, n]) => d.days.includes(n)).map(([, n]) => `<div class="daytimes"><p class="dtl" id="dtl${n}">${FULLDAY[n]}</p>
     <div class="chipset parts" role="group" aria-labelledby="dtl${n}">${PARTS.map(p =>
       `<button type="button" class="chip" role="checkbox" data-act="jdpart" data-day="${n}" data-v="${p.k}" aria-checked="${(d.times[n] || []).includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div></div>`).join("");
@@ -1782,14 +1763,8 @@ document.addEventListener("click", e => {
     case "pickmajor": pickMajor(v); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
     case "jday": { const n = +v, i = d.days.indexOf(n); d.times = d.times || {};
-      if (i >= 0){ d.days.splice(i, 1); delete d.times[n]; } else { d.days.push(n); d.times[n] = d.same ? d.parts.slice() : (d.times[n] || []); }
+      if (i >= 0){ d.days.splice(i, 1); delete d.times[n]; } else { d.days.push(n); d.times[n] = d.times[n] || []; }
       t.setAttribute("aria-checked", i < 0); drawDayTimes(); updateJoin(); save(); break; }
-    case "jsame": { d.same = !d.same; d.times = d.times || {};
-      if (d.same){ const first = DAYS.find(([, n]) => d.days.includes(n)); d.parts = first ? (d.times[first[1]] || []).slice() : d.parts; }
-      d.days.forEach(n => { if (d.same || !(d.times[n] || []).length) d.times[n] = d.parts.slice(); });
-      t.setAttribute("aria-checked", d.same); drawDayTimes(); updateJoin(); save(); break; }
-    case "jallpart": { const i = d.parts.indexOf(v); if (i >= 0) d.parts.splice(i, 1); else d.parts.push(v);
-      d.days.forEach(n => { d.times[n] = d.parts.slice(); }); t.setAttribute("aria-checked", i < 0); updateJoin(); save(); break; }
     case "jdpart": { const n = +t.dataset.day, list = (d.times[n] = d.times[n] || []), i = list.indexOf(v);
       if (i >= 0) list.splice(i, 1); else list.push(v); t.setAttribute("aria-checked", i < 0); updateJoin(); save(); break; }
     case "slotday": S.slotDay = v; drawTimes(); save(); break;
