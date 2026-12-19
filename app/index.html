@@ -204,6 +204,7 @@ label .hint{font-weight:400}
 .wtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:86px;padding:14px 16px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;color:var(--ink)}
 .wtile b{font-size:17px;line-height:1.2}.wtile span{font-size:14px;color:var(--muted)}
 .wtile.none{background:none;border-style:dashed}.wtile.none span{color:var(--muted)}
+.testnote{display:flex;gap:8px;align-items:flex-start;margin:0 0 16px;padding:10px 12px;border-radius:10px;background:var(--tint);border:1.5px solid var(--sky);font-size:15px;color:var(--ink)}.testnote svg{width:18px;height:18px;flex:none;margin-top:1px}
 .twoway{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 18px}.twoway .btn{min-height:64px;padding:8px 12px;font-size:16px;line-height:1.25}
 .wtile:active{background:var(--tint);border-color:var(--sky)}
 .wall{margin-top:4px}.wmore{display:inline-flex;align-items:center;gap:4px;padding:6px 2px}.wmore .chev{width:16px;height:16px}
@@ -1454,6 +1455,7 @@ function joinView(){
   const d = S.draft; d.days = d.days || []; d.parts = d.parts || [];
   header("Raise your hand", "Tell Xavier students who you'll help and what you can give. They see your card and send you their questions.");
   view.innerHTML = `<form id="jf" novalidate>
+    <p class="testnote">${ico("hand")}<span><b>Test version.</b> Please use made-up details for now.</span></p>
     ${txt("jn", "Your name", d.name, 'maxlength="60" autocomplete="name"')}
     <div class="field yr"><label for="jy">Class year</label>
       <input type="text" id="jy" value="${esc(d.year)}" maxlength="4" inputmode="numeric" placeholder="2016"></div>
