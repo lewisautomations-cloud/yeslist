@@ -171,7 +171,7 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.sm svg{width:16px;height:16px;flex:none}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
-.liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
 .linklike{background:none;border:0;padding:10px 4px 0;font:inherit;font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lihelp{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.lihelp .btn.sm{flex:1 1 100%;width:100%}
@@ -1480,8 +1480,9 @@ function joinView(){
       <div id="jphw"></div></div>
     <div class="field"><label for="jl">LinkedIn profile<span class="hint">Students tap it to see who you are before they ask. Open your profile, copy its link, then come back and paste.</span></label>
       <div class="liback" id="liback"${d.liPending && !liUrl(d.linkedin) ? "" : " hidden"}>
-        <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then Share or Copy link. Then tap Paste here.</p>
+        <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then <b>Contact info</b>. Press and hold your profile link, then tap <b>Copy</b>. Come back here and tap Paste.</p>
         <button type="button" class="btn" data-act="lipaste">Paste my LinkedIn link</button>
+        <p class="liwarn" id="liwarn" aria-live="polite" hidden></p>
         <button type="button" class="linklike" data-act="lidismiss">Not now</button></div>
       <div class="lihelp"><a class="btn ghost sm" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer" data-act="liopen">${ico("ext")}Open my LinkedIn</a>
         <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
@@ -1616,16 +1617,35 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("blur", () => { liAway = true; });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") liCameBack(); });
 window.addEventListener("focus", liCameBack);
+// Say why a paste didn't work, next to the button they tapped (inside the yellow box when it shows).
+function liSay(msg){
+  const w = $("liwarn"), lb = $("liback"), inBox = w && lb && !lb.hidden;
+  if (w){ w.textContent = inBox ? msg : ""; w.hidden = !inBox || !msg; }
+  const ok = $("liok"); if (ok) ok.textContent = inBox ? "" : msg;
+}
+// Read every kind of text on the clipboard. LinkedIn's Copy can put the link there as a web address rather than
+// plain text, and readText() alone misses that, so read() is tried first (one Paste prompt on iPhone and iPad).
+async function clipText(){
+  const c = navigator.clipboard; if (!c) throw new Error("no clipboard");
+  if (c.read){
+    const out = [];
+    for (const item of await c.read()) for (const type of ["text/plain", "text/uri-list", "text/html"])
+      if (item.types.includes(type)){ try { out.push(await (await item.getType(type)).text()); } catch (e) {} }
+    return out.join("\n");
+  }
+  return await c.readText();
+}
 async function pasteLinkedIn(){
   const box = $("jl");
   try {
-    const text = await navigator.clipboard.readText();
-    const url = liUrl(text);
-    if (url){ box.value = url; setLinkedIn(url, true); track("li_paste", {ok: true}); return; }
-    $("liok").textContent = "Your clipboard doesn't have a LinkedIn link. Open your profile, tap Share or More, then Copy link.";
+    const url = liUrl(await clipText());
+    if (url){ box.value = url; liSay(""); setLinkedIn(url, true); track("li_paste", {ok: true}); return; }
+    const lb = $("liback");
+    liSay(lb && !lb.hidden ? "No LinkedIn link copied yet. Do the steps above, then tap Paste again."
+      : "No LinkedIn link copied yet. In LinkedIn, tap ⋯, then Contact info. Press and hold your profile link, then tap Copy.");
     track("li_paste", {ok: false});
   } catch (e) {
-    box.focus(); $("liok").textContent = "Press and hold in the box, then tap Paste.";
+    box.focus(); liSay("Press and hold in the box below, then tap Paste.");
     track("li_paste", {ok: false, blocked: true});
   }
 }
@@ -1682,7 +1702,7 @@ document.addEventListener("click", e => {
     case "back": formLeft("back"); history.back(); break;
     case "li": track("open_linkedin", {from: S.view}); break;
     case "lisample": { const n = t.nextElementSibling; if (n){ n.hidden = !n.hidden; if (!n.hidden) track("open_linkedin", {from: S.view, sample: true}); } break; }
-    case "liopen": S.draft.liPending = true; liBox(true); save(); track("li_open"); break;
+    case "liopen": S.draft.liPending = true; liBox(true); liSay(""); save(); track("li_open"); break;
     case "lidismiss": S.draft.liPending = false; liBox(false); save(); break;
     case "lipaste": pasteLinkedIn(); break;
     case "cal": addToCalendar(v, t.dataset.k); track("add_reminder", {kind: v, cal: "file"}); break;
