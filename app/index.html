@@ -1763,6 +1763,7 @@ document.addEventListener("click", e => {
     case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
     case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
       if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
+      { const rec = Object.assign({}, a); delete rec.mine; delete rec.used; rec.photo = a.photo ? "yes" : ""; store("alum", rec); }
       S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
     case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.anyMajor = false; S.search = ""; go("alumni"); break;
   }
@@ -1771,7 +1772,58 @@ document.addEventListener("click", e => {
 // Keep this tab's place if the phone reloads the page (iPhones often do when you switch apps).
 // Stored only in this tab (sessionStorage): it never leaves the phone and is gone when the tab closes.
 const KEY = "yeslist-tab";
+/* ---------- Storage (test): a Google Sheet behind Yohan's Apps Script web app ----------
+   Test data only until Xavier IT says where real student and alumni data may live.
+   Off in /preview/ copies and when the file is opened from disk (tests). */
+const STORE = "https://script.google.com/macros/s/AKfycbz_gHAgZxE1CpZMfMng19-BRTf5IVM74H8kD3mmM--BTHQbICeGKDJqwtYhAHYHv2zxMw/exec";
+const STORE_KEY = "yeslist-test-1";
+const STORE_ON = !!STORE && location.protocol === "https:" && !/\/preview\//.test(location.pathname);
+const storing = new WeakSet();
+function store(kind, data, extra = {}){
+  if (!STORE_ON) return Promise.resolve(null);
+  // text/plain body keeps it a simple request (no preflight), which Apps Script needs.
+  return fetch(STORE, {method: "POST", body: JSON.stringify(Object.assign({key: STORE_KEY, kind, data}, extra))})
+    .then(r => r.json()).then(j => j && j.ok ? (j.id || true) : null).catch(() => null);
+}
+// Each request is written once, then its row is updated whenever its status changes.
+function syncRequests(){
+  if (!STORE_ON) return;
+  S.sent.forEach(r => {
+    if (storing.has(r)) return;
+    if (!r.sid && (r.tries || 0) < 2){
+      storing.add(r); r.tries = (r.tries || 0) + 1; r.synced = r.status;
+      store("request", {Status: r.status, Student: r.first || "", Alum: r.name, Offer: r.offer || "", Context: r.ctx || "", Questions: r.q || "",
+        Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || ""})
+        .then(id => { storing.delete(r); if (typeof id === "string"){ r.sid = id; save(); } });
+    } else if (r.sid && r.status !== r.synced){
+      storing.add(r); r.synced = r.status;
+      store("request", {Status: r.status, Meeting: r.meet ? meetLine(r.meet) : "", "Alum note": (r.meet && r.meet.note) || "", "Student note": r.againNote || ""}, {action: "update", id: r.sid})
+        .then(ok => { storing.delete(r); if (!ok) r.synced = null; });
+    }
+  });
+}
+// Alumni approved in the sheet (Approved = yes) show up for students like everyone else.
+function loadStoredAlumni(){
+  if (!STORE_ON) return;
+  fetch(STORE + "?kind=alum").then(r => r.json()).then(j => {
+    if (!j || !j.ok || !Array.isArray(j.alumni)) return;
+    const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
+    const obj = v => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch (e) { return null; } };
+    let added = 0;
+    j.alumni.forEach(r => {
+      const name = String(r.name || "").trim();
+      if (!name || ALUMNI.some(a => a.name === name)) return;
+      ALUMNI.push({name, year: Number(r.year) || "", major: String(r.major || ""), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
+        areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: 0,
+        opt: String(r.opt || ""), linkedin: String(r.linkedin || ""), photo: "", extra: String(r.extra || ""), avail: obj(r.avail) || undefined, stored: true});
+      added++;
+    });
+    if (added && ["majors", "where", "interests", "alumni"].includes(S.view)) render();
+  }).catch(() => {});
+}
+
 function save(){
+  syncRequests();
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
@@ -1798,6 +1850,7 @@ function restore(){
 
 // Start screen, a deep link (#join for alumni, #students or #majors for students), or the screen this tab was on before a reload.
 const start = location.hash.slice(1);
+loadStoredAlumni();
 const was = restore();
 const back = was && start === was && valid(was) && was !== "welcome";
 track("open", {entry: start || "welcome", restored: !!back});
