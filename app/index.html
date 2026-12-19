@@ -197,7 +197,22 @@ label .hint{font-weight:400}
 .careerbox{background:var(--tint);border:1.5px solid var(--sky);border-radius:14px;padding:14px 14px 4px;margin:0 0 6px}
 .careerbox .chips,.cchips{display:flex;flex-wrap:wrap;gap:8px}
 .careerbox .link{padding:0;margin:6px 0 4px;display:inline-flex;align-items:center;gap:4px}.careerbox .link .chev{width:16px;height:16px}
+.switchf{margin:0 0 14px}.switchf .swl{margin:0 2px 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.switchf .chips{display:flex;flex-wrap:wrap;gap:6px}.switchf .chip{font-size:14px;min-height:36px;padding:4px 12px}
+.switchf .chip[aria-pressed=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.wtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:86px;padding:14px 16px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;color:var(--ink)}
+.wtile b{font-size:17px;line-height:1.2}.wtile span{font-size:14px;color:var(--muted)}
+.wtile.none{background:none;border-style:dashed}.wtile.none span{color:var(--muted)}
+.twoway{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 18px}.twoway .btn{min-height:64px;padding:8px 12px;font-size:16px;line-height:1.25}
+.wtile:active{background:var(--tint);border-color:var(--sky)}
+.wall{margin-top:4px}.wmore{display:inline-flex;align-items:center;gap:4px;padding:6px 2px}.wmore .chev{width:16px;height:16px}
+.undlist{margin-bottom:18px}.row.und span{display:flex;flex-direction:column;gap:2px}.row.und small{color:var(--muted);font-size:14px}
 .orpick{margin:22px 4px 2px}.orpick + .searchbar{margin-top:0;padding-top:8px}.careerbox{margin-top:4px}
+.mf{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.mf .match{margin:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .match{background:#FBE45B;color:#141414}}
+:root[data-theme=dark] .match{background:#FBE45B;color:#141414}
+.majpill{display:inline-flex;align-items:center;margin:0;padding:3px 10px;border-radius:999px;background:var(--plain);color:var(--ink);font-size:14px;font-weight:600}
 .match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
 .match svg{width:14px;height:14px}
 .via{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:14px;color:var(--soft)}
@@ -309,7 +324,7 @@ if (splash && !document.documentElement.classList.contains("nosplash")){
 // Usage counts with PostHog. Paste the project key (starts with phc_) between the quotes to turn it on; empty means off.
 // Same key goes in both index.html (page) and app/index.html (app).
 window.POSTHOG_KEY = "phc_m3kqDvPWk8jDub7UEWu8a8MErH9sezByQcx9bY6z7xGJ";
-if (window.POSTHOG_KEY) {
+if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
   posthog.init(window.POSTHOG_KEY, {api_host: "https://us.i.posthog.com", defaults: "2026-08-30",
     autocapture: false, disable_session_recording: true, persistence: "memory"});
@@ -601,8 +616,8 @@ function startersFor(a, offer){
   let list = by.filter(Boolean);
   const mf = S.from === "search" ? null : matchField(a);
   if (mf){
-    const fq = [S.major ? `What should a ${S.major} student do now to get into ${fieldLc(mf)}?` : `What should I do now to get into ${fieldLc(mf)}?`,
-                `How did you end up working in ${fieldLc(mf)}?`];
+    const fq = S.major ? [`What should a ${S.major} student do now to get into ${fieldLc(mf)}?`, `How did you end up working in ${fieldLc(mf)}?`]
+      : [`What would you major in to get into ${fieldLc(mf)} today?`, `Would you pick ${a.major} again? Why or why not?`];
     list = offer === "Advice" ? fq.concat(list) : list.slice(0, 1).concat(fq[0], list.slice(1));
   }
   const fill = STARTERS[offer] || STARTERS["Advice"];
@@ -621,7 +636,7 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
-           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
+           first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -685,6 +700,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Does nothing until an analytics provider is connected (see README).
 const T0 = Date.now();
 function track(event, props = {}){
+  if (/\/preview\//.test(location.pathname)) return;   // preview copies send no usage data
   const data = Object.assign({secs: Math.round((Date.now() - T0) / 1000)}, props);
   try { if (window.posthog && window.posthog.capture) window.posthog.capture(event, data); } catch (e) {}
   try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: "event/" + event, title: event, event: true}); } catch (e) {}
@@ -704,7 +720,9 @@ function workChoices(){
     .concat(AREAS.filter(ar => S.workIn.includes(ar.id) && !all.some(a => a.areas.includes(ar.id))));
 }
 function matches(){
-  const list = S.major
+  const list = S.major && S.anyMajor && S.workIn.length
+    ? ALUMNI.filter(a => a.areas.some(x => S.workIn.includes(x)))
+    : S.major
     ? ALUMNI.filter(a => helpsMajor(a, S.major) && workOk(a))
     : ALUMNI.filter(a => a.areas.some(x => S.areas.includes(x)));
   return list.slice().sort(openFirst);
@@ -713,7 +731,7 @@ function matches(){
 function context(){
   if (S.from === "search") return null;
   if (S.major) return S.workIn.length ? `${S.major} major, interested in ${orList(S.workIn.map(id => AREA[id].label))}` : `${S.major} major`;
-  return `Interested in ${S.areas.map(id => AREA[id].label).join(", ")}`;
+  return `Undecided, interested in ${orList(S.areas.map(id => FIELD[id]))}`;
 }
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior"];
 // Everything the alum sees about the student besides their name and questions.
@@ -722,6 +740,7 @@ function drawCtx(){ const el = $("ctx"); if (!el || !S.alum) return; const c = f
   el.hidden = !c; el.textContent = c ? `${first(S.alum.name)} will also see: ${c}.` : ""; }
 function valid(v){
   if (["welcome", "majors", "interests", "join", "mine"].includes(v)) return true;
+  if (v === "where") return true;
   if (v === "alumni") return !!S.major || S.areas.length > 0;
   if (v === "request") return !!S.alum;
   if (v === "sent") return !!S.last && !lastDone();
@@ -769,9 +788,9 @@ function card(a, from){
     ? `<p class="mini" style="margin:0">Students tap Request here to send you their questions.</p>`
     : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? "Request sent" : left ? "Request" : "Full this month"}</button>`;
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
-    <p class="meta">Class of ${a.year} · ${esc(a.major)}</p></div></div>
+    <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(a.major)}`}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
-    ${from === "list" && matchField(a) ? `<p class="match">${ico("check")}Works in ${esc(FIELD[matchField(a)])}</p>` : ""}
+    ${from === "list" ? `<div class="mf"><p class="majpill">Majored in ${esc(a.major)}</p>${matchField(a) ? `<p class="match">${ico("check")}Works in ${esc(FIELD[matchField(a)])}</p>` : `<p class="majpill">Works in ${esc(FIELD[a.areas[0]] || "")}</p>`}</div>` : ""}
     ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     <p class="city">${ico("cal")}${esc(availText(a))}</p>
@@ -841,21 +860,35 @@ function drawPhoto(err){
     catch (e) { drawPhoto("Couldn't read that photo. Try a different one, or a screenshot of it."); }
   });
 }
-const undecidedRow = `<button class="undecided" data-act="undecided"><div><b>Search by career interest</b><span>Any major. Good if your major and the career you want don't match, or you're undecided.</span></div>${ico("chev","chev")}</button>`;
+const undecidedRow = `<div class="list undlist"><button class="row und" data-act="undecided"><span><b>Undecided</b><small>Start with where you want to work. Seniors can browse by field here too.</small></span>${ico("chev","chev")}</button></div>`;
 
 const careerBox = () => `<section class="careerbox" aria-labelledby="cbl"><h2 id="cbl">Search by career</h2>
   <p>Any major. Tap where you want to work.</p>
   <div class="cchips">${FIELD_ORDER.map(id => `<button class="chip" data-act="careerpick" data-v="${id}">${esc(FIELD[id])}</button>`).join("")}</div>
   <button type="button" class="link" data-act="undecided">Pick more than one${ico("chev","chev")}</button></section>`;
+// Fields with alumni for a major (most first), or every field for undecided students. [id, count, majors]
+function fieldsFor(m){
+  const pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI;
+  const f = FIELD_ORDER.map(id => { const al = pool.filter(a => a.areas.includes(id)); return [id, al.length, new Set(al.map(a => a.major)).size]; })
+    .filter(([, n]) => n > 0 || m);
+  return m ? f.sort((x, y) => y[1] - x[1]) : f;
+}
+function whereView(){
+  const m = S.major, pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI, fields = fieldsFor(m);
+  header(m ? `Where do you want to use ${m}?` : "Where do you want to work?",
+    m ? "Pick a field to see alumni who work there. You can switch fields on the next screen."
+      : "Not sure of your major yet? Start with the work you want. You'll see what alumni there majored in.");
+  view.innerHTML = `<div class="wgrid">${fields.map(([id, n, k]) => `<button class="wtile${n ? "" : " none"}" data-act="wherepick" data-v="${id}"><b>${esc(FIELD[id])}</b><span>${n ? plural(n, "alum", "alumni") : "No alumni yet"}${m && n ? "" : n ? ` from ${plural(k, "major", "majors")}` : ""}</span></button>`).join("")}</div>
+    ${m ? `<button class="btn ghost wall" data-act="whereall">Not sure yet? Show all ${plural(pool.length, `${esc(m)} alum`, `${esc(m)} alumni`)}</button>`
+        : `<button type="button" class="link wmore" data-act="interests">Pick more than one field${ico("chev","chev")}</button>`}`;
+}
 function majorsView(){
-  header("Pick a major or search by career interest", "Tap where you want to work, or find your major.");
-  view.innerHTML = `${S.sent.length ? `<button class="minebar" data-act="mine"><span>My requests</span><span class="cnt">${S.sent.length}</span>${ico("chev","chev")}</button>` : ""}
-    ${careerBox()}
-    <h2 class="sec orpick">Or find your major</h2>
-    <div class="searchbar" role="search"><label for="sq" class="sr">Search for your major</label>
+  header("Pick your major", "Next, you'll pick where you want to use it.");
+  view.innerHTML = `<div class="searchbar" role="search"><label for="sq" class="sr">Search for your major</label>
       <div class="sbox">${ico("search","sico")}
         <input type="search" id="sq" placeholder="Search for your major" value="${esc(S.search)}" autocomplete="off" enterkeyhint="search">
         <button type="button" class="clear" data-act="clear" aria-label="Clear search">${ico("x")}</button></div></div>
+    ${S.sent.length ? `<button class="minebar" data-act="mine"><span>My requests</span><span class="cnt">${S.sent.length}</span>${ico("chev","chev")}</button>` : ""}
     <div id="res" aria-live="polite"></div>`;
   const sq = $("sq");
   sq.addEventListener("input", () => { S.search = sq.value; drawResults(); });
@@ -868,7 +901,7 @@ function drawResults(){
   if (!q){
     const groups = {};
     MAJORS.forEach(m => { const k = /[A-Z]/i.test(m[0]) ? m[0].toUpperCase() : "#"; (groups[k] = groups[k] || []).push(m); });
-    res.innerHTML = Object.entries(groups).map(([k, ms]) =>
+    res.innerHTML = undecidedRow + Object.entries(groups).map(([k, ms]) =>
       `<div class="letter" aria-hidden="true">${k}</div><div class="list">${ms.map(majorRow).join("")}</div>`).join("");
     return;
   }
@@ -878,7 +911,7 @@ function drawResults(){
   const ms = MAJORS.filter(hit);
   const und = hit("undecided not sure");
   if (!ms.length && !und){
-    res.innerHTML = `<div class="empty">No major matches “${esc(S.search.trim())}”. Try a word from your major, like “finance” or “marketing”. To find alumni by where they work, tap a field above.</div>`;
+    res.innerHTML = `<div class="empty">No major matches “${esc(S.search.trim())}”. Try a word from your major, like “finance” or “marketing”. Not sure of your major? Tap Undecided to start with where you want to work.</div>` + undecidedRow;
     return;
   }
   res.innerHTML = (ms.length ? `<p class="rcount">${plural(ms.length, "major", "majors")} match</p>` : "")
@@ -908,24 +941,21 @@ function alumniView(){
   const list = matches().filter(optOk);
   let sub, more = [], areaNames = [];
   if (S.major){
-    const wl = S.workIn.map(id => AREA[id].label);
-    sub = S.workIn.length
+    const wl = S.workIn.map(id => FIELD[id]);
+    sub = S.anyMajor && S.workIn.length
+      ? `No ${S.major} alumni work in ${orList(wl)} yet. ${list.length === 1 ? "This alum" : `These ${list.length} alumni`} from other majors ${list.length === 1 ? "does" : "do"}.`
+      : S.workIn.length
       ? (list.length ? `${plural(list.length, "alum", "alumni")} who ${list.length === 1 ? "helps" : "help"} ${S.major} students ${list.length === 1 ? "works" : "work"} in ${orList(wl)}.`
                      : `No ${S.major} alumni work in ${orList(wl)} yet.`)
       : (list.length ? `${plural(list.length, "alum", "alumni")} said yes to helping ${S.major} students.`
                      : `No ${S.major} alumni have raised their hand yet.`);
-    if (list.filter(isOpen).length < FEW){
-      if (S.workIn.length){
-        areaNames = wl;
-        more = ALUMNI.filter(a => !list.includes(a) && a.areas.some(x => S.workIn.includes(x)))
-          .sort((a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b)).filter(optOk);
-      } else {
-        areaNames = (MAJOR_AREAS[S.major] || []).map(id => AREA[id].label);
-        more = related(S.major, list).filter(optOk);
-      }
-    }
+    // Only alumni who match what the student picked (their major, and the field if they chose one).
+    // No "related fields" extras: a Criminal Justice alum in Law & Government confused Accountancy students (Dec 18).
   } else {
-    sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => AREA[id].label))}.`;
+    const majors = [...new Set(list.map(a => a.major))];
+    const named = majors.slice(0, 3), extra = majors.length - named.length;
+    sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => FIELD[id]))}.`
+      + (majors.length ? ` ${list.length === 1 ? "They" : "They"} majored in ${named.join(", ")}${extra ? ` and ${plural(extra, "other", "others")}` : ""}.` : "");
   }
   const shown = more.slice(0, 6);
   const moreBlock = more.length ? `
@@ -934,15 +964,21 @@ function alumniView(){
       more.length > shown.length ? ` Showing ${shown.length} of ${more.length}.` : ""}</p>
     <div class="cards">${shown.map(a => card(a, "list")).join("")}</div>` : "";
   const empty = !list.length && !more.length
-    ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone." : "No alumni match yet. Go back and pick another option."}</div>` : "";
+    ? `<div class="empty">${S.optOnly ? "None of these alumni have said their employer hires on OPT/CPT yet. Turn off the filter to see everyone."
+        : S.major && S.workIn.length ? `No ${esc(S.major)} alumni work in ${esc(orList(S.workIn.map(id => FIELD[id])))} yet. Pick one of these:`
+        : "No alumni match yet. Go back and pick another option."}</div>${!S.optOnly && S.major && S.workIn.length ? `<div class="twoway">
+      <button class="btn ghost" data-act="switchf" data-v="">See all ${esc(S.major)} alumni</button>
+      <button class="btn ghost" data-act="fieldonly" data-v="${S.workIn[0]}">See everyone in ${esc(FIELD[S.workIn[0]])}</button></div>` : ""}` : "";
   if (S.optOnly) sub += " Showing OPT/CPT friendly only.";
-  const title = S.major ? (S.workIn.length ? `${S.major} in ${orList(S.workIn.map(id => FIELD[id]))}` : S.major)
+  const title = S.major ? (S.workIn.length ? (S.anyMajor ? `Everyone in ${orList(S.workIn.map(id => FIELD[id]))}` : `${S.major} in ${orList(S.workIn.map(id => FIELD[id]))}`) : S.major)
     : S.areas.length <= 2 ? `Alumni in ${orList(S.areas.map(id => FIELD[id]))}` : "Your career interests";
   header(title, sub);
-  const wc = S.major ? workChoices() : [];
-  const workRow = wc.length ? `<section class="workf" aria-labelledby="wkl"><h2 id="wkl">Where do you want to work?</h2>
-    <p>Narrow ${esc(S.major)} alumni to the field you want.</p>
-    <div class="chips" role="group" aria-labelledby="wkl">${wc.map(ar => `<button class="chip" data-act="workin" data-v="${ar.id}" aria-pressed="${S.workIn.includes(ar.id)}">${esc(FIELD[ar.id])}</button>`).join("")}</div></section>` : "";
+  const cur = S.major ? S.workIn : S.areas, wc = fieldsFor(S.major);
+  const workRow = wc.length ? `<div class="switchf"><p class="swl" id="swl">Switch field</p>
+    <div class="chips" role="group" aria-labelledby="swl">${S.major ? `<button class="chip" data-act="switchf" data-v="" aria-pressed="${!cur.length}">All</button>` : ""}${
+      wc.map(([id]) => `<button class="chip" data-act="switchf" data-v="${id}" aria-pressed="${cur.includes(id)}">${esc(FIELD[id])}</button>`).join("")}</div></div>` : "";
+  // No exact match for a major and field: the two choices come first, nothing else in the way.
+  if (!list.length && !S.optOnly && S.major && S.workIn.length){ view.innerHTML = `${workRow}${empty}`; return; }
   view.innerHTML = `${workRow}${offerKey()}
     <button class="chip optf" data-act="optonly" aria-pressed="${S.optOnly}">${ico("globe")}Only OPT/CPT friendly</button>
     <p class="mini optnote">For international students on F-1 visas.</p>
@@ -1308,7 +1344,7 @@ function backLabel(f){
 function backToList(name){
   const r = reqOf(name), f = r && r.from; S.lastCancel = null;
   if (!f){ if (S.major || S.areas.length) go("alumni"); else go("majors"); return; }
-  Object.assign(S, {major: f.major, areas: f.areas.slice(), search: f.search || "", optOnly: !!f.optOnly, workIn: (f.workIn || []).slice()});
+  Object.assign(S, {major: f.major, areas: f.areas.slice(), search: f.search || "", optOnly: !!f.optOnly, workIn: (f.workIn || []).slice(), anyMajor: !!f.anyMajor});
   track("back_to_list", {from: f.view});
   go(f.view === "majors" || !(f.major || f.areas.length) ? "majors" : "alumni", false, f.y);
 }
@@ -1621,7 +1657,7 @@ function joinedView(){
 
 function render(){
   document.title = `${APP_NAME} at ${SCHOOL}`; save();
-  ({welcome:welcomeView, majors:majorsView, interests:interestsView, alumni:alumniView, request:requestView, sent:sentView,
+  ({welcome:welcomeView, majors:majorsView, where:whereView, interests:interestsView, alumni:alumniView, request:requestView, sent:sentView,
     mine:mineView, reply:replyView, join:joinView, preview:previewView, joined:joinedView}[S.view] || welcomeView)();
 }
 
@@ -1679,19 +1715,26 @@ document.addEventListener("click", e => {
     case "home": S.joined = null; go("welcome", true); break;
     case "mine": track("view_my_requests", {count: S.sent.length}); go("mine"); break;
     case "careerpick": track("pick_career", {area: v}); S.major = null; S.workIn = []; S.areas = [v]; go("alumni"); break;
+    case "fieldonly": track("no_match_choice", {major: S.major, area: v, pick: "field"}); S.anyMajor = true; alumniView(); save(); window.scrollTo(0, 0); break;
+    case "switchf": S.anyMajor = false; if (S.major) S.workIn = v ? [v] : []; else if (v) S.areas = [v];
+      track("switch_field", {major: S.major || "undecided", area: v || "all"}); alumniView(); save();
+      { const b = document.querySelector(`[data-act=switchf][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "workin": S.workIn = S.workIn.includes(v) ? S.workIn.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.workIn.includes(id));
       track("filter_work", {major: S.major, areas: S.workIn.join(",")}); alumniView();
       { const b = document.querySelector(`[data-act=workin][data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } save(); break;
     case "optonly": S.optOnly = !S.optOnly; track("filter_opt", {on: S.optOnly}); alumniView(); { const b = document.querySelector("[data-act=optonly]"); if (b) b.focus({preventScroll:true}); } break;
     case "jopt": d.opt = v; document.querySelectorAll("[data-act=jopt]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); break;
     case "clear": S.search = ""; $("sq").value = ""; drawResults(); $("sq").focus(); break;
-    case "undecided": track("pick_undecided"); S.major = null; S.workIn = []; go("interests"); break;
-    case "major": track("pick_major", {major: v}); S.major = v; S.areas = []; S.workIn = []; go("alumni"); break;
+    case "undecided": track("pick_undecided"); S.major = null; S.workIn = []; S.anyMajor = false; S.areas = []; go("where"); break;
+    case "interests": S.areas = []; go("interests"); break;
+    case "wherepick": S.anyMajor = false; if (S.major) S.workIn = [v]; else S.areas = [v]; track("pick_where", {major: S.major || "undecided", area: v}); go("alumni"); break;
+    case "whereall": S.anyMajor = false; S.workIn = []; track("pick_where", {major: S.major, area: "all"}); go("alumni"); break;
+    case "major": track("pick_major", {major: v}); S.major = v; S.areas = []; S.workIn = []; S.anyMajor = false; go("where"); break;
     case "area": S.areas = S.areas.includes(v) ? S.areas.filter(x => x !== v) : AREAS.map(a => a.id).filter(id => id === v || S.areas.includes(id));
       interestsView(); { const b = document.querySelector(`.area[data-v="${v}"]`); if (b) b.focus({preventScroll:true}); } break;
     case "show": if (S.areas.length){ track("pick_interests", {areas: S.areas.join(",")}); go("alumni"); } break;
     case "request": track("tap_request", {from: t.dataset.from});
-      S.listAt = {view: S.view, major: S.major, areas: S.areas.slice(), search: S.search, optOnly: S.optOnly, workIn: S.workIn.slice(), y: Math.round(window.scrollY)}; S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
+      S.listAt = {view: S.view, major: S.major, areas: S.areas.slice(), search: S.search, optOnly: S.optOnly, workIn: S.workIn.slice(), anyMajor: S.anyMajor, y: Math.round(window.scrollY)}; S.alum = ALUMNI.find(a => a.name === v); S.from = t.dataset.from; S.offer = null; resetTime(); go("request"); break;
     case "year": S.year = S.year === v ? "" : v; document.querySelectorAll(".chip[data-act=year]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === S.year)); drawCtx(); updateSend(); save(); break;
     case "offer": S.offer = v; track("pick_offer", {offer: v}); document.querySelectorAll(".chip[data-act=offer]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v));
       drawStarters(); drawResume(); updateSend(); save(); break;
@@ -1702,7 +1745,7 @@ document.addEventListener("click", e => {
     case "wu": S.wu = v; track("would_use", {answer: v}); document.querySelectorAll(".chip[data-act=wu]").forEach(c => c.setAttribute("aria-checked", c.dataset.v === v)); document.getElementById("wuok").hidden = false; break;
     case "rmres": S.resume = null; drawResume(); updateSend(); save(); break;
     case "toalumni": history.back(); break;
-    case "restart": S.major = null; S.areas = []; S.workIn = []; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
+    case "restart": S.major = null; S.areas = []; S.workIn = []; S.anyMajor = false; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
     case "jday": case "jpart": { const isDay = t.dataset.act === "jday", list = isDay ? d.days : d.parts, val = isDay ? +v : v, i = list.indexOf(val);
@@ -1721,7 +1764,7 @@ document.addEventListener("click", e => {
     case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
       if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
       S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
-    case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.search = ""; go("alumni"); break;
+    case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.anyMajor = false; S.search = ""; go("alumni"); break;
   }
 });
 
@@ -1732,7 +1775,7 @@ function save(){
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
-      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, workIn: S.workIn, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, workIn: S.workIn, anyMajor: S.anyMajor, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
       last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined, listAt: S.listAt, lastCancel: S.lastCancel,
       used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
   } catch (e) {}
@@ -1747,7 +1790,7 @@ function restore(){
     Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
       offer: d.offer || null, first: d.first || "", year: d.year || "", q: d.q || "", resume: d.resume || null,
       requested: new Set(d.requested || []), sent: (d.sent || []).map(r => Object.assign({}, r, {time: new Date(r.time)})),
-      optOnly: !!d.optOnly, workIn: Array.isArray(d.workIn) ? d.workIn : [], wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null, listAt: d.listAt || null, lastCancel: d.lastCancel || null,
+      optOnly: !!d.optOnly, workIn: Array.isArray(d.workIn) ? d.workIn : [], anyMajor: !!d.anyMajor, wu: d.wu || "", replyTo: d.replyTo || null, reply: d.reply || null, slot: d.slot || null, slotDay: d.slotDay || null, noneWork: !!d.noneWork, freeNote: d.freeNote || "", draft: Object.assign(blankDraft(), d.draft || {}), joined: d.joined ? byName(d.joined.name) : null, listAt: d.listAt || null, lastCancel: d.lastCancel || null,
       last: d.last && byName(d.last.alum) ? Object.assign({}, d.last, {alum: byName(d.last.alum)}) : null});
     return d.v || null;
   } catch (e) { return false; }
