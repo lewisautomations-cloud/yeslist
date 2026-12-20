@@ -1234,7 +1234,8 @@ function noteLine(m, f){
   const link = h => `<a href="${esc(h.href)}"${h.href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(h.text)}</a>`;
   if (hits.length === 1 && hits[0].text === note && !hits[0].href.startsWith("mailto:")) return `<p class="mnote">${hits[0].href.startsWith("tel:") ? `${f}'s number` : "Video link"}: ${link(hits[0])}</p>`;
   let out = "", at = 0;
-  for (const h of hits){ out += esc(note.slice(at, h.index)) + link(h); at = h.index + h.text.length; }
+  // "learn!5138052743": put a space before a number or link that was typed right after other text.
+  for (const h of hits){ const before = note.slice(at, h.index); out += esc(before) + (h.index > 0 && /\S$/.test(note.slice(0, h.index)) ? " " : "") + link(h); at = h.index + h.text.length; }
   return `<p class="mnote">${f}: “${out}${esc(note.slice(at))}”</p>`;
 }
 // How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
