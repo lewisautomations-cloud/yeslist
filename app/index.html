@@ -804,7 +804,6 @@ function card(a, from){
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     <p class="city">${ico("cal")}${esc(availText(a))}</p>
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
-    ${fit.length ? `<p class="fit"><b>Good fit if you</b> ${esc(orList(fit))}.</p>` : ""}
     ${tags(allOffers(a))}
     ${spots}
     ${liBtn(a, from)}
