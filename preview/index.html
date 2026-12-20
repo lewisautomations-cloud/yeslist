@@ -173,6 +173,26 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .ibsave{background:var(--tint);border-radius:16px;padding:14px 16px;margin:0 0 16px}.ibsave p{margin:0 0 10px;font-size:15px}
 .ilink{font-size:14px;word-break:break-all;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;user-select:all;-webkit-user-select:all}
 .ibcount{margin:0 0 12px}
+.pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
+.tile{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile .tl{margin:0;font-size:14px;color:var(--soft)}.tile .tv{margin:4px 0 0;font-size:26px;font-weight:600;font-variant-numeric:normal}.tile .tn{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.pgh{font-family:inherit;font-size:19px;margin:26px 0 2px}.pgs{margin:0 0 10px}
+table.bars,table.sd{width:100%;border-collapse:collapse}
+table.bars th{font-weight:500;text-align:left;width:34%;padding:7px 8px 7px 0;font-size:15px}
+table.bars td{padding:7px 0;display:flex;align-items:center;gap:10px}
+table.bars tr:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+.meter{flex:1;height:10px;background:var(--plain);border-radius:5px;overflow:visible;display:block}
+.meter span{display:block;height:100%;background:var(--solid);border-radius:5px}
+table.bars tr:hover .meter span,table.bars tr:focus .meter span{opacity:.8}
+.num{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.sd th,table.sd td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top}
+table.sd thead th{font-size:13px;color:var(--muted);font-weight:600}
+table.sd td{text-align:right;font-variant-numeric:tabular-nums;width:20%}table.sd thead th:not(:first-child){text-align:right}
+table.sd tbody th{font-weight:500}
+.pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
+.unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
+.pgroom{margin:0}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
@@ -334,9 +354,9 @@ if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   posthog.init(window.POSTHOG_KEY, {api_host: "https://us.i.posthog.com", defaults: "2026-08-30",
     autocapture: false, disable_session_recording: true, persistence: "memory",
     // An alum's private inbox link must never reach analytics: strip the code from every address PostHog records.
-    before_send: ev => { const clean = o => { if (o) for (const k in o) if (typeof o[k] === "string") o[k] = o[k].replace(/inbox=[A-Za-z0-9_-]+/g, "inbox"); };
+    before_send: ev => { const clean = o => { if (o) for (const k in o) if (typeof o[k] === "string") o[k] = o[k].replace(/(inbox|program)=[A-Za-z0-9_-]+/g, "$1"); };
       if (ev){ clean(ev.properties); clean(ev.$set); clean(ev.$set_once); } return ev; },
-    sanitize_properties: props => { for (const k in props) if (typeof props[k] === "string") props[k] = props[k].replace(/inbox=[A-Za-z0-9_-]+/g, "inbox"); return props; }});
+    sanitize_properties: props => { for (const k in props) if (typeof props[k] === "string") props[k] = props[k].replace(/(inbox|program)=[A-Za-z0-9_-]+/g, "$1"); return props; }});
 }
 </script>
 <header><div class="col" id="head"></div></header>
@@ -771,6 +791,7 @@ function drawCtx(){ const el = $("ctx"); if (!el || !S.alum) return; const c = f
 function valid(v){
   if (["welcome", "majors", "interests", "join", "mine"].includes(v)) return true;
   if (v === "inbox") return !!S.inboxCode;
+  if (v === "program") return !!S.programCode;
   if (v === "where") return true;
   if (v === "alumni") return !!S.major || S.areas.length > 0;
   if (v === "request") return !!S.alum;
@@ -784,17 +805,24 @@ function valid(v){
 // (or the student cancels), Back steps over it, so it never looks like the request is still waiting.
 const lastDone = () => { if (!S.last) return false; const r = reqOf(S.last.alum.name); return !r || (!!r.status && r.status !== "wait"); };
 // Each history entry is numbered (i), so going Back can step over a page that no longer applies.
+const hashFor = v => v === "inbox" && S.inboxCode ? "inbox=" + S.inboxCode : v === "program" && S.programCode ? "program=" + S.programCode : v;
 function go(v, replace, y){
   S.view = v; if (!replace) S.hi++;
-  history[replace ? "replaceState" : "pushState"]({v, i: S.hi}, "", "#" + (v === "inbox" && S.inboxCode ? "inbox=" + S.inboxCode : v));
+  history[replace ? "replaceState" : "pushState"]({v, i: S.hi}, "", "#" + hashFor(v));
   render(); window.scrollTo(0, y || 0);
   if (y) requestAnimationFrame(() => window.scrollTo(0, y));
 }
-window.addEventListener("hashchange", () => {
-  const m = /^#inbox=([A-Za-z0-9_-]{16,})$/.exec(location.hash); if (!m || (m[1] === S.inboxCode && S.view === "inbox")) return;
-  if (m[1] !== S.inboxCode){ S.inbox = null; S.inboxAlum = null; } S.inboxCode = m[1]; S.inboxState = "loading"; go("inbox", true); loadInbox();
-});
+// An inbox or program link pasted into a tab that already has YesList open.
+const codeLink = () => /^#(inbox|program)=([A-Za-z0-9_-]{16,})$/.exec(location.hash);
+function openCodeLink(kind, code){
+  if (kind === "inbox"){ if (code === S.inboxCode && S.view === "inbox") return;
+    if (code !== S.inboxCode){ S.inbox = null; S.inboxAlum = null; } S.inboxCode = code; S.inboxState = "loading"; go("inbox", true); loadInbox(); }
+  else { if (code === S.programCode && S.view === "program") return;
+    S.programCode = code; S.program = null; S.programState = "loading"; go("program", true); loadProgram(); }
+}
+window.addEventListener("hashchange", () => { const m = codeLink(); if (m) openCodeLink(m[1], m[2]); });
 window.addEventListener("popstate", e => {
+  { const m = codeLink(); if (m && !(e.state && e.state.v)){ openCodeLink(m[1], m[2]); return; } }
   formLeft("browser_back");
   const st = e.state || {}, v = st.v || location.hash.slice(1), i = typeof st.i === "number" ? st.i : S.hi, dir = i < S.hi ? -1 : 1;
   S.hi = i;
@@ -807,7 +835,7 @@ function header(title, sub){
   const back = S.view === "welcome" ? "<span></span>"
     : `<button class="back" data-act="back">${ico("left")}Back</button>`;
   const mode = STUDENT_VIEWS.includes(S.view) ? `<span class="mode">For students</span>`
-    : ALUM_VIEWS.includes(S.view) ? `<span class="mode alum">For alumni</span>` : "";
+    : ALUM_VIEWS.includes(S.view) ? `<span class="mode alum">For alumni</span>` : S.view === "program" ? `<span class="mode">For program staff</span>` : "";
   head.innerHTML = `<div class="bar">${back}<div class="brand">${ico("hand")}<span class="mk">${esc(APP_NAME)}</span><span class="school">at ${esc(SCHOOL)}</span></div></div>
     ${mode}<h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}`;
 }
@@ -1714,6 +1742,80 @@ function previewView(){
     <div class="stack"><button class="btn" data-act="addme">Add me to ${esc(APP_NAME)}</button>
       <button class="btn ghost" data-act="back">Edit</button></div>`;
 }
+/* ---------- Program staff (Dave): mentoring at a glance. Counts only: no student names or questions. ---------- */
+function loadProgram(){
+  if (!S.programCode) return;
+  if (!STORE_ON){ S.programState = "off"; if (S.view === "program") render(); return; }
+  if (!S.program) S.programState = "loading";
+  fetch(`${STORE}?kind=program&admin=${encodeURIComponent(S.programCode)}`).then(x => x.json()).then(j => {
+    if (!j || !j.ok){ S.programState = "bad"; S.program = null; }
+    else { S.program = {alumni: j.alumni || [], requests: j.requests || [], at: new Date()}; S.programState = "ok"; }
+    if (S.view === "program") render();
+  }).catch(() => { S.programState = S.program ? "ok" : "error"; if (S.view === "program") render(); });
+}
+// "Finance major, interested in Healthcare, junior" -> {major: "Finance", year: "Junior"}
+function readCtx(ctx){
+  const t = String(ctx || ""), m = /^(.+?) major\b/.exec(t), y = /\b(freshman|sophomore|junior|senior)\b/i.exec(t);
+  return {major: m ? m[1].trim() : /^undecided/i.test(t) ? "Undecided" : "", year: y ? y[1][0].toUpperCase() + y[1].slice(1).toLowerCase() : ""};
+}
+function programStats(P){
+  const was = r => [r.status, r.from];
+  const any = (r, list) => was(r).some(s => list.includes(s));
+  const reqs = P.requests, mentors = P.alumni.filter(a => a.approved), waitingOk = P.alumni.length - mentors.length;
+  const arr = v => Array.isArray(v) ? v : (parseJSON(v) || []);
+  const sent = reqs.length, answered = reqs.filter(r => any(r, ["yes", "confirmed", "no", "again", "move"])).length;
+  const yes = reqs.filter(r => any(r, ["yes", "confirmed", "again", "move"])).length, met = reqs.filter(r => ["confirmed", "move"].includes(r.status)).length;
+  const ctx = reqs.map(r => readCtx(r.ctx));
+  const byYear = YEARS.map(y => [y, ctx.filter(c => c.year === y).length]).concat([["Not given", ctx.filter(c => !c.year).length]]);
+  const helpsMajor = (a, m) => { const h = arr(a.helps); return h.includes(m) || h.includes(ANY_MAJOR) || (h.includes(ANY_BIZ) && BUSINESS_MAJORS.includes(m)); };
+  const majors = [...new Set(ctx.map(c => c.major).filter(m => m && m !== "Undecided").concat(mentors.flatMap(a => arr(a.helps)).filter(m => m !== ANY_MAJOR && m !== ANY_BIZ)))];
+  const supply = majors.map(m => ({major: m, asking: ctx.filter(c => c.major === m).length, mentors: mentors.filter(a => helpsMajor(a, m)).length}))
+    .map(x => Object.assign(x, {need: x.asking > 0 && (x.mentors === 0 || x.asking >= 3 * x.mentors)}))
+    .sort((a, b) => (b.need - a.need) || (b.asking - a.asking) || (a.mentors - b.mentors) || a.major.localeCompare(b.major));
+  const asked = new Set(reqs.map(r => r.aid).filter(Boolean));
+  const unasked = mentors.filter(a => !asked.has(a.id)).map(a => String(a.name || "")).filter(Boolean).sort();
+  const now = new Date(), thisMonth = d => { const x = new Date(d); return x.getFullYear() === now.getFullYear() && x.getMonth() === now.getMonth(); };
+  const room = mentors.map(a => Math.max(0, (Number(a.cap) || 3) - reqs.filter(r => r.aid === a.id && thisMonth(r.received)).length));
+  return {sent, answered, yes, met, byYear, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
+    mentors: mentors.length, waitingOk, open: room.reduce((x, y) => x + y, 0), full: room.filter(x => x === 0).length};
+}
+const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
+function programView(){
+  header("Mentoring at a glance", "Williams College of Business mentoring, from YesList. Test data for now.");
+  const st = S.programState;
+  if (st === "bad"){ view.innerHTML = `<div class="empty">This link didn't work. Make sure you copied the whole link.</div>`; return; }
+  if (st === "off"){ view.innerHTML = `<div class="empty">This page opens on the YesList website.</div>`; return; }
+  if (!S.program){ view.innerHTML = st === "error" ? `<div class="empty">Couldn't reach YesList. Check your connection, then try again.</div>
+      <div class="stack"><button class="btn" data-act="pgrefresh">Try again</button></div>` : `<div class="empty">Loading the numbers…</div>`; return; }
+  const k = programStats(S.program), maxYear = Math.max(1, ...k.byYear.map(([, n]) => n));
+  const tile = (label, value, note) => `<div class="tile"><p class="tl">${label}</p><p class="tv">${value}</p>${note ? `<p class="tn">${note}</p>` : ""}</div>`;
+  view.innerHTML = `<section class="pg">
+    <div class="hero"><p class="hv">${k.met}</p><p class="hl">${k.met === 1 ? "meeting" : "meetings"} set up between students and mentors</p></div>
+    <div class="tiles">
+      ${tile("Requests sent", k.sent)}
+      ${tile("Answered", pct(k.answered, k.sent), `${k.answered} of ${k.sent}`)}
+      ${tile("Mentors said yes", pct(k.yes, k.answered), `${k.yes} of ${k.answered} answered`)}
+      ${tile("Mentors on YesList", k.mentors, k.waitingOk ? `${k.waitingOk} waiting for approval` : "")}
+    </div>
+    <h2 class="pgh">Who's reaching out</h2>
+    <p class="mini pgs">Requests by class year.</p>
+    <table class="bars"><caption class="sr">Requests by class year</caption><tbody>
+      ${k.byYear.filter(([y, n]) => n || y !== "Not given").map(([y, n]) => `<tr tabindex="0" title="${y}: ${n} ${n === 1 ? "request" : "requests"}"><th scope="row">${y}</th>
+        <td><span class="meter"><span style="width:${n ? Math.max(4, 100 * n / maxYear) : 0}%"></span></span><span class="num">${n}</span></td></tr>`).join("")}
+    </tbody></table>
+    <h2 class="pgh">Where students need mentors</h2>
+    <p class="mini pgs">Students asking, by their major, next to mentors who said they'll help that major.${k.undecided ? ` Plus ${plural(k.undecided, "request", "requests")} from undecided students, who search by field.` : ""}</p>
+    ${k.supply.length ? `<table class="sd"><thead><tr><th>Major</th><th>Asking</th><th>Mentors</th></tr></thead><tbody>
+      ${k.supply.map(x => `<tr><th scope="row">${esc(x.major)}${x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more" : "No mentors yet"}</span>` : ""}</th><td>${x.asking}</td><td>${x.mentors}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">No majors yet.</div>`}
+    <h2 class="pgh">Mentors no one has asked yet</h2>
+    ${k.unasked.length ? `<p class="mini pgs">They said yes but haven't heard from a student. A note from the program could point students their way.</p>
+      <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">Every mentor has had at least one request.</p>`}
+    <h2 class="pgh">Room this month</h2>
+    <p class="pgroom"><b>${plural(k.open, "open spot", "open spots")}</b> across mentors this month.${k.full ? ` ${plural(k.full, "mentor is", "mentors are")} full.` : ""} Each mentor sets how many requests a month they'll take.</p>
+    <p class="mini" style="margin:18px 0 0">Counts only mentors who signed up and requests sent through YesList. No student names or questions are shown here.${S.program.at ? ` Updated ${fmtTime(S.program.at)}.` : ""}</p>
+    <div class="stack"><button class="btn ghost" data-act="pgrefresh">Refresh</button></div></section>`;
+}
 function inboxView(){
   const a = S.inboxAlum, list = S.inbox || [], st = S.inboxState;
   header(a ? `${first(a.name)}'s requests` : "Your requests", "Students who asked you through YesList.");
@@ -1766,7 +1868,7 @@ function joinedView(){
 function render(){
   document.title = `${APP_NAME} at ${SCHOOL}`; save();
   ({welcome:welcomeView, majors:majorsView, where:whereView, interests:interestsView, alumni:alumniView, request:requestView, sent:sentView,
-    mine:mineView, reply:replyView, join:joinView, preview:previewView, joined:joinedView, inbox:inboxView}[S.view] || welcomeView)();
+    mine:mineView, reply:replyView, join:joinView, preview:previewView, joined:joinedView, inbox:inboxView, program:programView}[S.view] || welcomeView)();
 }
 
 document.addEventListener("click", e => {
@@ -1800,6 +1902,7 @@ document.addEventListener("click", e => {
       track("alum_keep_time", {inbox: !!r.inbox}); if (r.inbox){ sendAnswer(r, before); break; }
       S.reply = null; S.flash = r.name; save(); history.back(); break; }
     case "ibanswer": S.replyTo = v; S.reply = null; go("reply"); break;
+    case "pgrefresh": loadProgram(); track("program_refresh"); break;
     case "ibrefresh": S.inboxState = S.inbox ? "ok" : "loading"; if (!S.inbox) render(); loadInbox(); track("inbox_refresh"); break;
     case "ibopen": if (S.joined && S.joined.inbox){ S.inboxCode = S.joined.inbox; S.inbox = null; S.inboxState = "loading"; go("inbox"); loadInbox(); track("inbox_open", {from: "joined"}); } break;
     case "ibcopy": { const link = $("ilink") ? $("ilink").textContent : ""; const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy my inbox link"; }, 2000); };
@@ -1952,7 +2055,7 @@ function pullAnswers(force){
     save(); if (S.view === "mine") render();
   }).catch(() => {}));
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ pullAnswers(true); if (S.view === "inbox") loadInbox(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ pullAnswers(true); if (S.view === "inbox") loadInbox(); if (S.view === "program") loadProgram(); } });
 setInterval(() => { if (document.visibilityState === "visible" && S.view === "mine") pullAnswers(); }, 20000);
 // Alum side: a private inbox link (#inbox=<code>) shows only that alum's requests.
 const newCode = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -2025,7 +2128,7 @@ function save(){
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
-      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), inboxCode: S.inboxCode || null, inbox: S.inbox || null, inboxAlum: S.inboxAlum || null, optOnly: S.optOnly, workIn: S.workIn, anyMajor: S.anyMajor, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), inboxCode: S.inboxCode || null, inbox: S.inbox || null, inboxAlum: S.inboxAlum || null, programCode: S.programCode || null, optOnly: S.optOnly, workIn: S.workIn, anyMajor: S.anyMajor, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
       last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined, listAt: S.listAt, lastCancel: S.lastCancel,
       used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
   } catch (e) {}
@@ -2035,6 +2138,7 @@ function restore(){
   if (!d) return false;
   try {
     if (d.joined && !ALUMNI.some(a => a.name === d.joined.name)) ALUMNI.push(d.joined);
+    if (d.programCode) S.programCode = d.programCode;
     if (d.inboxCode){ S.inboxCode = d.inboxCode; S.inbox = d.inbox || null; S.inboxAlum = d.inboxAlum || null; S.inboxState = d.inbox ? "ok" : "loading"; }
     const byName = n => ALUMNI.find(a => a.name === n) || null;
     Object.entries(d.used || {}).forEach(([n, u]) => { const a = byName(n); if (a) a.used = u; });
@@ -2048,23 +2152,26 @@ function restore(){
 }
 
 // Start screen, a deep link (#join for alumni, #students or #majors for students), or the screen this tab was on before a reload.
-const startRaw = location.hash.slice(1), ibm = /^inbox=([A-Za-z0-9_-]{16,})$/.exec(startRaw);
-const start = ibm ? "inbox" : startRaw;
+const startRaw = location.hash.slice(1), ibm = /^inbox=([A-Za-z0-9_-]{16,})$/.exec(startRaw), pgm = /^program=([A-Za-z0-9_-]{16,})$/.exec(startRaw);
+const start = ibm ? "inbox" : pgm ? "program" : startRaw;
 loadStoredAlumni();
 const was = restore();
+if (pgm) S.programCode = pgm[1];
 if (ibm && ibm[1] !== S.inboxCode){ S.inboxCode = ibm[1]; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; }
 const back = was && start === was && valid(was) && was !== "welcome";
 track("open", {entry: start || "welcome", restored: !!back});
 S.hi = history.state && typeof history.state.i === "number" ? history.state.i : 0;
-if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + (was === "inbox" ? "inbox=" + S.inboxCode : was)); render(); }
+if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + hashFor(was)); render(); }
 else {
   history.replaceState({v:"welcome", i: S.hi}, "", "#welcome");
   if (start === "inbox") go("inbox");
+  else if (start === "program") go("program");
   else if (start === "join") go("join");
   else if (start === "students" || start === "majors") go("majors");
   else render();
 }
 if (S.inboxCode && ["inbox", "reply"].includes(S.view)) loadInbox();
+if (S.programCode && S.view === "program") loadProgram();
 pullAnswers(true);
 }
 </script>
