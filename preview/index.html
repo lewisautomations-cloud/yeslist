@@ -173,6 +173,7 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .ibsave{background:var(--tint);border-radius:16px;padding:14px 16px;margin:0 0 16px}.ibsave p{margin:0 0 10px;font-size:15px}
 .ilink{font-size:14px;word-break:break-all;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;user-select:all;-webkit-user-select:all}
 .ibcount{margin:0 0 12px}
+.availnote{margin:0 0 10px}
 .pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .tile{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -726,15 +727,25 @@ function loadBusy(a, force){
     if (S.view === "request" && S.alum === a){ drawTimes(); if (typeof updateSend === "function") updateSend(); } else if (S.view === "mine" && S.mv) render();
   }).catch(() => {});
 }
+// The next two weeks of open times. If holidays or few open days leave fewer than 4 days, look up to 4 weeks ahead.
 function slotsFor(a, span = 14){
   const av = availOf(a), out = [], base = new Date(); base.setHours(0, 0, 0, 0);
-  for (let i = 1; i <= span; i++){
+  for (let i = 1; i <= 28; i++){
+    if (i > span && out.length >= 4) break;
     const d = new Date(base); d.setDate(base.getDate() + i);
     if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
     const taken = busyFor(a);
     const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t).filter(t => !taken.has(`${ymd(d)} ${t}`));
     if (times.length) out.push({date: ymd(d), times});
   }
+  return out;
+}
+// Holidays that fall on the alum's open days before their last open day shown (so students know why a day is missing).
+function skippedHolidays(a, days){
+  const av = availOf(a), base = new Date(); base.setHours(0, 0, 0, 0); if (!days.length) return [];
+  const last = days[days.length - 1].date, out = [];
+  for (let i = 1; i <= 28; i++){ const d = new Date(base); d.setDate(base.getDate() + i); if (ymd(d) > last) break;
+    if (av.days.includes(d.getDay()) && isHoliday(d)) out.push(d.toLocaleDateString([], {month: "short", day: "numeric"})); }
   return out;
 }
 // "Usually free Mon and Fri mornings, Wed afternoons and evenings": days with the same times are grouped.
@@ -1106,12 +1117,13 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function resetTime(){ S.slot = null; S.slotDay = null; S.noneWork = false; S.freeNote = ""; }
 function drawTimes(){
   const tw = $("tw"); if (!tw || !S.alum) return; loadBusy(S.alum);
-  const days = slotsFor(S.alum), f = esc(first(S.alum.name));
+  const days = slotsFor(S.alum), f = esc(first(S.alum.name)), hol = skippedHolidays(S.alum, days);
   if (S.slot && !days.some(x => x.date === S.slot.date && x.times.includes(S.slot.time))) S.slot = null;
   if (!days.some(x => x.date === S.slotDay)) S.slotDay = S.slot && days.some(x => x.date === S.slot.date) ? S.slot.date : (days[0] && days[0].date);
   const day = days.find(x => x.date === S.slotDay), on = (d, t) => !S.noneWork && S.slot && S.slot.date === d && S.slot.time === t;
   const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
-  tw.innerHTML = `${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="slotday" data-v="${x.date}" aria-checked="${x.date === S.slotDay}">
+  tw.innerHTML = `<p class="mini availnote">${esc(availText(S.alum))}.${hol.length ? ` No times on ${esc(andList(hol))} (${hol.length === 1 ? "a holiday" : "holidays"}).` : ""}</p>
+    ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="slotday" data-v="${x.date}" aria-checked="${x.date === S.slotDay}">
         <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
       ${day ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="slot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}` : ""}
     <button type="button" class="linklike" data-act="nonework" aria-expanded="${S.noneWork}">${S.noneWork ? "Pick one of the times instead" : "None of these work"}</button>
