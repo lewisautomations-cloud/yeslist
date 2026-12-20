@@ -693,12 +693,26 @@ function isHoliday(d){
   if (mo === 11 && wd === 5 && da >= 23 && da <= 29) return true;       // the day after Thanksgiving
   return ymd(d) === ymd(easter(d.getFullYear()));                       // Easter Sunday
 }
+// Times another student already holds with a signed-up alum (from the sheet; names never come back, only times).
+const busyFor = a => new Set((a && a.sid && S.busy && S.busy[a.sid]) || []);
+const busyAt = {};
+function loadBusy(a, force){
+  if (!STORE_ON || !a || !a.sid || (!force && Date.now() - (busyAt[a.sid] || 0) < 30000)) return;
+  busyAt[a.sid] = Date.now();
+  fetch(`${STORE}?kind=busy&aid=${encodeURIComponent(a.sid)}`).then(x => x.json()).then(j => {
+    if (!j || !j.ok || !Array.isArray(j.busy)) return;
+    const before = JSON.stringify((S.busy || {})[a.sid] || []); S.busy = S.busy || {}; S.busy[a.sid] = j.busy;
+    if (before === JSON.stringify(j.busy)) return;
+    if (S.view === "request" && S.alum === a){ drawTimes(); if (typeof updateSend === "function") updateSend(); } else if (S.view === "mine" && S.mv) render();
+  }).catch(() => {});
+}
 function slotsFor(a, span = 14){
   const av = availOf(a), out = [], base = new Date(); base.setHours(0, 0, 0, 0);
   for (let i = 1; i <= span; i++){
     const d = new Date(base); d.setDate(base.getDate() + i);
     if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
-    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t);
+    const taken = busyFor(a);
+    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t).filter(t => !taken.has(`${ymd(d)} ${t}`));
     if (times.length) out.push({date: ymd(d), times});
   }
   return out;
@@ -1063,7 +1077,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // Pick a time from the alum's open times, or say none work and when you're free.
 function resetTime(){ S.slot = null; S.slotDay = null; S.noneWork = false; S.freeNote = ""; }
 function drawTimes(){
-  const tw = $("tw"); if (!tw || !S.alum) return;
+  const tw = $("tw"); if (!tw || !S.alum) return; loadBusy(S.alum);
   const days = slotsFor(S.alum), f = esc(first(S.alum.name));
   if (S.slot && !days.some(x => x.date === S.slot.date && x.times.includes(S.slot.time))) S.slot = null;
   if (!days.some(x => x.date === S.slotDay)) S.slotDay = S.slot && days.some(x => x.date === S.slot.date) ? S.slot.date : (days[0] && days[0].date);
@@ -1432,6 +1446,8 @@ function replyView(){
 function alumAnswer(yes){
   const r = reqOf(S.replyTo); if (!r) return;
   const again = r.status === "again", m = S.reply, before = JSON.parse(JSON.stringify(r));
+  if (yes && r.inbox){ const clash = inboxClash(r, m.date, m.time);
+    if (clash){ $("mdmsg").textContent = `You already have ${clash.first || "another student"} at that time. Pick another time.`; const el = $("mt"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_clash"); return; } }
   if (yes){ const di = dateIssue(r, m.date), ni = noteIssue(m);
     if (di || ni){ $("mdmsg").textContent = di; $("mnmsg").textContent = ni; const el = $(di ? "md" : "mn"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_fix", {day: !!di, contact: !!ni}); return; } }
   // Kept the time the student picked: it's set, no back-and-forth. Changed it (or the student had none that worked): the student confirms.
@@ -1789,7 +1805,7 @@ document.addEventListener("click", e => {
     case "ibcopy": { const link = $("ilink") ? $("ilink").textContent : ""; const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy my inbox link"; }, 2000); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done).catch(() => selectText($("ilink")));
       else selectText($("ilink")); track("inbox_copy"); break; }
-    case "mvopen": S.mv = {name: v, day: null, slot: null, none: false, note: ""}; S.flash = v; track("reschedule_open"); render(); break;
+    case "mvopen": S.mv = {name: v, day: null, slot: null, none: false, note: ""}; S.flash = v; loadBusy(ALUMNI.find(x => x.name === v), true); track("reschedule_open"); render(); break;
     case "mvclose": S.mv = null; render(); break;
     case "mvday": if (S.mv){ S.mv.day = v; render(); } break;
     case "mvslot": if (S.mv){ const [date, time] = v.split("|"); S.mv.slot = {date, time}; S.mv.day = date; S.mv.none = false; render(); } break;
@@ -1956,6 +1972,15 @@ function loadInbox(){
     S.inboxState = "ok"; save(); if (["inbox", "reply"].includes(S.view)) render();
   }).catch(() => { S.inboxState = S.inbox ? "ok" : "error"; if (S.view === "inbox") render(); });
 }
+// Times a request holds: the student's pick while waiting, the meeting once there's a yes, both while moving.
+function heldTimes(x){
+  const at = t => t && t.date && t.time ? [`${t.date} ${t.time}`] : [];
+  if (alumTurn(x.status) && x.status !== "again" && x.status !== "move") return at(x.slot);
+  if (["yes", "confirmed"].includes(x.status)) return at(x.meet);
+  if (x.status === "move") return at(x.slot).concat(at(x.moveFrom));
+  return [];
+}
+const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && heldTimes(x).includes(`${date} ${time}`)) || null;
 // The alum's answer goes back to the sheet, checked against their inbox code.
 function sendAnswer(r, before){
   view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; });
