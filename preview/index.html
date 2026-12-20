@@ -170,6 +170,9 @@ input[type=date],input[type=time]{display:block;width:100%;font-size:16px;backgr
 input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
 .btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.sm svg{width:16px;height:16px;flex:none}
+.ibsave{background:var(--tint);border-radius:16px;padding:14px 16px;margin:0 0 16px}.ibsave p{margin:0 0 10px;font-size:15px}
+.ilink{font-size:14px;word-break:break-all;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;user-select:all;-webkit-user-select:all}
+.ibcount{margin:0 0 12px}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
@@ -329,7 +332,11 @@ window.POSTHOG_KEY = "phc_m3kqDvPWk8jDub7UEWu8a8MErH9sezByQcx9bY6z7xGJ";
 if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
   posthog.init(window.POSTHOG_KEY, {api_host: "https://us.i.posthog.com", defaults: "2026-08-30",
-    autocapture: false, disable_session_recording: true, persistence: "memory"});
+    autocapture: false, disable_session_recording: true, persistence: "memory",
+    // An alum's private inbox link must never reach analytics: strip the code from every address PostHog records.
+    before_send: ev => { const clean = o => { if (o) for (const k in o) if (typeof o[k] === "string") o[k] = o[k].replace(/inbox=[A-Za-z0-9_-]+/g, "inbox"); };
+      if (ev){ clean(ev.properties); clean(ev.$set); clean(ev.$set_once); } return ev; },
+    sanitize_properties: props => { for (const k in props) if (typeof props[k] === "string") props[k] = props[k].replace(/inbox=[A-Za-z0-9_-]+/g, "inbox"); return props; }});
 }
 </script>
 <header><div class="col" id="head"></div></header>
@@ -633,7 +640,7 @@ const STARTERS = {
   "Internship": ["Is your team hiring interns, and how should I apply?", "What do you look for in an intern?", "How did you land your first internship?"]
 };
 const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine"];
-const ALUM_VIEWS = ["join", "preview", "joined", "reply"];
+const ALUM_VIEWS = ["join", "preview", "joined", "reply", "inbox"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
 const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
@@ -749,6 +756,7 @@ function drawCtx(){ const el = $("ctx"); if (!el || !S.alum) return; const c = f
   el.hidden = !c; el.textContent = c ? `${first(S.alum.name)} will also see: ${c}.` : ""; }
 function valid(v){
   if (["welcome", "majors", "interests", "join", "mine"].includes(v)) return true;
+  if (v === "inbox") return !!S.inboxCode;
   if (v === "where") return true;
   if (v === "alumni") return !!S.major || S.areas.length > 0;
   if (v === "request") return !!S.alum;
@@ -764,10 +772,14 @@ const lastDone = () => { if (!S.last) return false; const r = reqOf(S.last.alum.
 // Each history entry is numbered (i), so going Back can step over a page that no longer applies.
 function go(v, replace, y){
   S.view = v; if (!replace) S.hi++;
-  history[replace ? "replaceState" : "pushState"]({v, i: S.hi}, "", "#" + v);
+  history[replace ? "replaceState" : "pushState"]({v, i: S.hi}, "", "#" + (v === "inbox" && S.inboxCode ? "inbox=" + S.inboxCode : v));
   render(); window.scrollTo(0, y || 0);
   if (y) requestAnimationFrame(() => window.scrollTo(0, y));
 }
+window.addEventListener("hashchange", () => {
+  const m = /^#inbox=([A-Za-z0-9_-]{16,})$/.exec(location.hash); if (!m || (m[1] === S.inboxCode && S.view === "inbox")) return;
+  if (m[1] !== S.inboxCode){ S.inbox = null; S.inboxAlum = null; } S.inboxCode = m[1]; S.inboxState = "loading"; go("inbox", true); loadInbox();
+});
 window.addEventListener("popstate", e => {
   formLeft("browser_back");
   const st = e.state || {}, v = st.v || location.hash.slice(1), i = typeof st.i === "number" ? st.i : S.hi, dir = i < S.hi ? -1 : 1;
@@ -1110,7 +1122,7 @@ function requestView(){
               slot: S.noneWork ? null : S.slot, freeNote: S.noneWork ? S.freeNote.trim() : ""};
     S.requested.add(a.name); a.used = (a.used || 0) + 1;
     S.sent = S.sent.filter(x => !(x.name === a.name && x.status === "cancelled"));
-    S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date(), status:"wait",
+    S.sent.unshift({name:a.name, job:a.job, emp:a.at, offer:S.offer, time:new Date(), status:"wait", aid: a.sid || "", real: !!a.sid,
       first:S.last.first, ctx:S.last.ctx, q:S.last.q, resume:S.last.resume ? S.last.resume.name : "", slot:S.last.slot, freeNote:S.last.freeNote, from:S.listAt});
     track("send_request", {offer: S.offer, from: S.from, resume: !!S.last.resume, year: !!S.year, starters: FORM.starters, edited: FORM.edited(), time: S.noneWork ? "none_work" : "picked"});
     FORM.left = true; S.q = ""; S.offer = null; S.resume = null; resetTime();
@@ -1220,7 +1232,10 @@ function suggestFrom(note, a, avoid){
   return {date: ymd(new Date(base.getTime() + 7 * 864e5)), time, matched: false};
 }
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const reqOf = name => S.sent.find(x => x.name === name) || null;
+// Student side: one request per alum, keyed by the alum's name. Alum inbox: "inbox:<row id>" (every request there has the same alum).
+const reqOf = name => typeof name === "string" && name.startsWith("inbox:") ? ((S.inbox || []).find(x => "inbox:" + x.sid === name) || null)
+  : (S.sent.find(x => x.name === name) || null);
+const keyOf = r => r.inbox ? "inbox:" + r.sid : r.name;
 const slug = n => String(n).replace(/[^A-Za-z0-9]/g, "-");
 // No answer from the alum in 3 days: YesList reminds the alum and tells the student (a text or email in the pilot).
 const NUDGE_DAYS = 3;
@@ -1276,7 +1291,7 @@ function sentView(){
 const fmtTime = d => d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
 // Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
 function reqCard(r){
-  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = `<button type="button" class="linklike" data-act="answer" data-v="${k}">Class demo: answer as ${f}</button>`;
+  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = r.real ? "" : `<button type="button" class="linklike" data-act="answer" data-v="${k}">Class demo: answer as ${f}</button>`;
   const head = `<h2>${esc(r.name)}</h2><p class="meta">${esc(r.job)} at ${esc(r.emp)}</p><p class="job">Asking about: ${esc(r.offer)}</p>`;
   const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${noteLine(m, f)}` : "";
   let body;
@@ -1295,7 +1310,7 @@ function reqCard(r){
         : `${r.moveFrom ? `<p class="mini moved"><b>Moved from ${esc(meetWhen(r.moveFrom))}.</b> If that one's on your calendar, delete it there.</p>` : ""}
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
-      ${!r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
+      ${!r.real && !r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
       ${reachLine(m, f)}
       ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
   else if (r.status === "move"){
@@ -1358,11 +1373,12 @@ function backToList(name){
   go(f.view === "majors" || !(f.major || f.areas.length) ? "majors" : "alumni", false, f.y);
 }
 function mineView(){
-  const n = S.sent.length;
+  const n = S.sent.length; pullAnswers();
   header("My requests", n ? `${plural(n, "request", "requests")} sent from this phone.` : "Requests you send show up here.");
   view.innerHTML = n ? `<div class="cards">${[...S.sent].sort((x, y) => (x.status === "cancelled") - (y.status === "cancelled")).map(reqCard).join("")}</div>
       ${S.sent.some(r => r.status === "no") ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
-      <p class="demo">Class demo: alumni don't get these. Tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>`
+      ${S.sent.some(r => !r.real) ? `<p class="demo">Class demo: sample alumni don't get these. Tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>` : ""}
+      ${S.sent.some(r => r.real) ? `<p class="demo">Alumni who signed up answer from their own inbox. Their answer shows up here.</p>` : ""}`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
       <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
   view.querySelectorAll(".mrem").forEach(c => c.addEventListener("change", () => { const r = reqOf(c.dataset.k); if (r){ r.meet.remind = c.checked; save(); } }));
@@ -1372,20 +1388,21 @@ function mineView(){
 
 /* ---------- The alum's answer (class demo: what the alum sees when a request comes in) ---------- */
 function replyDraft(r){
-  if (!S.reply || S.reply.for !== r.name){
+  if (!S.reply || S.reply.for !== keyOf(r)){
     const d = new Date(); d.setDate(d.getDate() + 7);
     const m = r.meet || {}, sl = r.status !== "again" && r.slot;
     const note = r.status === "again" ? r.againNote : r.freeNote, g = sl ? null : suggestFrom(note, alumOf(r), r.status === "again" ? r.meet : r.status === "move" ? r.moveFrom : null);
-    S.reply = {for: r.name, type: m.type || "Meeting", date: sl ? r.slot.date : g ? g.date : ymd(d), time: sl ? r.slot.time : g ? g.time : (m.time || "12:00"), note: m.note || "",
+    S.reply = {for: keyOf(r), type: m.type || "Meeting", date: sl ? r.slot.date : g ? g.date : ymd(d), time: sl ? r.slot.time : g ? g.time : (m.time || "12:00"), note: m.note || "",
       hint: !sl && note ? (g.matched ? `Suggested from ${r.first || "the student"}'s note.` : `${r.first || "The student"}'s note didn't match your open days, so this is your next open day.`) : ""};
   }
   return S.reply;
 }
 function replyView(){
-  const r = reqOf(S.replyTo); if (!r || r.status === "cancelled"){ go("mine", true); return; }
+  const r = reqOf(S.replyTo); if (!r || r.status === "cancelled"){ go(S.replyTo && S.replyTo.startsWith("inbox:") ? "inbox" : "mine", true); return; }
   const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r), move = r.status === "move" && r.moveFrom;
   const again = r.status === "again";
-  header(again ? `${r.first || "The student"} asked for another time` : `${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
+  if (r.inbox) header(again ? `${r.first || "The student"} asked for another time` : move ? `${r.first || "The student"} needs to reschedule` : `New request from ${r.first || "a student"}`, "");
+  else header(again ? `${r.first || "The student"} asked for another time` : `${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
   view.innerHTML = `${move ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} needs to move your ${esc(r.moveFrom.type.toLowerCase())} on ${esc(meetWhen(r.moveFrom))}.</b> ${r.slot ? `${st} picked a new time from your open times.` : `None of your open times work for ${st}.`} Once the new time is set, delete the old one from your calendar.</div>` : ""}${nudged(r) && !["again", "move"].includes(r.status) ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
     <div class="copy"><dl><dt>From</dt><dd>${st}${r.ctx ? `, ${esc(r.ctx)}` : ""}</dd><dt>Asking about</dt><dd>${esc(r.offer)}</dd>
       ${again ? "" : r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
@@ -1404,7 +1421,7 @@ function replyView(){
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       ${move ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
-    <p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`;
+    ${r.inbox ? "" : `<p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`}`;
   const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
   $("md").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, e.target.value); const h = $("mdhint"); if (h) h.hidden = true; m.hint = ""; });
@@ -1414,7 +1431,7 @@ function replyView(){
 }
 function alumAnswer(yes){
   const r = reqOf(S.replyTo); if (!r) return;
-  const again = r.status === "again", m = S.reply;
+  const again = r.status === "again", m = S.reply, before = JSON.parse(JSON.stringify(r));
   if (yes){ const di = dateIssue(r, m.date), ni = noteIssue(m);
     if (di || ni){ $("mdmsg").textContent = di; $("mnmsg").textContent = ni; const el = $(di ? "md" : "mn"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_fix", {day: !!di, contact: !!ni}); return; } }
   // Kept the time the student picked: it's set, no back-and-forth. Changed it (or the student had none that worked): the student confirms.
@@ -1424,8 +1441,9 @@ function alumAnswer(yes){
   // The alum's calendar only gets the meeting once the time is final: now if they kept the student's time,
   // otherwise when the student confirms. No stale events while times go back and forth.
   r.alumLater = !!(yes && !kept && m.cal !== false);
-  if (yes && kept && m.cal !== false){ addToCalendar("alum", r.name); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
-  track(yes ? "alum_yes" : "alum_no", yes ? {type: m.type, again, note: !!m.note.trim(), kept} : {again});
+  if (yes && kept && m.cal !== false){ addToCalendar("alum", keyOf(r)); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
+  track(yes ? "alum_yes" : "alum_no", yes ? {type: m.type, again, note: !!m.note.trim(), kept, inbox: !!r.inbox} : {again, inbox: !!r.inbox});
+  if (r.inbox){ sendAnswer(r, before); return; }
   S.reply = null; S.flash = r.name; save(); history.back();
 }
 
@@ -1680,11 +1698,51 @@ function previewView(){
     <div class="stack"><button class="btn" data-act="addme">Add me to ${esc(APP_NAME)}</button>
       <button class="btn ghost" data-act="back">Edit</button></div>`;
 }
+function inboxView(){
+  const a = S.inboxAlum, list = S.inbox || [], st = S.inboxState;
+  header(a ? `${first(a.name)}'s requests` : "Your requests", "Students who asked you through YesList.");
+  if (st === "bad"){ view.innerHTML = `<div class="empty">This inbox link didn't work. Make sure you copied the whole link you got when you signed up.</div>`; return; }
+  if (st === "off"){ view.innerHTML = `<div class="empty">Your inbox opens on the YesList website.</div>`; return; }
+  if (!S.inbox){ view.innerHTML = st === "error" ? `<div class="empty">Couldn't reach YesList. Check your connection, then try again.</div>
+      <div class="stack"><button class="btn" data-act="ibrefresh">Try again</button></div>` : `<div class="empty">Loading your requests…</div>`; return; }
+  const due = list.filter(r => alumTurn(r.status)).length;
+  view.innerHTML = `${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
+      <div class="cards">${list.map(inboxCard).join("")}</div>`
+    : `<div class="empty">No requests yet. When a student asks you, it shows up here. Keep this link saved.</div>`}
+    <div class="stack"><button class="btn ghost" data-act="ibrefresh">Check for new requests</button></div>
+    <p class="mini" style="margin:14px 4px 0">Keep this link private. Anyone with it can see these requests.</p>`;
+  if (S.flash){ const el = document.getElementById("ib-" + slug(S.flash)); S.flash = null; if (el) setTimeout(() => el.scrollIntoView({block: "center"}), 30); }
+}
+function inboxCard(r){
+  const st = esc(r.first || "A student"), k = esc("inbox:" + r.sid), m = r.meet;
+  const head = `<h2>${st}</h2>${r.ctx ? `<p class="meta">${esc(r.ctx)}</p>` : ""}<p class="job">Asking about: ${esc(r.offer)}</p>`;
+  const asked = `${r.q ? `<p class="q">${esc(r.q)}</p>` : ""}${r.resume ? `<p class="mini" style="margin:6px 0 0">Résumé: ${esc(r.resume)}</p>` : ""}`;
+  const answer = label => `<div class="mrow"><button type="button" class="btn" data-act="ibanswer" data-v="${k}">${label}</button></div>`;
+  let body;
+  if (r.status === "again") body = `<div class="status"><span class="pill wait">Asked for another time</span></div>
+    <div class="meet">${m ? `<p class="mwhen">You said ${esc(meetWhen(m))}</p>` : ""}${r.againNote ? `<p class="mnote">${st}: ${esc(r.againNote)}</p>` : ""}</div>${answer("Pick another time")}`;
+  else if (r.status === "move") body = `<div class="status"><span class="pill wait">Needs to reschedule</span></div>
+    <div class="meet"><p class="mwhen">Now: ${esc(meetLine(r.moveFrom || m))}</p><p class="mnote">${r.slot ? `${st} asked to move it to ${esc(meetWhen(r.slot))}.` : `${st} is free: ${esc(r.freeNote || "")}.`}</p></div>${answer("Answer")}`;
+  else if (alumTurn(r.status)) body = `<div class="status"><span class="pill wait">Needs your answer</span></div>
+    <div class="meet"><p class="mwhen">${r.slot ? `Picked ${esc(meetWhen(r.slot))}` : `None of your times worked${r.freeNote ? `. Free: ${esc(r.freeNote)}` : ""}`}</p></div>${asked}${answer("Answer")}`;
+  else if (r.status === "yes") body = `<div class="status"><span class="pill wait">Waiting for ${st} to confirm</span></div>
+    <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p></div>`;
+  else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
+    <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p>${calBtns("alum", "inbox:" + r.sid)}</div>${asked}`;
+  else if (r.status === "no") body = `<div class="status"><span class="pill no">You said not this month</span></div>`;
+  else body = `<div class="status"><span class="pill no">${st} cancelled</span></div>`;
+  return `<article class="card" id="ib-${slug("inbox:" + r.sid)}">${head}${body}</article>`;
+}
 function joinedView(){
   const a = S.joined;
   header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
   view.innerHTML = `${tick}
-    <p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>
+    ${a.inbox ? `<div class="ibsave"><p><b>Save your inbox link.</b> It's where you see students' requests and answer them. In the real app, YesList emails it to you.</p>
+      <p class="ilink" id="ilink">${esc(inboxLink(a.inbox))}</p>
+      <div class="rbtns"><button type="button" class="btn sm" data-act="ibcopy">Copy my inbox link</button><button type="button" class="btn ghost sm" data-act="ibopen">Open my inbox</button></div>
+      <p class="mini" style="margin:10px 0 0">Keep it private. Anyone with this link can see your requests.</p></div>
+    <p class="mini" style="text-align:center;margin:0 4px 18px">Students see your card once YesList approves it.</p>`
+    : `<p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>`}
     <div class="stack"><button class="btn" data-act="seeasstudent">See your card as a student</button>
       <button class="btn ghost" data-act="home">Back to start</button></div>`;
 }
@@ -1692,7 +1750,7 @@ function joinedView(){
 function render(){
   document.title = `${APP_NAME} at ${SCHOOL}`; save();
   ({welcome:welcomeView, majors:majorsView, where:whereView, interests:interestsView, alumni:alumniView, request:requestView, sent:sentView,
-    mine:mineView, reply:replyView, join:joinView, preview:previewView, joined:joinedView}[S.view] || welcomeView)();
+    mine:mineView, reply:replyView, join:joinView, preview:previewView, joined:joinedView, inbox:inboxView}[S.view] || welcomeView)();
 }
 
 document.addEventListener("click", e => {
@@ -1721,9 +1779,16 @@ document.addEventListener("click", e => {
       const l = $("mnl"); if (l) l.innerHTML = noteLabel(v); const mm = $("mnmsg"); if (mm) mm.textContent = ""; save(); } break;
     case "alumyes": alumAnswer(true); break;
     case "alumno": alumAnswer(false); break;
-    case "alumkeep": { const r = reqOf(S.replyTo); if (!r || !r.moveFrom) break;
+    case "alumkeep": { const r = reqOf(S.replyTo); if (!r || !r.moveFrom) break; const before = JSON.parse(JSON.stringify(r));
       r.meet = Object.assign({}, r.moveFrom); r.status = "confirmed"; r.keptOld = true; r.direct = false; r.alumLater = false; r.skip = false;
-      S.reply = null; S.flash = r.name; track("alum_keep_time"); save(); history.back(); break; }
+      track("alum_keep_time", {inbox: !!r.inbox}); if (r.inbox){ sendAnswer(r, before); break; }
+      S.reply = null; S.flash = r.name; save(); history.back(); break; }
+    case "ibanswer": S.replyTo = v; S.reply = null; go("reply"); break;
+    case "ibrefresh": S.inboxState = S.inbox ? "ok" : "loading"; if (!S.inbox) render(); loadInbox(); track("inbox_refresh"); break;
+    case "ibopen": if (S.joined && S.joined.inbox){ S.inboxCode = S.joined.inbox; S.inbox = null; S.inboxState = "loading"; go("inbox"); loadInbox(); track("inbox_open", {from: "joined"}); } break;
+    case "ibcopy": { const link = $("ilink") ? $("ilink").textContent : ""; const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy my inbox link"; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done).catch(() => selectText($("ilink")));
+      else selectText($("ilink")); track("inbox_copy"); break; }
     case "mvopen": S.mv = {name: v, day: null, slot: null, none: false, note: ""}; S.flash = v; track("reschedule_open"); render(); break;
     case "mvclose": S.mv = null; render(); break;
     case "mvday": if (S.mv){ S.mv.day = v; render(); } break;
@@ -1800,12 +1865,16 @@ document.addEventListener("click", e => {
     case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
     case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
       if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
-      { const rec = Object.assign({}, a); delete rec.mine; delete rec.used; rec.photo = a.photo ? "yes" : ""; store("alum", rec); }
+      if (STORE_ON && storeV >= 2) a.inbox = newCode();
+      { const rec = Object.assign({}, a); delete rec.mine; delete rec.used; delete rec.inbox; rec.photo = a.photo ? "yes" : "";
+        if (a.inbox) rec["Inbox code"] = a.inbox;
+        store("alum", rec).then(id => { if (typeof id === "string"){ a.sid = id; save(); } }); }
       S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
     case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.anyMajor = false; S.search = ""; go("alumni"); break;
   }
 });
 
+function selectText(el){ if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 // Keep this tab's place if the phone reloads the page (iPhones often do when you switch apps).
 // Stored only in this tab (sessionStorage): it never leaves the phone and is gone when the tab closes.
 const KEY = "yeslist-tab";
@@ -1814,7 +1883,7 @@ const KEY = "yeslist-tab";
    Off in /preview/ copies and when the file is opened from disk (tests). */
 const STORE = "https://script.google.com/macros/s/AKfycbz_gHAgZxE1CpZMfMng19-BRTf5IVM74H8kD3mmM--BTHQbICeGKDJqwtYhAHYHv2zxMw/exec";
 const STORE_KEY = "yeslist-test-1";
-const STORE_ON = !!STORE && location.protocol === "https:" && !/\/preview\//.test(location.pathname);
+const STORE_ON = !!STORE && location.protocol === "https:";   // preview too: it's all test data, and the inbox needs it
 const storing = new WeakSet();
 function store(kind, data, extra = {}){
   if (!STORE_ON) return Promise.resolve(null);
@@ -1822,37 +1891,104 @@ function store(kind, data, extra = {}){
   return fetch(STORE, {method: "POST", body: JSON.stringify(Object.assign({key: STORE_KEY, kind, data}, extra))})
     .then(r => r.json()).then(j => j && j.ok ? (j.id || true) : null).catch(() => null);
 }
-// Each request is written once, then its row is updated whenever its status changes.
+// What both sides need to show a request. Written to the sheet's State column by whoever changed it last (By).
+const STATE_KEYS = ["first", "ctx", "offer", "q", "resume", "slot", "freeNote", "status", "meet", "moveFrom", "moveAt", "againNote", "againAt", "direct", "keptOld", "cancelledFrom"];
+function stateOf(r){
+  const st = Object.fromEntries(STATE_KEYS.filter(k => r[k] !== undefined && r[k] !== null).map(k => [k, r[k]]));
+  const t = new Date(r.time); if (!isNaN(t)) st.time = t.toISOString();
+  return st;
+}
+const sheetCols = r => ({Status: r.status || "wait", Meeting: r.meet ? meetLine(r.meet) : "", "Alum note": (r.meet && r.meet.note) || "", "Student note": r.againNote || r.freeNote || "", State: stateOf(r)});
+// Each request is written once, then its row is updated whenever anything on it changes.
 function syncRequests(){
   if (!STORE_ON) return;
   S.sent.forEach(r => {
     if (storing.has(r)) return;
+    const sig = JSON.stringify(stateOf(r));
     if (!r.sid && (r.tries || 0) < 2){
-      storing.add(r); r.tries = (r.tries || 0) + 1; r.synced = r.status;
-      store("request", {Status: r.status, Student: r.first || "", Alum: r.name, Offer: r.offer || "", Context: r.ctx || "", Questions: r.q || "",
-        Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || ""})
+      storing.add(r); r.tries = (r.tries || 0) + 1; r.synced = r.status; r.sig = sig;
+      store("request", Object.assign(sheetCols(r), {Student: r.first || "", Alum: r.name, "Alum id": r.aid || "", Offer: r.offer || "", Context: r.ctx || "", Questions: r.q || "",
+        Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || "", By: "student"}))
         .then(id => { storing.delete(r); if (typeof id === "string"){ r.sid = id; save(); } });
-    } else if (r.sid && r.status !== r.synced){
-      storing.add(r); r.synced = r.status;
-      store("request", {Status: r.status, Meeting: r.meet ? meetLine(r.meet) : "", "Alum note": (r.meet && r.meet.note) || "", "Student note": r.againNote || ""}, {action: "update", id: r.sid})
-        .then(ok => { storing.delete(r); if (!ok) r.synced = null; });
+    } else if (r.sid && r.sig !== sig){
+      storing.add(r); r.synced = r.status; r.sig = sig;
+      store("request", Object.assign(sheetCols(r), {By: "student"}), {action: "update", id: r.sid})
+        .then(ok => { storing.delete(r); if (!ok) r.sig = null; });
     }
   });
+}
+const parseJSON = v => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch (e) { return null; } };
+// Student side: when an alum answers from their inbox, the answer shows up in My requests.
+const alumTurn = s => !s || ["wait", "again", "move"].includes(s);
+let lastPull = 0;
+function pullAnswers(force){
+  if (!STORE_ON || (!force && Date.now() - lastPull < 8000)) return;
+  const due = S.sent.filter(r => r.sid && r.real && alumTurn(r.status) && !storing.has(r)); if (!due.length) return;
+  lastPull = Date.now();
+  due.forEach(r => fetch(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(x => x.json()).then(j => {
+    const row = j && j.ok && j.request, st = row && parseJSON(row.State);
+    if (!row || row.By !== "alum" || !st || !["yes", "confirmed", "no"].includes(st.status) || !alumTurn(r.status)) return;
+    const remind = !(r.meet && r.meet.remind === false);
+    Object.assign(r, {status: st.status, meet: st.meet ? Object.assign({}, st.meet, {remind}) : r.meet, direct: !!st.direct, keptOld: !!st.keptOld,
+      againNote: "", skip: false, alumLater: false});
+    r.synced = r.status; r.sig = JSON.stringify(stateOf(r)); S.flash = r.name;
+    track("answer_received", {status: r.status});
+    save(); if (S.view === "mine") render();
+  }).catch(() => {}));
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ pullAnswers(true); if (S.view === "inbox") loadInbox(); } });
+setInterval(() => { if (document.visibilityState === "visible" && S.view === "mine") pullAnswers(); }, 20000);
+// Alum side: a private inbox link (#inbox=<code>) shows only that alum's requests.
+const newCode = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const inboxLink = code => `${location.origin}${location.pathname}#inbox=${code}`;
+function loadInbox(){
+  if (!S.inboxCode) return;
+  if (!STORE_ON){ S.inboxState = "off"; if (S.view === "inbox") render(); return; }
+  if (!S.inbox) S.inboxState = "loading";
+  fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(x => x.json()).then(j => {
+    if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
+    const a = alumFromRow(j.alum); S.inboxAlum = {name: a.name};
+    const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
+    S.inbox = (j.requests || []).map(row => { const st = parseJSON(row.State) || {};
+      return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
+        st, {name: a.name, job: a.job, emp: a.at, sid: row.Id, status: st.status || row.Status || "wait", time: st.time || row.Received, inbox: true}); })
+      .sort((x, y) => (alumTurn(y.status) - alumTurn(x.status)) || (new Date(y.time) - new Date(x.time)));
+    S.inboxState = "ok"; save(); if (["inbox", "reply"].includes(S.view)) render();
+  }).catch(() => { S.inboxState = S.inbox ? "ok" : "error"; if (S.view === "inbox") render(); });
+}
+// The alum's answer goes back to the sheet, checked against their inbox code.
+function sendAnswer(r, before){
+  view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; });
+  const yb = view.querySelector("[data-act=alumyes]"); if (yb) yb.textContent = "Sending…";
+  store("request", Object.assign(sheetCols(r), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode}).then(ok => {
+    if (ok){ S.flash = keyOf(r); S.reply = null; save(); history.back(); return; }
+    Object.keys(r).forEach(k => { delete r[k]; }); Object.assign(r, before);
+    view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = false; }); if (yb) yb.textContent = "Yes, send this time";
+    const msg = $("mnmsg"); if (msg) msg.textContent = "Couldn't send your answer. Check your connection, then try again.";
+  });
+}
+// Inbox links need storage script v2, which keeps inbox codes private. An older script would hand them out
+// with the alumni list, so no codes are made until the script says it's v2.
+let storeV = 1;
+if (STORE_ON) fetch(STORE + "?kind=ping").then(r => r.json()).then(j => { storeV = j && j.ok && j.v ? j.v : 1; }).catch(() => {});
+// One alum from a sheet row (lists and availability come back as JSON text).
+function alumFromRow(r){
+  const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
+  return {name: String(r.name || "").trim(), year: Number(r.year) || "", major: String(r.major || ""), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
+    areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: 0,
+    opt: String(r.opt || ""), linkedin: String(r.linkedin || ""), photo: "", extra: String(r.extra || ""), avail: parseJSON(r.avail) || undefined, stored: true, sid: String(r.Id || "")};
 }
 // Alumni approved in the sheet (Approved = yes) show up for students like everyone else.
 function loadStoredAlumni(){
   if (!STORE_ON) return;
   fetch(STORE + "?kind=alum").then(r => r.json()).then(j => {
     if (!j || !j.ok || !Array.isArray(j.alumni)) return;
-    const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
-    const obj = v => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch (e) { return null; } };
     let added = 0;
     j.alumni.forEach(r => {
-      const name = String(r.name || "").trim();
-      if (!name || ALUMNI.some(a => a.name === name)) return;
-      ALUMNI.push({name, year: Number(r.year) || "", major: String(r.major || ""), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
-        areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: 0,
-        opt: String(r.opt || ""), linkedin: String(r.linkedin || ""), photo: "", extra: String(r.extra || ""), avail: obj(r.avail) || undefined, stored: true});
+      const a = alumFromRow(r); if (!a.name) return;
+      const have = ALUMNI.find(x => x.name === a.name);
+      if (have){ if (have.mine && !have.sid) have.sid = a.sid; return; }   // their own sign-up in this tab: link it to its row
+      ALUMNI.push(a);
       added++;
     });
     if (added && ["majors", "where", "interests", "alumni"].includes(S.view)) render();
@@ -1864,7 +2000,7 @@ function save(){
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
-      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), optOnly: S.optOnly, workIn: S.workIn, anyMajor: S.anyMajor, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
+      requested: [...S.requested], sent: S.sent.map(r => Object.assign({}, r, {time: +r.time})), inboxCode: S.inboxCode || null, inbox: S.inbox || null, inboxAlum: S.inboxAlum || null, optOnly: S.optOnly, workIn: S.workIn, anyMajor: S.anyMajor, wu: S.wu, replyTo: S.replyTo, reply: S.reply, slot: S.slot, slotDay: S.slotDay, noneWork: S.noneWork, freeNote: S.freeNote,
       last: S.last && Object.assign({}, S.last, {alum: S.last.alum.name}), draft: S.draft, joined: S.joined, listAt: S.listAt, lastCancel: S.lastCancel,
       used: Object.fromEntries(ALUMNI.filter(a => S.requested.has(a.name)).map(a => [a.name, a.used || 0]))}));
   } catch (e) {}
@@ -1874,6 +2010,7 @@ function restore(){
   if (!d) return false;
   try {
     if (d.joined && !ALUMNI.some(a => a.name === d.joined.name)) ALUMNI.push(d.joined);
+    if (d.inboxCode){ S.inboxCode = d.inboxCode; S.inbox = d.inbox || null; S.inboxAlum = d.inboxAlum || null; S.inboxState = d.inbox ? "ok" : "loading"; }
     const byName = n => ALUMNI.find(a => a.name === n) || null;
     Object.entries(d.used || {}).forEach(([n, u]) => { const a = byName(n); if (a) a.used = u; });
     Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
@@ -1886,19 +2023,24 @@ function restore(){
 }
 
 // Start screen, a deep link (#join for alumni, #students or #majors for students), or the screen this tab was on before a reload.
-const start = location.hash.slice(1);
+const startRaw = location.hash.slice(1), ibm = /^inbox=([A-Za-z0-9_-]{16,})$/.exec(startRaw);
+const start = ibm ? "inbox" : startRaw;
 loadStoredAlumni();
 const was = restore();
+if (ibm && ibm[1] !== S.inboxCode){ S.inboxCode = ibm[1]; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; }
 const back = was && start === was && valid(was) && was !== "welcome";
 track("open", {entry: start || "welcome", restored: !!back});
 S.hi = history.state && typeof history.state.i === "number" ? history.state.i : 0;
-if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + was); render(); }
+if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + (was === "inbox" ? "inbox=" + S.inboxCode : was)); render(); }
 else {
   history.replaceState({v:"welcome", i: S.hi}, "", "#welcome");
-  if (start === "join") go("join");
+  if (start === "inbox") go("inbox");
+  else if (start === "join") go("join");
   else if (start === "students" || start === "majors") go("majors");
   else render();
 }
+if (S.inboxCode && ["inbox", "reply"].includes(S.view)) loadInbox();
+pullAnswers(true);
 }
 </script>
 </body>
