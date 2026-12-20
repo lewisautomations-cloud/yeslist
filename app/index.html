@@ -171,7 +171,7 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.sm svg{width:16px;height:16px;flex:none}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
-.liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
 .linklike{background:none;border:0;padding:10px 4px 0;font:inherit;font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lihelp{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.lihelp .btn.sm{flex:1 1 100%;width:100%}
@@ -231,6 +231,7 @@ label .hint{font-weight:400}
 .dayrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;margin:0 0 10px}
 .daychip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:8px 4px;line-height:1.2}
 .daychip span{font-size:13px;font-weight:500}.cxback{margin-top:12px}.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tchips .chip{padding:10px 4px}
+.daytimes{margin-top:12px;padding:10px 12px 12px;border:1.5px solid var(--line);border-radius:12px}.daytimes .dtl{margin:0 0 6px;font-weight:600}.daytimes .parts{margin-top:0}
 .parts{margin-top:8px}.parts .chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px}.parts .chip small{font-size:12px;font-weight:500;opacity:.8}
 .ahead{display:flex;gap:12px;align-items:center;margin:0 0 6px}
 .av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--plain);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;letter-spacing:.02em}
@@ -635,7 +636,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -658,8 +659,11 @@ const PARTS = [{k: "morning", l: "Mornings", h: "9 AM to noon", t: ["09:00", "10
                {k: "afternoon", l: "Afternoons", h: "noon to 5 PM", t: ["13:00", "15:00"]},
                {k: "evening", l: "Evenings", h: "5 to 8 PM", t: ["17:30", "19:00"]}];
 // Sample alumni get steady made-up hours from their name, so every card has times to pick.
+// An alum can pick different times for each day: avail.byDay = {1: ["morning"], 3: ["afternoon", "evening"]}.
+const FULLDAY = {0: "Sunday", 1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday"};
+const partsOn = (av, day) => av.byDay ? (av.byDay[day] || []) : av.parts;
 function availOf(a){
-  if (a.avail && a.avail.days && a.avail.days.length && a.avail.parts && a.avail.parts.length) return a.avail;
+  if (a.avail && a.avail.days && a.avail.days.length && ((a.avail.parts && a.avail.parts.length) || a.avail.byDay)) return a.avail;
   let h = 0; for (const c of a.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const days = [...new Set([1 + h % 6, 1 + (h >>> 4) % 6, ...(h % 2 ? [1 + (h >>> 8) % 6] : [])])].sort();
   const parts = [...new Set([PARTS[h % 3].k, ...(h % 4 === 0 ? [PARTS[(h >>> 2) % 3].k] : [])])];
@@ -687,13 +691,17 @@ function slotsFor(a, span = 14){
   for (let i = 1; i <= span; i++){
     const d = new Date(base); d.setDate(base.getDate() + i);
     if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
-    const times = PARTS.filter(p => av.parts.includes(p.k)).flatMap(p => p.t);
+    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t);
     if (times.length) out.push({date: ymd(d), times});
   }
   return out;
 }
-const availText = a => { const av = availOf(a);
-  return `Usually free ${andList(DAYS.filter(([, n]) => av.days.includes(n)).map(([l]) => l))} ${andList(PARTS.filter(p => av.parts.includes(p.k)).map(p => p.l.toLowerCase()))}`; };
+// "Usually free Mon and Fri mornings, Wed afternoons and evenings": days with the same times are grouped.
+const availText = a => { const av = availOf(a), groups = [];
+  DAYS.filter(([, n]) => av.days.includes(n)).forEach(([l, n]) => {
+    const ps = PARTS.filter(p => partsOn(av, n).includes(p.k)).map(p => p.l.toLowerCase()); if (!ps.length) return;
+    const key = ps.join("|"), g = groups.find(x => x.key === key); if (g) g.days.push(l); else groups.push({key, days: [l], ps}); });
+  return `Usually free ${groups.map(g => `${andList(g.days)} ${andList(g.ps)}`).join(", ")}`; };
 const orList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " or " + arr[arr.length - 1];
 const andList = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -1200,7 +1208,7 @@ function suggestFrom(note, a, avoid){
   const fits = n => (after == null || n >= after) && (before == null || n <= before) && (at == null || Math.abs(n - at) <= 30)
     && (!part || (part === "morning" ? n < 720 : part === "afternoon" ? n >= 720 && n < 1020 : part === "evening" ? n >= 1020 : n >= 690 && n <= 780));
   const asked = after != null || before != null || at != null || !!part;
-  const own = PARTS.filter(p => av.parts.includes(p.k)).flatMap(p => p.t);
+  const own = PARTS.filter(p => (av.byDay ? Object.values(av.byDay).flat() : av.parts).includes(p.k)).flatMap(p => p.t);
   const time = own.find(x => fits(toMin(x))) || (at != null ? toHM(at) : after != null ? toHM(Math.ceil(after / 30) * 30) : part === "noon" ? "12:00"
     : part ? PARTS.find(p => p.k === part).t[0] : before != null ? toHM(Math.max(540, before - 60)) : own[0] || "12:00");
   const base = new Date(); base.setHours(0, 0, 0, 0);
@@ -1438,7 +1446,7 @@ function needJoin(){
   if (!d.offers.length && !(d.customOn && d.customText.trim())) add("at least one thing you can offer", "jof");
   if (d.customOn && !d.customText.trim()) add("what else you'd offer (or untick Something else)", "jxt");
   if (!(d.days || []).length) add("days you can meet", "jav");
-  if (!(d.parts || []).length) add("times of day you can meet", "jav");
+  DAYS.filter(([, n]) => (d.days || []).includes(n) && !((d.times || {})[n] || []).length).forEach(([, n]) => add(`times for ${FULLDAY[n]}`, "jav"));
   return m;
 }
 function draftAlum(){
@@ -1446,31 +1454,35 @@ function draftAlum(){
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
-          linkedin: liUrl(d.linkedin) || "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), parts: (d.parts || []).slice()}};
+          linkedin: liUrl(d.linkedin) || "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
+            parts: PARTS.map(p => p.k).filter(k => (d.days || []).some(n => ((d.times || {})[n] || []).includes(k)))}};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
   <input type="text" id="${id}" value="${esc(val)}" ${attrs}></div>`;
 
 function joinView(){
   const d = S.draft; d.days = d.days || []; d.parts = d.parts || [];
+  // Older drafts had one set of times for every day: copy them onto each picked day.
+  if (!d.times){ d.times = {}; d.days.forEach(n => { d.times[n] = d.parts.slice(); }); }
   header("Raise your hand", "Tell Xavier students who you'll help and what you can give. They see your card and send you their questions.");
   view.innerHTML = `<form id="jf" novalidate>
     <p class="testnote">${ico("hand")}<span><b>Test version.</b> Please use made-up details for now.</span></p>
     ${txt("jn", "Your name", d.name, 'maxlength="60" autocomplete="name"')}
     <div class="field yr"><label for="jy">Class year</label>
-      <input type="text" id="jy" value="${esc(d.year)}" maxlength="4" inputmode="numeric" placeholder="2016"></div>
+      <input type="text" id="jy" value="${esc(d.year)}" maxlength="4" inputmode="numeric"></div>
     <div class="field"><label for="jm">Major you graduated with<span class="hint">Start typing and pick it from the list.</span></label>
-      <input type="text" id="jm" value="${esc(d.major)}" maxlength="80" autocomplete="off" placeholder="Like Finance or Nursing" aria-describedby="jmr" aria-autocomplete="list">
+      <input type="text" id="jm" value="${esc(d.major)}" maxlength="80" autocomplete="off" aria-describedby="jmr" aria-autocomplete="list">
       <div id="jmr"></div></div>
-    ${txt("jt", "Job title", d.job, 'maxlength="60" placeholder="Senior Analyst"')}
+    ${txt("jt", "Job title", d.job, 'maxlength="60"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
-    ${txt("jc", "City", d.city, 'maxlength="40" placeholder="Type your city"')}
+    ${txt("jc", "City", d.city, 'maxlength="40"')}
     <div class="field"><span class="lbl">Photo <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Shows on your card, so students recognize who they're asking. A clear photo of your face works best.</span></span>
       <div id="jphw"></div></div>
     <div class="field"><label for="jl">LinkedIn profile<span class="hint">Students tap it to see who you are before they ask. Open your profile, copy its link, then come back and paste.</span></label>
       <div class="liback" id="liback"${d.liPending && !liUrl(d.linkedin) ? "" : " hidden"}>
-        <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then Share or Copy link. Then tap Paste here.</p>
+        <p><b>Next: copy your link.</b> In LinkedIn, tap ⋯ on your profile, then <b>Share via</b>, then <b>Copy</b>. Come back here and tap Paste.</p>
         <button type="button" class="btn" data-act="lipaste">Paste my LinkedIn link</button>
+        <p class="liwarn" id="liwarn" aria-live="polite" hidden></p>
         <button type="button" class="linklike" data-act="lidismiss">Not now</button></div>
       <div class="lihelp"><a class="btn ghost sm" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer" data-act="liopen">${ico("ext")}Open my LinkedIn</a>
         <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
@@ -1478,7 +1490,7 @@ function joinView(){
       <p class="mini" id="liok" aria-live="polite"></p></div>
     <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Students searching by career interest find you this way. Not listed? Tap Other and type it.</span></span>
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
-    <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Any majors, not only your own. Students in these majors see your card.</span></span>
+    <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Your major is added for you. Type to add any others. Students in these majors see your card.</span></span>
       <div class="chipset" id="jhs"></div>
       <input type="text" id="jhq" placeholder="Add a major" autocomplete="off" value="${esc(d.hq)}">
       <div id="jhr"></div></div>
@@ -1488,16 +1500,13 @@ function joinView(){
       <label class="opt"><input type="checkbox" id="jxo" ${d.customOn ? "checked" : ""}>
         <span><b>Something else</b><small>Type what you'd offer, like mock interviews or résumé reviews.</small></span></label>
       <div id="jxw"></div></div>
-    <div class="field"><span class="lbl">Good fit if you…<span class="hint">Optional. Up to 3 short phrases about interests, not grades or class year.</span></span>
-      ${[0,1,2].map(i => `<input type="text" class="fitin" data-i="${i}" maxlength="60" value="${esc(d.fit[i])}" placeholder="${["are curious about finance","want to learn Excel","love sports"][i]}" aria-label="Good fit phrase ${i + 1}" style="margin-bottom:8px">`).join("")}</div>
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
         `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
-    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick days and times of day. Students pick a 30-minute time from these when they ask.</span></span>
+    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 30-minute time from these when they ask.</span></span>
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
-      <div class="chipset parts" role="group" aria-label="Times of day">${PARTS.map(p =>
-        `<button type="button" class="chip" role="checkbox" data-act="jpart" data-v="${p.k}" aria-checked="${d.parts.includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div>
+      <div id="jtimes"></div>
       <p class="mini" style="margin:10px 0 0">Add each meeting to your calendar with reminders 3 days and 2 hours before. In the real app, YesList also nudges you if a request has waited 3 days.</p></div>
     <div class="field"><span class="lbl" id="optlb">Does your employer hire international students on OPT or CPT?<span class="hint">OPT and CPT let international students work in their field during or after school. If you say yes, your card shows "OPT/CPT friendly, as far as you know."</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="optlb">${[["yes","Yes"],["no","No"],["unsure","Not sure"]].map(([v, l]) =>
@@ -1519,11 +1528,10 @@ function joinView(){
   $("jhq").addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); addTypedHelp(true); });
   view.querySelectorAll("[data-offer]").forEach(c => c.addEventListener("change", () => {
     d.offers = [...view.querySelectorAll("[data-offer]:checked")].map(x => x.dataset.offer); updateJoin(); }));
-  view.querySelectorAll(".fitin").forEach(c => c.addEventListener("input", () => { d.fit[+c.dataset.i] = c.value; }));
   $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
     if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length, fields: m.map(x => x.id).join(",")}); return; }
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
-  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); updateJoin();
+  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); updateJoin();
 }
 // Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
 // Alumni can say they'll help any business major, or any major at all.
@@ -1537,7 +1545,9 @@ const helpCount = a => a.helps.includes(ANY_MAJOR) ? "every major"
 const canonMajor = t => MAJORS.find(m => m.toLowerCase() === t.trim().toLowerCase()) || null;
 function pickMajor(m){
   const d = S.draft; d.major = m; $("jm").value = m;
-  if (!d.helps.includes(m)) d.helps.unshift(m);
+  // Their own major goes in automatically. If they change it, the old one comes out (unless they added it again themselves).
+  if (d.autoHelp && d.autoHelp !== m) d.helps = d.helps.filter(x => x !== d.autoHelp);
+  if (!d.helps.includes(m)){ d.helps.unshift(m); d.autoHelp = m; }
   $("jmr").innerHTML = ""; drawHelps(); updateJoin();
 }
 function drawMajor(){
@@ -1560,17 +1570,20 @@ function drawAreas(){
     $("jot").addEventListener("input", e => { d.otherText = e.target.value; updateJoin(); });
   }
 }
+function drawDayTimes(){
+  const d = S.draft, box = $("jtimes"); if (!box) return;
+  box.innerHTML = DAYS.filter(([, n]) => d.days.includes(n)).map(([, n]) => `<div class="daytimes"><p class="dtl" id="dtl${n}">${FULLDAY[n]}</p>
+    <div class="chipset parts" role="group" aria-labelledby="dtl${n}">${PARTS.map(p =>
+      `<button type="button" class="chip" role="checkbox" data-act="jdpart" data-day="${n}" data-v="${p.k}" aria-checked="${(d.times[n] || []).includes(p.k)}">${p.l}<small>${p.h}</small></button>`).join("")}</div></div>`).join("");
+}
 function drawHelps(){
   const d = S.draft, q = d.hq.trim().toLowerCase();
   $("jhs").innerHTML = d.helps.length
     ? d.helps.map(m => `<button type="button" class="chip on" data-act="rmhelp" data-v="${esc(m)}" aria-label="Remove ${esc(m)}">${esc(m)} ${ico("x","xs")}</button>`).join("")
-    : `<p class="mini" style="margin:0">None yet. Search below or pick from the suggestions.</p>`;
-  const quick = d.helps.includes(ANY_MAJOR) ? [] : [ANY_BIZ, ANY_MAJOR].filter(x => !d.helps.includes(x));
-  if (quick.length) $("jhs").innerHTML += `<div class="anyrow">${quick.map(x => `<button type="button" class="chip" data-act="addany" data-v="${x}">${ico("plus","xs")}${x}</button>`).join("")}</div>`;
+    : `<p class="mini" style="margin:0">None yet. Type a major below.</p>`;
   let list, label;
   if (q){ list = MAJORS.filter(m => !d.helps.includes(m) && m.toLowerCase().includes(q)).slice(0, 8); label = list.length ? "" : "No major matches that."; }
-  else { list = MAJORS.filter(m => !d.helps.includes(m) && (MAJOR_AREAS[m] || []).some(x => d.areas.includes(x))).slice(0, 6);
-         label = list.length ? "Suggested from the work you picked" : (d.areas.length ? "" : "Pick the kind of work you do to see suggestions."); }
+  else { list = []; label = ""; }
   $("jhr").innerHTML = (label ? `<p class="mini">${label}</p>` : "")
     + (list.length ? `<div class="list">${list.map(m => `<button type="button" class="row" data-act="addhelp" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("plus","chev")}</button>`).join("")}</div>` : "");
 }
@@ -1604,16 +1617,35 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("blur", () => { liAway = true; });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") liCameBack(); });
 window.addEventListener("focus", liCameBack);
+// Say why a paste didn't work, next to the button they tapped (inside the yellow box when it shows).
+function liSay(msg){
+  const w = $("liwarn"), lb = $("liback"), inBox = w && lb && !lb.hidden;
+  if (w){ w.textContent = inBox ? msg : ""; w.hidden = !inBox || !msg; }
+  const ok = $("liok"); if (ok) ok.textContent = inBox ? "" : msg;
+}
+// Read every kind of text on the clipboard. LinkedIn's Copy can put the link there as a web address rather than
+// plain text, and readText() alone misses that, so read() is tried first (one Paste prompt on iPhone and iPad).
+async function clipText(){
+  const c = navigator.clipboard; if (!c) throw new Error("no clipboard");
+  if (c.read){
+    const out = [];
+    for (const item of await c.read()) for (const type of ["text/plain", "text/uri-list", "text/html"])
+      if (item.types.includes(type)){ try { out.push(await (await item.getType(type)).text()); } catch (e) {} }
+    return out.join("\n");
+  }
+  return await c.readText();
+}
 async function pasteLinkedIn(){
   const box = $("jl");
   try {
-    const text = await navigator.clipboard.readText();
-    const url = liUrl(text);
-    if (url){ box.value = url; setLinkedIn(url, true); track("li_paste", {ok: true}); return; }
-    $("liok").textContent = "Your clipboard doesn't have a LinkedIn link. Open your profile, tap Share or More, then Copy link.";
+    const url = liUrl(await clipText());
+    if (url){ box.value = url; liSay(""); setLinkedIn(url, true); track("li_paste", {ok: true}); return; }
+    const lb = $("liback");
+    liSay(lb && !lb.hidden ? "No LinkedIn link copied yet. Another way: tap ⋯, then Contact info. Press and hold your profile link, tap Copy, then Paste again."
+      : "No LinkedIn link copied yet. In LinkedIn, tap ⋯ on your profile, then Share via, then Copy. Or tap Contact info, press and hold your profile link, and tap Copy.");
     track("li_paste", {ok: false});
   } catch (e) {
-    box.focus(); $("liok").textContent = "Press and hold in the box, then tap Paste.";
+    box.focus(); liSay("Press and hold in the box below, then tap Paste.");
     track("li_paste", {ok: false, blocked: true});
   }
 }
@@ -1670,7 +1702,7 @@ document.addEventListener("click", e => {
     case "back": formLeft("back"); history.back(); break;
     case "li": track("open_linkedin", {from: S.view}); break;
     case "lisample": { const n = t.nextElementSibling; if (n){ n.hidden = !n.hidden; if (!n.hidden) track("open_linkedin", {from: S.view, sample: true}); } break; }
-    case "liopen": S.draft.liPending = true; liBox(true); save(); track("li_open"); break;
+    case "liopen": S.draft.liPending = true; liBox(true); liSay(""); save(); track("li_open"); break;
     case "lidismiss": S.draft.liPending = false; liBox(false); save(); break;
     case "lipaste": pasteLinkedIn(); break;
     case "cal": addToCalendar(v, t.dataset.k); track("add_reminder", {kind: v, cal: "file"}); break;
@@ -1750,8 +1782,11 @@ document.addEventListener("click", e => {
     case "restart": S.major = null; S.areas = []; S.workIn = []; S.anyMajor = false; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
-    case "jday": case "jpart": { const isDay = t.dataset.act === "jday", list = isDay ? d.days : d.parts, val = isDay ? +v : v, i = list.indexOf(val);
-      if (i >= 0) list.splice(i, 1); else list.push(val); t.setAttribute("aria-checked", i < 0); updateJoin(); save(); break; }
+    case "jday": { const n = +v, i = d.days.indexOf(n); d.times = d.times || {};
+      if (i >= 0){ d.days.splice(i, 1); delete d.times[n]; } else { d.days.push(n); d.times[n] = d.times[n] || []; }
+      t.setAttribute("aria-checked", i < 0); drawDayTimes(); updateJoin(); save(); break; }
+    case "jdpart": { const n = +t.dataset.day, list = (d.times[n] = d.times[n] || []), i = list.indexOf(v);
+      if (i >= 0) list.splice(i, 1); else list.push(v); t.setAttribute("aria-checked", i < 0); updateJoin(); save(); break; }
     case "slotday": S.slotDay = v; drawTimes(); save(); break;
     case "slot": { const [date, time] = v.split("|"); S.slot = {date, time}; S.slotDay = date; S.noneWork = false; drawTimes(); updateSend(); save(); track("pick_time"); break; }
     case "nonework": S.noneWork = !S.noneWork; if (S.noneWork) S.slot = null; drawTimes(); updateSend(); save(); if (S.noneWork){ const fw = $("fw"); if (fw) fw.focus(); track("none_work"); } break;
