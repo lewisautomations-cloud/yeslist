@@ -688,7 +688,8 @@ const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${TAG[
 // LinkedIn: accept "linkedin.com/in/name" with or without https/www, store one clean link. Anything else is rejected.
 const LI = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})/i;   // found anywhere, so LinkedIn's whole "share" message works too
 const liUrl = t => { const m = (t || "").trim().match(LI); return m ? `https://www.linkedin.com/in/${m[1]}` : null; };
-// When an alum can usually meet: days of the week plus mornings, afternoons or evenings. Students pick a 30-minute time from these.
+// When an alum can usually meet: days of the week plus mornings, afternoons or evenings. Students pick a 1-hour time from these.
+const MEET_MIN = 60;   // every meeting is an hour
 const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]];
 const PARTS = [{k: "morning", l: "Mornings", h: "9 AM to noon", t: ["09:00", "10:30"]},
                {k: "afternoon", l: "Afternoons", h: "noon to 5 PM", t: ["13:00", "15:00"]},
@@ -723,6 +724,9 @@ function isHoliday(d){
 }
 // Times another student already holds with a signed-up alum (from the sheet; names never come back, only times).
 const busyFor = a => new Set((a && a.sid && S.busy && S.busy[a.sid]) || []);
+const minsOf = t => { const [h, m] = String(t).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+// "2026-12-21 13:00" overlaps another taken time if they're on the same day and less than an hour apart.
+const overlapsAny = (date, time, taken) => [...taken].some(x => { const [d, t] = String(x).split(" "); return d === date && Math.abs(minsOf(t) - minsOf(time)) < MEET_MIN; });
 const busyAt = {};
 function loadBusy(a, force){
   if (!STORE_ON || !a || !a.sid || (!force && Date.now() - (busyAt[a.sid] || 0) < 30000)) return;
@@ -742,7 +746,7 @@ function slotsFor(a, span = 14){
     const d = new Date(base); d.setDate(base.getDate() + i);
     if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
     const taken = busyFor(a);
-    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t).filter(t => !taken.has(`${ymd(d)} ${t}`));
+    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t).filter(t => !overlapsAny(ymd(d), t, taken));
     if (times.length) out.push({date: ymd(d), times});
   }
   return out;
@@ -1080,7 +1084,7 @@ function missing(){
   const m = [];
   if (!S.year) m.push("your year");
   if (!S.offer) m.push("what you're asking about");
-  if (!S.first.trim()) m.push("your first name");
+  if (!S.first.trim()) m.push("your full name");
   if (!S.q.trim()) m.push("your questions");
   if (S.noneWork ? !S.freeNote.trim() : !S.slot) m.push(S.noneWork ? "when you're free" : "a time");
   return m;
@@ -1162,15 +1166,15 @@ function requestView(){
       <div class="field"><span class="lbl" id="ol">What are you asking about?${one ? "" : `<span class="hint">${esc(def)} is picked to start. Tap another to change it.</span>`}</span>
         <div class="chips" role="radiogroup" aria-labelledby="ol">${offers.map(o =>
           `<button type="button" class="chip" role="radio" data-act="offer" data-v="${esc(o)}" aria-checked="${S.offer === o}">${esc(o)}</button>`).join("")}</div></div>
-      <div class="field"><label for="fn">Your first name</label>
-        <input type="text" id="fn" maxlength="40" autocomplete="given-name" value="${esc(S.first)}"></div>
+      <div class="field"><label for="fn">Your full name</label>
+        <input type="text" id="fn" maxlength="60" autocomplete="name" value="${esc(S.first)}"></div>
       <div class="field"><label for="qs">Your questions for ${esc(first(a.name))}<span class="hint">Tap a question to add it, then edit or add your own.</span></label>
         <div class="starters" id="st"></div>
         <textarea id="qs" maxlength="500" placeholder="Type your own question, or tap one above.">${esc(S.q)}</textarea>
         <div class="count" id="qc">${S.q.length} / 500</div>
         <p class="tip" id="tip" hidden></p></div>
       <div id="rz"></div>
-      <div class="field" id="tf"><span class="lbl">Pick a time<span class="hint">From ${esc(first(a.name))}'s open times. 30 minutes.</span></span><div id="tw"></div></div>
+      <div class="field" id="tf"><span class="lbl">Pick a time<span class="hint">From ${esc(first(a.name))}'s open times. 1 hour.</span></span><div id="tw"></div></div>
       <p class="ctx" id="ctx"></p>
       <p class="mini nudgeline">In the real app, if ${esc(first(a.name))} hasn't answered in 3 days, YesList reminds ${esc(first(a.name))} and lets you know.</p>
       <button class="btn" id="send" type="submit">Send request</button>
@@ -1184,7 +1188,7 @@ function requestView(){
   drawStarters(); drawResume(); drawTimes(); updateSend(); drawCtx();
   $("f").addEventListener("submit", e => { e.preventDefault(); const miss = missing();
     if (miss.length){ FORM.tried = true; updateSend();
-      jumpTo(miss[0] === "your year" ? "yf" : miss[0] === "your first name" ? "fn" : miss[0] === "your questions" ? "qs" : miss[0] === "a time" ? "tf" : miss[0] === "when you're free" ? "fw" : "ol");
+      jumpTo(miss[0] === "your year" ? "yf" : miss[0] === "your full name" ? "fn" : miss[0] === "your questions" ? "qs" : miss[0] === "a time" ? "tf" : miss[0] === "when you're free" ? "fw" : "ol");
       track("form_missing", {first: miss[0], count: miss.length}); return; }
     S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), ctx:fullContext(), fromSearch: S.from === "search",
               resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume,
@@ -1215,9 +1219,9 @@ const icsFold = line => { const out = []; let rest = [...line]; out.push(rest.sp
 function reminder(kind, key){
   // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and 2 hours before.
   const r = reqOf(key) || S.sent[0], m = r.meet;
-  if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: 30, alert: ["-P3D", "-PT2H"],
+  if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: MEET_MIN, alert: ["-P3D", "-PT2H"],
     details: `${r.first || "A Xavier student"} asked about ${r.offer}.${m.note ? ` You wrote: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
-  return {title: `${m.type} with ${r.name}`, start: meetDate(m), minutes: 30, alert: m.remind === false ? [] : ["-P3D", "-PT2H"],
+  return {title: `${m.type} with ${r.name}`, start: meetDate(m), minutes: MEET_MIN, alert: m.remind === false ? [] : ["-P3D", "-PT2H"],
     details: `${m.type} with ${r.name}, ${r.job} at ${r.emp}.${m.note ? ` ${first(r.name)}: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
 }
 const MTG_TYPES = ["Meeting", "Phone call", "Video call"];
@@ -1433,7 +1437,7 @@ function reqCard(r){
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
   return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
 }
-// Reschedule a confirmed meeting: pick a new 30-minute time from the alum's open times (not the current one), or say when you're free.
+// Reschedule a confirmed meeting: pick a new 1-hour time from the alum's open times (not the current one), or say when you're free.
 function mvBox(r){
   const f = esc(first(r.name)), k = esc(r.name), a = ALUMNI.find(x => x.name === r.name), mv = S.mv, cur = r.meet;
   const days = a ? slotsFor(a).map(x => ({date: x.date, times: x.times.filter(t => !(x.date === cur.date && t === cur.time))})).filter(x => x.times.length) : [];
@@ -1441,7 +1445,7 @@ function mvBox(r){
   if (!days.some(x => x.date === mv.day)) mv.day = mv.slot ? mv.slot.date : (days[0] && days[0].date);
   const day = days.find(x => x.date === mv.day), on = (d, t) => !mv.none && mv.slot && mv.slot.date === d && mv.slot.time === t;
   const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
-  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 30 minutes. ${f} confirms it.</span></p>
+  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 1 hour. ${f} confirms it.</span></p>
     ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="mvday" data-v="${x.date}" aria-checked="${x.date === mv.day}">
         <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
       ${day && !mv.none ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="mvslot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}
@@ -1624,7 +1628,7 @@ function joinView(){
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
         `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
-    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 30-minute time from these when they ask.</span></span>
+    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 1-hour time from these when they ask.</span></span>
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
       <div id="jtimes"></div>
@@ -2205,7 +2209,7 @@ function heldTimes(x){
   if (x.status === "move") return at(x.slot).concat(at(x.moveFrom));
   return [];
 }
-const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && heldTimes(x).includes(`${date} ${time}`)) || null;
+const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && overlapsAny(date, time, heldTimes(x))) || null;
 // The alum's answer goes back to the sheet, checked against their inbox code.
 // After sign-up: look for approval every 20 s while this screen is open, so the clock turns into a check mark.
 let approvalTimer = null;
