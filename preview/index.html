@@ -175,6 +175,9 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .ilink{font-size:14px;word-break:break-all;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;user-select:all;-webkit-user-select:all}
 .ibcount{margin:0 0 12px}
 .availnote{margin:0 0 10px}
+.emailbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.emailbox .addr{font-weight:600;word-break:break-all;user-select:all;-webkit-user-select:all}.emailbox .linklike{flex:none}
+.mailers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mailers .btn{min-width:0;padding-left:6px;padding-right:6px}
 .pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .tile{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -1229,7 +1232,7 @@ function noteIssue(m){
 function noteLine(m, f){
   if (!m.note) return "";
   const note = m.note.trim(), mm = Object.assign({}, m, {note});
-  const hits = [phoneOf(mm), emailIn(note), m.type === "Video call" ? urlIn(note) : null].filter(Boolean).sort((a, b) => a.index - b.index)
+  const hits = [phoneOf(mm), m.type === "Video call" ? urlIn(note) : null].filter(Boolean).sort((a, b) => a.index - b.index)
     .filter((h, i, all) => i === 0 || h.index >= all[i - 1].index + all[i - 1].text.length);
   if (!hits.length) return `<p class="mnote">${f}: “${esc(note)}”</p>`;
   const link = h => `<a href="${esc(h.href)}"${h.href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(h.text)}</a>`;
@@ -1240,18 +1243,28 @@ function noteLine(m, f){
   return `<p class="mnote">${f}: “${out}${esc(note.slice(at))}”</p>`;
 }
 // How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
+// Email: show the address (people email from different places), a Copy button, and a choice of where to write from.
+function emailBlock(addr, f, m, lead){
+  const enc = encodeURIComponent, subj = `YesList: our ${(m.type || "meeting").toLowerCase()} on ${meetWhen(m)}`;
+  const own = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "Apple Mail" : "Mail app";
+  return `<p class="mini" style="margin:10px 0 6px">Need to reach ${f} before then? ${lead}</p>
+    <div class="emailbox"><span class="addr">${esc(addr)}</span><button type="button" class="linklike" data-act="copyemail" data-v="${esc(addr)}">Copy</button></div>
+    <p class="mini" style="margin:10px 0 6px">Write from:</p>
+    <div class="mailers">
+      <a class="btn ghost sm" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${enc(addr)}&amp;su=${enc(subj)}" target="_blank" rel="noopener noreferrer">Gmail</a>
+      <a class="btn ghost sm" href="https://outlook.office.com/mail/deeplink/compose?to=${enc(addr)}&amp;subject=${enc(subj)}" target="_blank" rel="noopener noreferrer">Outlook</a>
+      <a class="btn ghost sm" href="mailto:${esc(addr)}?subject=${enc(subj)}">${own}</a></div>`;
+}
 function reachLine(m, f, r){
   const c = m.contact && m.contact.value ? m.contact : null;
   if (c && c.by === "Phone"){ const tel = String(c.value).replace(/[^\d+]/g, "");
     return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then? ${f} prefers a call or text.</p>
       <div class="mrow reachrow"><a class="btn ghost" href="tel:${esc(tel)}">Call ${f}</a><a class="btn ghost" href="sms:${esc(tel)}">Text ${f}</a></div>`; }
-  if (c && c.by === "Email") return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then? ${f} prefers email.</p>
-      <div class="mrow reachrow"><a class="btn ghost" href="mailto:${esc(c.value)}">Email ${f}</a></div>`;
+  if (c && c.by === "Email") return emailBlock(c.value, f, m, `${f} prefers email:`);
   const ph = m.note ? phoneOf(Object.assign({}, m, {note: m.note.trim()})) : null, em = m.note ? emailIn(m.note) : null;
   if (ph) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(ph.href)}">Call ${f}</a><a class="btn ghost" href="${esc("sms:" + ph.href.slice(4))}">Text ${f}</a></div>`;
-  if (em) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
-      <div class="mrow reachrow"><a class="btn ghost" href="${esc(em.href)}">Email ${f}</a></div>`;
+  if (em) return emailBlock(em.text, f, m, `${f}'s email:`);
   const a = r && alumOf(r), li = a && a.linkedin;
   if (li) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(li)}" target="_blank" rel="noopener noreferrer">${ico("ext")}Message ${f} on LinkedIn</a></div>`;
@@ -1972,6 +1985,9 @@ document.addEventListener("click", e => {
       track("alum_keep_time", {inbox: !!r.inbox}); if (r.inbox){ sendAnswer(r, before); break; }
       S.reply = null; S.flash = r.name; save(); history.back(); break; }
     case "ibanswer": S.replyTo = v; S.reply = null; go("reply"); break;
+    case "copyemail": { const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy"; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done).catch(() => selectText(t.previousElementSibling));
+      else selectText(t.previousElementSibling); track("copy_email"); break; }
     case "pgrefresh": loadProgram(); track("program_refresh"); break;
     case "ibrefresh": S.inboxState = S.inbox ? "ok" : "loading"; if (!S.inbox) render(); loadInbox(); track("inbox_refresh"); break;
     case "ibopen": if (S.joined && S.joined.inbox){ S.inboxCode = S.joined.inbox; S.inbox = null; S.inboxState = "loading"; go("inbox"); loadInbox(); track("inbox_open", {from: "joined"}); } break;
