@@ -195,7 +195,7 @@ table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
 .pgroom{margin:0}.tile.soon{grid-column:1/-1;border-style:dashed;background:none}
-.flagcell{flex:1}.flagcell .pill.need{margin:0;white-space:nowrap}.pgtake{margin:0 0 10px}
+.flagcell{flex:1}table.bars tr.subrow td{display:table-cell;padding:0 0 10px;font-size:14px;color:var(--soft)}table.bars tr:has(+ tr.subrow) th,table.bars tr:has(+ tr.subrow) td{padding-bottom:2px}.flagcell .pill.need{margin:0;white-space:nowrap}.pgtake{margin:0 0 10px}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
@@ -1793,7 +1793,13 @@ function programStats(P){
   const room = mentors.map(a => Math.max(0, (Number(a.cap) || 3) - reqs.filter(r => r.aid === a.id && thisMonth(r.received)).length));
   const waiting = reqs.filter(r => !r.status || ["wait", "waiting"].includes(r.status)).length;
   const reqByMajor = {}; ctx.forEach(c => { const m = c.major || "Not given"; reqByMajor[m] = (reqByMajor[m] || 0) + 1; });
-  const byMajor = Object.entries(reqByMajor).map(([label, n]) => ({label, n})).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+  // Under each major: which class years those requests came from ("2 sophomores, 1 junior").
+  const YEAR_PL = {Freshman: ["freshman", "freshmen"], Sophomore: ["sophomore", "sophomores"], Junior: ["junior", "juniors"], Senior: ["senior", "seniors"]};
+  const yearMix = m => { const cs = ctx.filter(c => (c.major || "Not given") === m), parts = [];
+    ["Freshman", "Sophomore", "Junior", "Senior"].forEach(y => { const n = cs.filter(c => c.year === y).length; if (n) parts.push(plural(n, YEAR_PL[y][0], YEAR_PL[y][1])); });
+    const none = cs.filter(c => !c.year).length; if (none) parts.push(`${none} with no year given`);
+    return parts.join(", "); };
+  const byMajor = Object.entries(reqByMajor).map(([label, n]) => ({label, n, sub: yearMix(label)})).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
   const flag = x => x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : "";
   const mentorsBy = supply.map(x => ({label: x.major, n: x.mentors, flag: flag(x), need: x.need}))
     .sort((a, b) => (b.need - a.need) || (b.n - a.n) || a.label.localeCompare(b.label));
@@ -1806,7 +1812,8 @@ function barList(caption, rows, unit){
   const max = Math.max(1, ...rows.map(r => r.n));
   return `<table class="bars"><caption class="sr">${esc(caption)}</caption><tbody>${rows.map(r =>
     `<tr tabindex="0" title="${esc(r.label)}: ${plural(r.n, unit[0], unit[1])}"><th scope="row">${esc(r.label)}</th>
-      <td>${r.flag ? `<span class="flagcell">${r.flag}</span>` : `<span class="meter"><span style="width:${r.n ? Math.max(4, 100 * r.n / max) : 0}%"></span></span>`}<span class="num">${r.n}</span></td></tr>`).join("")}</tbody></table>`;
+      <td>${r.flag ? `<span class="flagcell">${r.flag}</span>` : `<span class="meter"><span style="width:${r.n ? Math.max(4, 100 * r.n / max) : 0}%"></span></span>`}<span class="num">${r.n}</span></td></tr>
+    ${r.sub ? `<tr class="subrow"><td colspan="2">${esc(r.sub)}</td></tr>` : ""}`).join("")}</tbody></table>`;
 }
 // The one-sentence takeaway above the table.
 function supplyLine(rows){
@@ -1840,7 +1847,7 @@ function programView(){
     <p class="mini pgs">Requests by class year.</p>
     ${barList("Requests by class year", k.byYear.filter(([y, n]) => n || y !== "Not given").map(([label, n]) => ({label, n})), ["request", "requests"])}
     <h2 class="pgh">Requests by major</h2>
-    <p class="mini pgs">The student's major on each request.</p>
+    <p class="mini pgs">The student's major on each request, and their class year.</p>
     ${k.byMajor.length ? barList("Requests by major", k.byMajor, ["request", "requests"]) : `<div class="empty">No requests yet.</div>`}
     <h2 class="pgh">Mentors by major</h2>
     <p class="mini pgs">How many mentors said they'll help students in each major.</p>
