@@ -1788,7 +1788,8 @@ function programStats(P){
   const unasked = mentors.filter(a => !asked.has(a.id)).map(a => String(a.name || "")).filter(Boolean).sort();
   const now = new Date(), thisMonth = d => { const x = new Date(d); return x.getFullYear() === now.getFullYear() && x.getMonth() === now.getMonth(); };
   const room = mentors.map(a => Math.max(0, (Number(a.cap) || 3) - reqs.filter(r => r.aid === a.id && thisMonth(r.received)).length));
-  return {sent, answered, yes, met, byYear, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
+  const waiting = reqs.filter(r => !r.status || ["wait", "waiting"].includes(r.status)).length;
+  return {sent, answered, yes, met, waiting, byYear, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
     mentors: mentors.length, waitingOk, open: room.reduce((x, y) => x + y, 0), full: room.filter(x => x === 0).length};
 }
 const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
@@ -1805,8 +1806,8 @@ function programView(){
     <div class="hero"><p class="hv">${k.met}</p><p class="hl">${k.met === 1 ? "meeting" : "meetings"} set up between students and mentors</p></div>
     <div class="tiles">
       ${tile("Requests sent", k.sent)}
-      ${tile("Answered", pct(k.answered, k.sent), `${k.answered} of ${k.sent}`)}
-      ${tile("Mentors said yes", pct(k.yes, k.answered), `${k.yes} of ${k.answered} answered`)}
+      ${tile("Requests answered", pct(k.answered, k.sent), `${k.answered} of ${k.sent}${k.waiting ? `. ${k.waiting} waiting for a mentor` : ""}`)}
+      ${tile("Answers that were yes", pct(k.yes, k.answered), `${k.yes} of ${k.answered}`)}
       ${tile("Mentors on YesList", k.mentors, k.waitingOk ? `${k.waitingOk} waiting for approval` : "")}
     </div>
     <h2 class="pgh">Who's reaching out</h2>
