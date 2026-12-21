@@ -194,7 +194,8 @@ table.sd td{text-align:right;font-variant-numeric:tabular-nums;width:20%}table.s
 table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
-.pgroom{margin:0}.pgtake{margin:0 0 10px}
+.pgroom{margin:0}.tile.soon{grid-column:1/-1;border-style:dashed;background:none}
+.flagcell{flex:1}.flagcell .pill.need{margin:0;white-space:nowrap}.pgtake{margin:0 0 10px}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
@@ -1791,10 +1792,22 @@ function programStats(P){
   const now = new Date(), thisMonth = d => { const x = new Date(d); return x.getFullYear() === now.getFullYear() && x.getMonth() === now.getMonth(); };
   const room = mentors.map(a => Math.max(0, (Number(a.cap) || 3) - reqs.filter(r => r.aid === a.id && thisMonth(r.received)).length));
   const waiting = reqs.filter(r => !r.status || ["wait", "waiting"].includes(r.status)).length;
-  return {sent, answered, yes, met, waiting, byYear, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
+  const reqByMajor = {}; ctx.forEach(c => { const m = c.major || "Not given"; reqByMajor[m] = (reqByMajor[m] || 0) + 1; });
+  const byMajor = Object.entries(reqByMajor).map(([label, n]) => ({label, n})).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+  const flag = x => x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : "";
+  const mentorsBy = supply.map(x => ({label: x.major, n: x.mentors, flag: flag(x), need: x.need}))
+    .sort((a, b) => (b.need - a.need) || (b.n - a.n) || a.label.localeCompare(b.label));
+  return {sent, answered, yes, met, waiting, byYear, byMajor, mentorsBy, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
     mentors: mentors.length, waitingOk, open: room.reduce((x, y) => x + y, 0), full: room.filter(x => x === 0).length};
 }
 const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
+// A list of labels with a thin bar and one number each (never two numbers side by side).
+function barList(caption, rows, unit){
+  const max = Math.max(1, ...rows.map(r => r.n));
+  return `<table class="bars"><caption class="sr">${esc(caption)}</caption><tbody>${rows.map(r =>
+    `<tr tabindex="0" title="${esc(r.label)}: ${plural(r.n, unit[0], unit[1])}"><th scope="row">${esc(r.label)}</th>
+      <td>${r.flag ? `<span class="flagcell">${r.flag}</span>` : `<span class="meter"><span style="width:${r.n ? Math.max(4, 100 * r.n / max) : 0}%"></span></span>`}<span class="num">${r.n}</span></td></tr>`).join("")}</tbody></table>`;
+}
 // The one-sentence takeaway above the table.
 function supplyLine(rows){
   const need = rows.filter(x => x.need), asked = rows.filter(x => x.asking);
@@ -1821,19 +1834,17 @@ function programView(){
       ${tile("Requests answered", pct(k.answered, k.sent), `${k.answered} of ${k.sent}${k.waiting ? `. ${k.waiting} waiting for a mentor` : ""}`)}
       ${tile("Answers that were yes", pct(k.yes, k.answered), `${k.yes} of ${k.answered}`)}
       ${tile("Mentors on YesList", k.mentors, k.waitingOk ? `${k.waitingOk} waiting for approval` : "")}
+      <div class="tile soon"><p class="tl">Students on YesList</p><p class="tv">–</p><p class="tn">Turns on with Xavier sign-in, so each student is counted once.</p></div>
     </div>
     <h2 class="pgh">Who's reaching out</h2>
     <p class="mini pgs">Requests by class year.</p>
-    <table class="bars"><caption class="sr">Requests by class year</caption><tbody>
-      ${k.byYear.filter(([y, n]) => n || y !== "Not given").map(([y, n]) => `<tr tabindex="0" title="${y}: ${n} ${n === 1 ? "request" : "requests"}"><th scope="row">${y}</th>
-        <td><span class="meter"><span style="width:${n ? Math.max(4, 100 * n / maxYear) : 0}%"></span></span><span class="num">${n}</span></td></tr>`).join("")}
-    </tbody></table>
-    <h2 class="pgh">Mentor coverage</h2>
-    <p class="mini pgs">Does each major have enough mentors for the students asking?${k.undecided ? ` Undecided students aren't listed here (${plural(k.undecided, "request", "requests")}); they search by field instead.` : ""}</p>
-    ${supplyLine(k.supply)}
-    ${k.supply.length ? `<table class="sd"><thead><tr><th>Major</th><th>Requests</th><th>Mentors</th></tr></thead><tbody>
-      ${k.supply.map(x => `<tr><th scope="row">${esc(x.major)}${x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : ""}</th><td>${x.asking}</td><td>${x.mentors}</td></tr>`).join("")}
-    </tbody></table>` : `<div class="empty">No majors yet.</div>`}
+    ${barList("Requests by class year", k.byYear.filter(([y, n]) => n || y !== "Not given").map(([label, n]) => ({label, n})), ["request", "requests"])}
+    <h2 class="pgh">Requests by major</h2>
+    <p class="mini pgs">The student's major on each request.</p>
+    ${k.byMajor.length ? barList("Requests by major", k.byMajor, ["request", "requests"]) : `<div class="empty">No requests yet.</div>`}
+    <h2 class="pgh">Mentors by major</h2>
+    <p class="mini pgs">How many mentors said they'll help students in each major.</p>
+    ${k.mentorsBy.length ? barList("Mentors by major", k.mentorsBy, ["mentor", "mentors"]) : `<div class="empty">No mentors yet.</div>`}
     <h2 class="pgh">Mentors no one has asked yet</h2>
     ${k.unasked.length ? `<p class="mini pgs">They said yes but haven't heard from a student. A note from the program could point students their way.</p>
       <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">Every mentor has had at least one request.</p>`}
