@@ -1360,7 +1360,7 @@ function addToCalendar(kind, key){
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>${calBtns(kind)}</div>`;
-const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}" data-k="${esc(key)}">${ico("cal")}Add to phone calendar</button>
+const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}" data-k="${esc(key)}">${ico("cal")}Add to Apple Calendar</button>
   <a class="btn ghost sm" data-act="gcal" data-v="${kind}" data-k="${esc(key)}" href="${esc(googleLink(reminder(kind, key)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div>`;
 
 function sentView(){
