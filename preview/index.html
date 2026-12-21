@@ -87,8 +87,8 @@ label,.lbl{display:block;font-weight:700;font-size:16px;margin:0 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600}
 .chip[aria-checked=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
-input[type=text],textarea{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-input[type=text]:focus,textarea:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
+input[type=text],input[type=email],input[type=tel],textarea{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+input[type=text]:focus,input[type=email]:focus,input[type=tel]:focus,textarea:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
 textarea{min-height:150px;resize:vertical;line-height:1.45}
 .count{text-align:right;font-size:13px;color:var(--muted);margin-top:4px}
 .ctx{font-size:14px;color:var(--muted);margin:0 0 16px}
@@ -666,7 +666,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply", "inbox"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, cby:"", cval:"", autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -1240,12 +1240,21 @@ function noteLine(m, f){
   return `<p class="mnote">${f}: “${out}${esc(note.slice(at))}”</p>`;
 }
 // How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
-function reachLine(m, f){
+function reachLine(m, f, r){
+  const c = m.contact && m.contact.value ? m.contact : null;
+  if (c && c.by === "Phone"){ const tel = String(c.value).replace(/[^\d+]/g, "");
+    return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then? ${f} prefers a call or text.</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="tel:${esc(tel)}">Call ${f}</a><a class="btn ghost" href="sms:${esc(tel)}">Text ${f}</a></div>`; }
+  if (c && c.by === "Email") return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then? ${f} prefers email.</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="mailto:${esc(c.value)}">Email ${f}</a></div>`;
   const ph = m.note ? phoneOf(Object.assign({}, m, {note: m.note.trim()})) : null, em = m.note ? emailIn(m.note) : null;
   if (ph) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(ph.href)}">Call ${f}</a><a class="btn ghost" href="${esc("sms:" + ph.href.slice(4))}">Text ${f}</a></div>`;
   if (em) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(em.href)}">Email ${f}</a></div>`;
+  const a = r && alumOf(r), li = a && a.linkedin;
+  if (li) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="${esc(li)}" target="_blank" rel="noopener noreferrer">${ico("ext")}Message ${f} on LinkedIn</a></div>`;
   return `<p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>`;
 }
 // 1. The alum answers on one of their own open days, never on a holiday.
@@ -1367,7 +1376,7 @@ function reqCard(r){
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
       ${!r.real && !r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
-      ${reachLine(m, f)}
+      ${reachLine(m, f, r)}
       ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
   else if (r.status === "move"){
     const nud = nudged(r), o = r.moveFrom || m;
@@ -1475,6 +1484,7 @@ function replyView(){
       <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
+    ${r.inbox && S.inboxAlum && S.inboxAlum.contact ? `<p class="mini" style="margin:0 0 10px">When you say yes, ${esc(r.first || "the student")} gets your ${S.inboxAlum.contact.by === "Phone" ? "phone number" : "email"} so they can reach you before the meeting.</p>` : ""}
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       ${move ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
     ${r.inbox ? "" : `<p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`}`;
@@ -1516,6 +1526,10 @@ function needJoin(){
   if (!d.at.trim()) add("your employer", "je");
   if (!d.city.trim()) add("your city", "jc");
   if (!liUrl(d.linkedin)) add(d.linkedin.trim() ? "a LinkedIn link like linkedin.com/in/yourname" : "your LinkedIn link", "jl");
+  const cv = (d.cval || "").trim();
+  if (!d.cby) add("how students can reach you", "jcf");
+  else if (d.cby === "Email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cv)) add(cv ? "an email like name@example.com" : "your email", "jcv");
+  else if (d.cby === "Phone" && cv.replace(/\D/g, "").length < 10) add(cv ? "a 10-digit phone number" : "your phone number", "jcv");
   if (!d.areas.length && !d.other) add("the kind of work you do", "ja");
   if (d.other && !d.otherText.trim()) add("your field (or untick Other)", "jot");
   if (!d.helps.length) add("at least one major you'll help", "jhq");
@@ -1530,7 +1544,7 @@ function draftAlum(){
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
-          linkedin: liUrl(d.linkedin) || "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
+          linkedin: liUrl(d.linkedin) || "", "Contact by": d.cby || "", Email: d.cby === "Email" ? (d.cval || "").trim() : "", Phone: d.cby === "Phone" ? (d.cval || "").trim() : "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
             parts: PARTS.map(p => p.k).filter(k => (d.days || []).some(n => ((d.times || {})[n] || []).includes(k)))}};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
@@ -1564,6 +1578,10 @@ function joinView(){
         <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
       <input type="text" id="jl" maxlength="300" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}">
       <p class="mini" id="liok" aria-live="polite"></p></div>
+    <div class="field" id="jcf"><span class="lbl" id="jcbl">How should students reach you before a meeting?<span class="hint">Students only see this after you say yes to their request.</span></span>
+      <div class="chipset" role="radiogroup" aria-labelledby="jcbl">${[["Email", "Email"], ["Phone", "Phone (call or text)"]].map(([v, l]) =>
+        `<button type="button" class="chip" role="radio" data-act="jcby" data-v="${v}" aria-checked="${d.cby === v}">${l}</button>`).join("")}</div>
+      <div id="jcw"></div></div>
     <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Students searching by career interest find you this way. Not listed? Tap Other and type it.</span></span>
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
     <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Your major is added for you. Type to add any others. Students in these majors see your card.</span></span>
@@ -1607,7 +1625,15 @@ function joinView(){
   $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
     if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length, fields: m.map(x => x.id).join(",")}); return; }
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
-  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); updateJoin();
+  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); drawContact(); updateJoin();
+}
+// Email or phone box for how students reach the alum (shown once they pick which).
+function drawContact(){
+  const d = S.draft, w = $("jcw"); if (!w) return;
+  if (!d.cby){ w.innerHTML = ""; return; }
+  const ph = d.cby === "Phone";
+  w.innerHTML = `<label class="sr" for="jcv">${ph ? "Phone number" : "Email"}</label><input type="${ph ? "tel" : "email"}" id="jcv" style="margin-top:10px" inputmode="${ph ? "tel" : "email"}" autocomplete="${ph ? "tel" : "email"}" autocapitalize="off" spellcheck="false" maxlength="80" value="${esc(d.cval || "")}">`;
+  $("jcv").addEventListener("input", e => { S.draft.cval = e.target.value; updateJoin(); });
 }
 // Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
 // Alumni can say they'll help any business major, or any major at all.
@@ -2010,6 +2036,8 @@ document.addEventListener("click", e => {
     case "restart": S.major = null; S.areas = []; S.workIn = []; S.anyMajor = false; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
+    case "jcby": { if (d.cby !== v){ d.cby = v; d.cval = ""; } t.parentElement.querySelectorAll("[data-act=jcby]").forEach(b => b.setAttribute("aria-checked", b === t));
+      drawContact(); const cvi = $("jcv"); if (cvi) cvi.focus(); updateJoin(); save(); break; }
     case "jday": { const n = +v, i = d.days.indexOf(n); d.times = d.times || {};
       if (i >= 0){ d.days.splice(i, 1); delete d.times[n]; } else { d.days.push(n); d.times[n] = d.times[n] || []; }
       t.setAttribute("aria-checked", i < 0); drawDayTimes(); updateJoin(); save(); break; }
@@ -2122,7 +2150,8 @@ function loadInbox(){
   if (!S.inbox) S.inboxState = "loading";
   fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(x => x.json()).then(j => {
     if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
-    const a = alumFromRow(j.alum); S.inboxAlum = {name: a.name};
+    const a = alumFromRow(j.alum), cby = String(j.alum["Contact by"] || ""), cval = String(j.alum[cby] || "").trim();
+    S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null};
     const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
     S.inbox = (j.requests || []).map(row => { const st = parseJSON(row.State) || {};
       return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
@@ -2164,6 +2193,8 @@ function answerLanded(r){
 }
 const wait = ms => new Promise(res => setTimeout(res, ms));
 function sendAnswer(r, before){
+  const ct = S.inboxAlum && S.inboxAlum.contact;   // a yes passes on how the student can reach the alum
+  if (ct && ["yes", "confirmed"].includes(r.status) && r.meet) r.meet = Object.assign({}, r.meet, {contact: ct});
   view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; });
   const yb = view.querySelector("[data-act=alumyes]"); if (yb) yb.textContent = "Sending…";
   const msg0 = $("mnmsg"); if (msg0) msg0.textContent = "";
