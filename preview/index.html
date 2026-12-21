@@ -187,13 +187,13 @@ table.bars tr:focus-visible{outline:2px solid var(--ink);outline-offset:2px;bord
 .meter span{display:block;height:100%;background:var(--solid);border-radius:5px}
 table.bars tr:hover .meter span,table.bars tr:focus .meter span{opacity:.8}
 .num{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-table.sd th,table.sd td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top}
+table.sd th,table.sd td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:middle}table.sd thead th{vertical-align:bottom}
 table.sd thead th{font-size:13px;color:var(--muted);font-weight:600}
 table.sd td{text-align:right;font-variant-numeric:tabular-nums;width:20%}table.sd thead th:not(:first-child){text-align:right}
 table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
-.pgroom{margin:0}
+.pgroom{margin:0}.pgtake{margin:0 0 10px}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
 .lihelp [hidden]{display:none}
@@ -1793,6 +1793,16 @@ function programStats(P){
     mentors: mentors.length, waitingOk, open: room.reduce((x, y) => x + y, 0), full: room.filter(x => x === 0).length};
 }
 const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
+// The one-sentence takeaway above the table.
+function supplyLine(rows){
+  const need = rows.filter(x => x.need), asked = rows.filter(x => x.asking);
+  if (!asked.length) return "";
+  const one = x => `${plural(x.asking, "student", "students")} asked, and ${x.mentors ? `only ${plural(x.mentors, "mentor helps", "mentors help")}` : "no mentor helps"} that major yet.`;
+  if (need.length === 1) return `<p class="pgtake"><b>${esc(need[0].major)} needs mentors.</b> ${one(need[0])}</p>`;
+  if (need.length) return `<p class="pgtake"><b>${esc(andList(need.slice(0, 3).map(x => x.major)))} need mentors.</b> ${need.slice(0, 3).map(x => `${esc(x.major)}: ${one(x)}`).join(" ")}</p>`;
+  const top = asked.slice().sort((a, b) => b.asking - a.asking)[0];
+  return `<p class="pgtake"><b>Every major students asked about has a mentor.</b> Most requests: ${esc(top.major)}, with ${plural(top.asking, "student", "students")} and ${plural(top.mentors, "mentor", "mentors")}.</p>`;
+}
 function programView(){
   header("Mentoring at a glance", "Williams College of Business mentoring, from YesList. Test data for now.");
   const st = S.programState;
@@ -1816,10 +1826,11 @@ function programView(){
       ${k.byYear.filter(([y, n]) => n || y !== "Not given").map(([y, n]) => `<tr tabindex="0" title="${y}: ${n} ${n === 1 ? "request" : "requests"}"><th scope="row">${y}</th>
         <td><span class="meter"><span style="width:${n ? Math.max(4, 100 * n / maxYear) : 0}%"></span></span><span class="num">${n}</span></td></tr>`).join("")}
     </tbody></table>
-    <h2 class="pgh">Where students need mentors</h2>
-    <p class="mini pgs">Students asking, by their major, next to mentors who said they'll help that major.${k.undecided ? ` Plus ${plural(k.undecided, "request", "requests")} from undecided students, who search by field.` : ""}</p>
-    ${k.supply.length ? `<table class="sd"><thead><tr><th>Major</th><th>Asking</th><th>Mentors</th></tr></thead><tbody>
-      ${k.supply.map(x => `<tr><th scope="row">${esc(x.major)}${x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more" : "No mentors yet"}</span>` : ""}</th><td>${x.asking}</td><td>${x.mentors}</td></tr>`).join("")}
+    <h2 class="pgh">Students and mentors, by major</h2>
+    <p class="mini pgs">For each major: how many students sent a request, and how many mentors offer to help students in that major.${k.undecided ? ` Undecided students aren't listed here (${plural(k.undecided, "request", "requests")}); they search by field instead.` : ""}</p>
+    ${supplyLine(k.supply)}
+    ${k.supply.length ? `<table class="sd"><thead><tr><th>Major</th><th>Students who asked</th><th>Mentors who help</th></tr></thead><tbody>
+      ${k.supply.map(x => `<tr><th scope="row">${esc(x.major)}${x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : ""}</th><td>${x.asking}</td><td>${x.mentors}</td></tr>`).join("")}
     </tbody></table>` : `<div class="empty">No majors yet.</div>`}
     <h2 class="pgh">Mentors no one has asked yet</h2>
     ${k.unasked.length ? `<p class="mini pgs">They said yes but haven't heard from a student. A note from the program could point students their way.</p>
