@@ -1751,6 +1751,7 @@ function previewView(){
     <p class="mini" style="margin:14px 4px">Students in ${plural(names.length, "major", "majors")} will see you: ${esc(andList(names.slice(0, 4)))}${names.length > 4 ? ` and ${names.length - 4} more` : ""}.${
       a.areas.length ? ` Undecided students who pick ${esc(orList(a.areas.map(id => AREA[id].label)))} will too.` : ""}${
       a.field ? ` Anyone can find you by searching “${esc(a.field)}”.` : ""} You'll get at most ${plural(a.cap, "request", "requests")} a month.</p>
+    <p class="err" id="addmsg" role="alert"></p>
     <div class="stack"><button class="btn" data-act="addme">Add me to ${esc(APP_NAME)}</button>
       <button class="btn ghost" data-act="back">Edit</button></div>`;
 }
@@ -2006,13 +2007,25 @@ document.addEventListener("click", e => {
     case "addhelp": if (!d.helps.includes(v)) d.helps.push(v); d.hq = ""; $("jhq").value = ""; drawHelps(); updateJoin(); break;
     case "addany": if (!d.helps.includes(v)) d.helps.push(v); drawHelps(); updateJoin(); save(); track("alum_any_major", {v: v === ANY_MAJOR ? "any" : "business"}); break;
     case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
-    case "addme": { const a = draftAlum(); const i = ALUMNI.findIndex(x => x.name === a.name);
-      if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
+    case "addme": { if (t.disabled) break; const a = draftAlum();
       if (STORE_ON && storeV >= 2) a.inbox = newCode();
-      { const rec = Object.assign({}, a); delete rec.mine; delete rec.used; delete rec.inbox; rec.photo = a.photo ? "yes" : "";
-        if (a.inbox) rec["Inbox code"] = a.inbox;
-        store("alum", rec).then(id => { if (typeof id === "string"){ a.sid = id; save(); } }); }
-      S.joined = a; S.draft = blankDraft(); S.joinTried = false; track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra}); go("joined", true); } break;
+      const rec = Object.assign({}, a); delete rec.mine; delete rec.used; delete rec.inbox; rec.photo = a.photo ? "yes" : "";
+      if (a.inbox) rec["Inbox code"] = a.inbox;
+      const done = id => {
+        if (typeof id === "string" && id !== "saved") a.sid = id;
+        const i = ALUMNI.findIndex(x => x.name === a.name); if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
+        S.joined = a; S.draft = blankDraft(); S.joinTried = false;
+        track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra, saved: STORE_ON}); go("joined", true);
+      };
+      if (!STORE_ON){ done(null); break; }
+      // Only say "You're on the list" once the sign-up is really in the sheet (bad Wi-Fi can lose it).
+      t.disabled = true; t.textContent = "Saving…"; const msg = $("addmsg"); if (msg) msg.textContent = "";
+      saveSignup(rec, a.inbox).then(id => {
+        if (id){ done(id); return; }
+        t.disabled = false; t.textContent = `Add me to ${APP_NAME}`; track("alum_save_failed");
+        if (msg) msg.textContent = "Couldn't save your sign-up. Check your connection, then tap Add me again.";
+      });
+      break; }
     case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.anyMajor = false; S.search = ""; go("alumni"); break;
   }
 });
@@ -2109,6 +2122,19 @@ function heldTimes(x){
 }
 const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && heldTimes(x).includes(`${date} ${time}`)) || null;
 // The alum's answer goes back to the sheet, checked against their inbox code.
+// A sign-up is saved, then checked: if the reply is lost, look the alum up by their inbox code before sending again.
+function signupLanded(code){
+  if (!code) return Promise.resolve(null);
+  return fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(code)}`).then(x => x.json())
+    .then(j => j && j.ok && j.alum ? String(j.alum.Id || "") || true : null).catch(() => null);
+}
+function saveSignup(rec, code){
+  return store("alum", rec)
+    .then(id => id || wait(1500).then(() => signupLanded(code)))
+    .then(id => id || store("alum", rec))
+    .then(id => id || wait(1500).then(() => signupLanded(code)))
+    .then(id => id ? (typeof id === "string" ? id : "saved") : null);
+}
 // On slow Wi-Fi the answer can reach the sheet while the reply back gets lost. So before saying it failed,
 // check the sheet; if it isn't there, send once more (sending the same answer twice changes nothing).
 function answerLanded(r){
