@@ -1826,8 +1826,8 @@ function programView(){
       ${k.byYear.filter(([y, n]) => n || y !== "Not given").map(([y, n]) => `<tr tabindex="0" title="${y}: ${n} ${n === 1 ? "request" : "requests"}"><th scope="row">${y}</th>
         <td><span class="meter"><span style="width:${n ? Math.max(4, 100 * n / maxYear) : 0}%"></span></span><span class="num">${n}</span></td></tr>`).join("")}
     </tbody></table>
-    <h2 class="pgh">Students and mentors, by major</h2>
-    <p class="mini pgs">For each major: how many students sent a request, and how many mentors offer to help students in that major.${k.undecided ? ` Undecided students aren't listed here (${plural(k.undecided, "request", "requests")}); they search by field instead.` : ""}</p>
+    <h2 class="pgh">Mentor coverage</h2>
+    <p class="mini pgs">Does each major have enough mentors for the students asking?${k.undecided ? ` Undecided students aren't listed here (${plural(k.undecided, "request", "requests")}); they search by field instead.` : ""}</p>
     ${supplyLine(k.supply)}
     ${k.supply.length ? `<table class="sd"><thead><tr><th>Major</th><th>Students who asked</th><th>Mentors who help</th></tr></thead><tbody>
       ${k.supply.map(x => `<tr><th scope="row">${esc(x.major)}${x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : ""}</th><td>${x.asking}</td><td>${x.mentors}</td></tr>`).join("")}
