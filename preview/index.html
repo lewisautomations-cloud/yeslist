@@ -243,8 +243,8 @@ label .hint{font-weight:400}
 .mf{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.mf .match{margin:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .match{background:#FBE45B;color:#141414}}
 :root[data-theme=dark] .match{background:#FBE45B;color:#141414}
-.majpill{display:inline-flex;align-items:center;margin:0;padding:3px 10px;border-radius:999px;background:var(--plain);color:var(--ink);font-size:14px;font-weight:600}
-.match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
+.majpill{display:inline-flex;align-items:center;margin:0;padding:3px 10px;border-radius:14px;background:var(--plain);color:var(--ink);font-size:14px;font-weight:600}
+.match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:14px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
 .match svg{width:14px;height:14px}
 .via{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:14px;color:var(--soft)}
 .via svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--ink)}.via b{color:var(--ink)}
@@ -858,6 +858,15 @@ function header(title, sub){
     ${mode}<h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}`;
 }
 
+// "Works in" pills: the field the student picked (highlighted), else the alum's first field;
+// a field they typed under Other gets its own pill, worded the same way ("Works in Higher education").
+function worksPills(a){
+  const m = matchField(a), preset = m || (a.areas || []).find(x => FIELD[x]), own = String(a.field || "").trim(), out = [];
+  if (m) out.push(`<p class="match">${ico("check")}Works in ${esc(FIELD[m])}</p>`);
+  else if (preset) out.push(`<p class="majpill">Works in ${esc(FIELD[preset])}</p>`);
+  if (own) out.push(`<p class="majpill">Works in ${esc(own)}</p>`);
+  return out.join("");
+}
 function card(a, from){
   const done = S.requested.has(a.name);
   const fit = (a.fit || []).filter(Boolean);
@@ -871,8 +880,8 @@ function card(a, from){
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
     <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(a.major)}`}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
-    ${from === "list" ? `<div class="mf"><p class="majpill">Majored in ${esc(a.major)}</p>${matchField(a) ? `<p class="match">${ico("check")}Works in ${esc(FIELD[matchField(a)])}</p>` : `<p class="majpill">Works in ${esc(FIELD[a.areas[0]] || "")}</p>`}</div>` : ""}
-    ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
+    ${from === "list" ? `<div class="mf"><p class="majpill">Majored in ${esc(a.major)}</p>${worksPills(a)}</div>`
+      : a.field ? `<p class="meta" style="margin:2px 0 0">Works in ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     <p class="city">${ico("cal")}${esc(availText(a))}</p>
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
