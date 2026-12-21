@@ -87,14 +87,15 @@ label,.lbl{display:block;font-weight:700;font-size:16px;margin:0 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600}
 .chip[aria-checked=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
-input[type=text],textarea{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-input[type=text]:focus,textarea:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
+input[type=text],input[type=email],input[type=tel],textarea{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+input[type=text]:focus,input[type=email]:focus,input[type=tel]:focus,textarea:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
 textarea{min-height:150px;resize:vertical;line-height:1.45}
 .count{text-align:right;font-size:13px;color:var(--muted);margin-top:4px}
 .ctx{font-size:14px;color:var(--muted);margin:0 0 16px}
 .done{display:grid;justify-items:center;text-align:center;padding:8px 0 4px}
 .done svg{width:76px;height:76px}
-.ring{stroke:var(--sky)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
+.ring{stroke:var(--sky)}.ring.wait,.hands{stroke:var(--soft)}
+.appr{text-align:center;margin:6px 4px 18px}.appr.apprbox{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--tint);border-radius:14px;padding:12px 14px;margin:0 0 14px}.appr.apprbox svg{flex:none;width:18px;height:18px;margin-top:2px}.appr.apprbox.ok{background:none;border:1.5px solid var(--line)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
 @keyframes draw{from{stroke-dashoffset:60}}
 @media (prefers-reduced-motion:reduce){.tick{animation:none}}
 .copy{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0 10px}
@@ -175,6 +176,9 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .ilink{font-size:14px;word-break:break-all;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;user-select:all;-webkit-user-select:all}
 .ibcount{margin:0 0 12px}
 .availnote{margin:0 0 10px}
+.emailbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.emailbox .addr{font-weight:600;word-break:break-all;user-select:all;-webkit-user-select:all}.emailbox .linklike{flex:none}
+.mailers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mailers .btn{min-width:0;padding-left:6px;padding-right:6px}
 .pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .tile{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -239,8 +243,8 @@ label .hint{font-weight:400}
 .mf{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.mf .match{margin:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .match{background:#FBE45B;color:#141414}}
 :root[data-theme=dark] .match{background:#FBE45B;color:#141414}
-.majpill{display:inline-flex;align-items:center;margin:0;padding:3px 10px;border-radius:999px;background:var(--plain);color:var(--ink);font-size:14px;font-weight:600}
-.match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
+.majpill{display:inline-flex;align-items:center;margin:0;padding:3px 10px;border-radius:14px;background:var(--plain);color:var(--ink);font-size:14px;font-weight:600}
+.match{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:3px 10px 3px 8px;border-radius:14px;background:var(--mark);color:#141414;font-size:14px;font-weight:600}
 .match svg{width:14px;height:14px}
 .via{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:14px;color:var(--soft)}
 .via svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--ink)}.via b{color:var(--ink)}
@@ -377,6 +381,7 @@ if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   <symbol id="ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v4h-9.5V4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
   <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 <script>
@@ -666,7 +671,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply", "inbox"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, cby:"", cval:"", autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -683,7 +688,8 @@ const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${TAG[
 // LinkedIn: accept "linkedin.com/in/name" with or without https/www, store one clean link. Anything else is rejected.
 const LI = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})/i;   // found anywhere, so LinkedIn's whole "share" message works too
 const liUrl = t => { const m = (t || "").trim().match(LI); return m ? `https://www.linkedin.com/in/${m[1]}` : null; };
-// When an alum can usually meet: days of the week plus mornings, afternoons or evenings. Students pick a 30-minute time from these.
+// When an alum can usually meet: days of the week plus mornings, afternoons or evenings. Students pick a 1-hour time from these.
+const MEET_MIN = 60;   // every meeting is an hour
 const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]];
 const PARTS = [{k: "morning", l: "Mornings", h: "9 AM to noon", t: ["09:00", "10:30"]},
                {k: "afternoon", l: "Afternoons", h: "noon to 5 PM", t: ["13:00", "15:00"]},
@@ -718,6 +724,9 @@ function isHoliday(d){
 }
 // Times another student already holds with a signed-up alum (from the sheet; names never come back, only times).
 const busyFor = a => new Set((a && a.sid && S.busy && S.busy[a.sid]) || []);
+const minsOf = t => { const [h, m] = String(t).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+// "2026-12-21 13:00" overlaps another taken time if they're on the same day and less than an hour apart.
+const overlapsAny = (date, time, taken) => [...taken].some(x => { const [d, t] = String(x).split(" "); return d === date && Math.abs(minsOf(t) - minsOf(time)) < MEET_MIN; });
 const busyAt = {};
 function loadBusy(a, force){
   if (!STORE_ON || !a || !a.sid || (!force && Date.now() - (busyAt[a.sid] || 0) < 30000)) return;
@@ -737,7 +746,7 @@ function slotsFor(a, span = 14){
     const d = new Date(base); d.setDate(base.getDate() + i);
     if (!av.days.includes(d.getDay()) || isHoliday(d)) continue;
     const taken = busyFor(a);
-    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t).filter(t => !taken.has(`${ymd(d)} ${t}`));
+    const times = PARTS.filter(p => partsOn(av, d.getDay()).includes(p.k)).flatMap(p => p.t).filter(t => !overlapsAny(ymd(d), t, taken));
     if (times.length) out.push({date: ymd(d), times});
   }
   return out;
@@ -853,6 +862,15 @@ function header(title, sub){
     ${mode}<h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}`;
 }
 
+// "Works in" pills: the field the student picked (highlighted), else the alum's first field;
+// a field they typed under Other gets its own pill, worded the same way ("Works in Higher education").
+function worksPills(a){
+  const m = matchField(a), preset = m || (a.areas || []).find(x => FIELD[x]), own = String(a.field || "").trim(), out = [];
+  if (m) out.push(`<p class="match">${ico("check")}Works in ${esc(FIELD[m])}</p>`);
+  else if (preset) out.push(`<p class="majpill">Works in ${esc(FIELD[preset])}</p>`);
+  if (own) out.push(`<p class="majpill">Works in ${esc(own)}</p>`);
+  return out.join("");
+}
 function card(a, from){
   const done = S.requested.has(a.name);
   const fit = (a.fit || []).filter(Boolean);
@@ -866,8 +884,8 @@ function card(a, from){
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
     <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(a.major)}`}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
-    ${from === "list" ? `<div class="mf"><p class="majpill">Majored in ${esc(a.major)}</p>${matchField(a) ? `<p class="match">${ico("check")}Works in ${esc(FIELD[matchField(a)])}</p>` : `<p class="majpill">Works in ${esc(FIELD[a.areas[0]] || "")}</p>`}</div>` : ""}
-    ${a.field ? `<p class="meta" style="margin:2px 0 0">Field: ${esc(a.field)}</p>` : ""}
+    ${from === "list" ? `<div class="mf"><p class="majpill">Majored in ${esc(a.major)}</p>${worksPills(a)}</div>`
+      : a.field ? `<p class="meta" style="margin:2px 0 0">Works in ${esc(a.field)}</p>` : ""}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     <p class="city">${ico("cal")}${esc(availText(a))}</p>
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
@@ -1066,7 +1084,7 @@ function missing(){
   const m = [];
   if (!S.year) m.push("your year");
   if (!S.offer) m.push("what you're asking about");
-  if (!S.first.trim()) m.push("your first name");
+  if (!S.first.trim()) m.push("your full name");
   if (!S.q.trim()) m.push("your questions");
   if (S.noneWork ? !S.freeNote.trim() : !S.slot) m.push(S.noneWork ? "when you're free" : "a time");
   return m;
@@ -1148,15 +1166,15 @@ function requestView(){
       <div class="field"><span class="lbl" id="ol">What are you asking about?${one ? "" : `<span class="hint">${esc(def)} is picked to start. Tap another to change it.</span>`}</span>
         <div class="chips" role="radiogroup" aria-labelledby="ol">${offers.map(o =>
           `<button type="button" class="chip" role="radio" data-act="offer" data-v="${esc(o)}" aria-checked="${S.offer === o}">${esc(o)}</button>`).join("")}</div></div>
-      <div class="field"><label for="fn">Your first name</label>
-        <input type="text" id="fn" maxlength="40" autocomplete="given-name" value="${esc(S.first)}"></div>
+      <div class="field"><label for="fn">Your full name</label>
+        <input type="text" id="fn" maxlength="60" autocomplete="name" value="${esc(S.first)}"></div>
       <div class="field"><label for="qs">Your questions for ${esc(first(a.name))}<span class="hint">Tap a question to add it, then edit or add your own.</span></label>
         <div class="starters" id="st"></div>
         <textarea id="qs" maxlength="500" placeholder="Type your own question, or tap one above.">${esc(S.q)}</textarea>
         <div class="count" id="qc">${S.q.length} / 500</div>
         <p class="tip" id="tip" hidden></p></div>
       <div id="rz"></div>
-      <div class="field" id="tf"><span class="lbl">Pick a time<span class="hint">From ${esc(first(a.name))}'s open times. 30 minutes.</span></span><div id="tw"></div></div>
+      <div class="field" id="tf"><span class="lbl">Pick a time<span class="hint">From ${esc(first(a.name))}'s open times. 1 hour.</span></span><div id="tw"></div></div>
       <p class="ctx" id="ctx"></p>
       <p class="mini nudgeline">In the real app, if ${esc(first(a.name))} hasn't answered in 3 days, YesList reminds ${esc(first(a.name))} and lets you know.</p>
       <button class="btn" id="send" type="submit">Send request</button>
@@ -1170,7 +1188,7 @@ function requestView(){
   drawStarters(); drawResume(); drawTimes(); updateSend(); drawCtx();
   $("f").addEventListener("submit", e => { e.preventDefault(); const miss = missing();
     if (miss.length){ FORM.tried = true; updateSend();
-      jumpTo(miss[0] === "your year" ? "yf" : miss[0] === "your first name" ? "fn" : miss[0] === "your questions" ? "qs" : miss[0] === "a time" ? "tf" : miss[0] === "when you're free" ? "fw" : "ol");
+      jumpTo(miss[0] === "your year" ? "yf" : miss[0] === "your full name" ? "fn" : miss[0] === "your questions" ? "qs" : miss[0] === "a time" ? "tf" : miss[0] === "when you're free" ? "fw" : "ol");
       track("form_missing", {first: miss[0], count: miss.length}); return; }
     S.last = {alum:a, offer:S.offer, first:S.first.trim(), q:S.q.trim(), ctx:fullContext(), fromSearch: S.from === "search",
               resume: RESUME_FOR.includes(S.offer) ? S.resume : null, resumeLater: RESUME_FOR.includes(S.offer) && !S.resume,
@@ -1184,6 +1202,9 @@ function requestView(){
     go("sent", true); });
 }
 
+// Waiting for approval: a clock in a dashed ring. It becomes the check mark once YesList approves the alum.
+const waitMark = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ring wait" cx="38" cy="38" r="34" fill="none" stroke-width="4" stroke-dasharray="7 6"/>
+  <path class="hands" d="M38 22v17l11 7" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
 const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ring" cx="38" cy="38" r="34" fill="none" stroke-width="4"/>
   <path class="tick" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
 
@@ -1198,9 +1219,9 @@ const icsFold = line => { const out = []; let rest = [...line]; out.push(rest.sp
 function reminder(kind, key){
   // The calendar only ever holds the meeting itself. The time the alum picked and the student confirmed. Reminders 3 days before and 2 hours before.
   const r = reqOf(key) || S.sent[0], m = r.meet;
-  if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: 30, alert: ["-P3D", "-PT2H"],
+  if (kind === "alum") return {title: `${m.type} with ${r.first || "a Xavier student"}, Xavier student`, start: meetDate(m), minutes: MEET_MIN, alert: ["-P3D", "-PT2H"],
     details: `${r.first || "A Xavier student"} asked about ${r.offer}.${m.note ? ` You wrote: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
-  return {title: `${m.type} with ${r.name}`, start: meetDate(m), minutes: 30, alert: m.remind === false ? [] : ["-P3D", "-PT2H"],
+  return {title: `${m.type} with ${r.name}`, start: meetDate(m), minutes: MEET_MIN, alert: m.remind === false ? [] : ["-P3D", "-PT2H"],
     details: `${m.type} with ${r.name}, ${r.job} at ${r.emp}.${m.note ? ` ${first(r.name)}: ${m.note}.` : ""} Set up through YesList. ${APP_URL}`};
 }
 const MTG_TYPES = ["Meeting", "Phone call", "Video call"];
@@ -1229,7 +1250,7 @@ function noteIssue(m){
 function noteLine(m, f){
   if (!m.note) return "";
   const note = m.note.trim(), mm = Object.assign({}, m, {note});
-  const hits = [phoneOf(mm), emailIn(note), m.type === "Video call" ? urlIn(note) : null].filter(Boolean).sort((a, b) => a.index - b.index)
+  const hits = [phoneOf(mm), m.type === "Video call" ? urlIn(note) : null].filter(Boolean).sort((a, b) => a.index - b.index)
     .filter((h, i, all) => i === 0 || h.index >= all[i - 1].index + all[i - 1].text.length);
   if (!hits.length) return `<p class="mnote">${f}: “${esc(note)}”</p>`;
   const link = h => `<a href="${esc(h.href)}"${h.href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(h.text)}</a>`;
@@ -1240,12 +1261,31 @@ function noteLine(m, f){
   return `<p class="mnote">${f}: “${out}${esc(note.slice(at))}”</p>`;
 }
 // How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
-function reachLine(m, f){
+// Email: show the address (people email from different places), a Copy button, and a choice of where to write from.
+function emailBlock(addr, f, m, lead){
+  const enc = encodeURIComponent, subj = `YesList: our ${(m.type || "meeting").toLowerCase()} on ${meetWhen(m)}`;
+  const own = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "Apple Mail" : "Mail app";
+  return `<p class="mini" style="margin:10px 0 6px">Need to reach ${f} before then? ${lead}</p>
+    <div class="emailbox"><span class="addr">${esc(addr)}</span><button type="button" class="linklike" data-act="copyemail" data-v="${esc(addr)}">Copy</button></div>
+    <p class="mini" style="margin:10px 0 6px">Write from:</p>
+    <div class="mailers">
+      <a class="btn ghost sm" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${enc(addr)}&amp;su=${enc(subj)}" target="_blank" rel="noopener noreferrer">Gmail</a>
+      <a class="btn ghost sm" href="https://outlook.office.com/mail/deeplink/compose?to=${enc(addr)}&amp;subject=${enc(subj)}" target="_blank" rel="noopener noreferrer">Outlook</a>
+      <a class="btn ghost sm" href="mailto:${esc(addr)}?subject=${enc(subj)}">${own}</a></div>`;
+}
+function reachLine(m, f, r){
+  const c = m.contact && m.contact.value ? m.contact : null;
+  if (c && c.by === "Phone"){ const tel = String(c.value).replace(/[^\d+]/g, "");
+    return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then? ${f} prefers a call or text.</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="tel:${esc(tel)}">Call ${f}</a><a class="btn ghost" href="sms:${esc(tel)}">Text ${f}</a></div>`; }
+  if (c && c.by === "Email") return emailBlock(c.value, f, m, `${f} prefers email:`);
   const ph = m.note ? phoneOf(Object.assign({}, m, {note: m.note.trim()})) : null, em = m.note ? emailIn(m.note) : null;
   if (ph) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(ph.href)}">Call ${f}</a><a class="btn ghost" href="${esc("sms:" + ph.href.slice(4))}">Text ${f}</a></div>`;
-  if (em) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
-      <div class="mrow reachrow"><a class="btn ghost" href="${esc(em.href)}">Email ${f}</a></div>`;
+  if (em) return emailBlock(em.text, f, m, `${f}'s email:`);
+  const a = r && alumOf(r), li = a && a.linkedin;
+  if (li) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+      <div class="mrow reachrow"><a class="btn ghost" href="${esc(li)}" target="_blank" rel="noopener noreferrer">${ico("ext")}Message ${f} on LinkedIn</a></div>`;
   return `<p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>`;
 }
 // 1. The alum answers on one of their own open days, never on a holiday.
@@ -1320,7 +1360,7 @@ function addToCalendar(kind, key){
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 const remindBox = (kind, lead) => `<div class="remind"><p class="rl">${lead}</p>${calBtns(kind)}</div>`;
-const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}" data-k="${esc(key)}">${ico("cal")}Add to phone calendar</button>
+const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" class="btn ghost sm" data-act="cal" data-v="${kind}" data-k="${esc(key)}">${ico("cal")}Add to Apple Calendar</button>
   <a class="btn ghost sm" data-act="gcal" data-v="${kind}" data-k="${esc(key)}" href="${esc(googleLink(reminder(kind, key)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div>`;
 
 function sentView(){
@@ -1367,7 +1407,7 @@ function reqCard(r){
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
       ${!r.real && !r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
-      ${reachLine(m, f)}
+      ${reachLine(m, f, r)}
       ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
   else if (r.status === "move"){
     const nud = nudged(r), o = r.moveFrom || m;
@@ -1397,7 +1437,7 @@ function reqCard(r){
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
   return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
 }
-// Reschedule a confirmed meeting: pick a new 30-minute time from the alum's open times (not the current one), or say when you're free.
+// Reschedule a confirmed meeting: pick a new 1-hour time from the alum's open times (not the current one), or say when you're free.
 function mvBox(r){
   const f = esc(first(r.name)), k = esc(r.name), a = ALUMNI.find(x => x.name === r.name), mv = S.mv, cur = r.meet;
   const days = a ? slotsFor(a).map(x => ({date: x.date, times: x.times.filter(t => !(x.date === cur.date && t === cur.time))})).filter(x => x.times.length) : [];
@@ -1405,7 +1445,7 @@ function mvBox(r){
   if (!days.some(x => x.date === mv.day)) mv.day = mv.slot ? mv.slot.date : (days[0] && days[0].date);
   const day = days.find(x => x.date === mv.day), on = (d, t) => !mv.none && mv.slot && mv.slot.date === d && mv.slot.time === t;
   const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
-  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 30 minutes. ${f} confirms it.</span></p>
+  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 1 hour. ${f} confirms it.</span></p>
     ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="mvday" data-v="${x.date}" aria-checked="${x.date === mv.day}">
         <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
       ${day && !mv.none ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="mvslot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}
@@ -1475,6 +1515,7 @@ function replyView(){
       <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
+    ${r.inbox && S.inboxAlum && S.inboxAlum.contact ? `<p class="mini" style="margin:0 0 10px">When you say yes, ${esc(r.first || "the student")} gets your ${S.inboxAlum.contact.by === "Phone" ? "phone number" : "email"} so they can reach you before the meeting.</p>` : ""}
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       ${move ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
     ${r.inbox ? "" : `<p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`}`;
@@ -1516,6 +1557,10 @@ function needJoin(){
   if (!d.at.trim()) add("your employer", "je");
   if (!d.city.trim()) add("your city", "jc");
   if (!liUrl(d.linkedin)) add(d.linkedin.trim() ? "a LinkedIn link like linkedin.com/in/yourname" : "your LinkedIn link", "jl");
+  const cv = (d.cval || "").trim();
+  if (!d.cby) add("how students can reach you", "jcf");
+  else if (d.cby === "Email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cv)) add(cv ? "an email like name@example.com" : "your email", "jcv");
+  else if (d.cby === "Phone" && cv.replace(/\D/g, "").length < 10) add(cv ? "a 10-digit phone number" : "your phone number", "jcv");
   if (!d.areas.length && !d.other) add("the kind of work you do", "ja");
   if (d.other && !d.otherText.trim()) add("your field (or untick Other)", "jot");
   if (!d.helps.length) add("at least one major you'll help", "jhq");
@@ -1530,7 +1575,7 @@ function draftAlum(){
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
-          linkedin: liUrl(d.linkedin) || "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
+          linkedin: liUrl(d.linkedin) || "", "Contact by": d.cby || "", Email: d.cby === "Email" ? (d.cval || "").trim() : "", Phone: d.cby === "Phone" ? (d.cval || "").trim() : "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
             parts: PARTS.map(p => p.k).filter(k => (d.days || []).some(n => ((d.times || {})[n] || []).includes(k)))}};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
@@ -1564,6 +1609,10 @@ function joinView(){
         <button type="button" class="btn ghost sm" id="lip2" data-act="lipaste"${d.liPending && !liUrl(d.linkedin) ? " hidden" : ""}>Paste my link</button></div>
       <input type="text" id="jl" maxlength="300" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname" value="${esc(d.linkedin)}">
       <p class="mini" id="liok" aria-live="polite"></p></div>
+    <div class="field" id="jcf"><span class="lbl" id="jcbl">How should students reach you before a meeting?<span class="hint">Students only see this after you say yes to their request.</span></span>
+      <div class="chipset" role="radiogroup" aria-labelledby="jcbl">${[["Email", "Email"], ["Phone", "Phone (call or text)"]].map(([v, l]) =>
+        `<button type="button" class="chip" role="radio" data-act="jcby" data-v="${v}" aria-checked="${d.cby === v}">${l}</button>`).join("")}</div>
+      <div id="jcw"></div></div>
     <div class="field"><span class="lbl">What kind of work do you do?<span class="hint">Pick up to 3. Students searching by career interest find you this way. Not listed? Tap Other and type it.</span></span>
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
     <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Your major is added for you. Type to add any others. Students in these majors see your card.</span></span>
@@ -1579,7 +1628,7 @@ function joinView(){
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
         `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
-    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 30-minute time from these when they ask.</span></span>
+    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 1-hour time from these when they ask.</span></span>
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
       <div id="jtimes"></div>
@@ -1607,7 +1656,15 @@ function joinView(){
   $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
     if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length, fields: m.map(x => x.id).join(",")}); return; }
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
-  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); updateJoin();
+  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); drawContact(); updateJoin();
+}
+// Email or phone box for how students reach the alum (shown once they pick which).
+function drawContact(){
+  const d = S.draft, w = $("jcw"); if (!w) return;
+  if (!d.cby){ w.innerHTML = ""; return; }
+  const ph = d.cby === "Phone";
+  w.innerHTML = `<label class="sr" for="jcv">${ph ? "Phone number" : "Email"}</label><input type="${ph ? "tel" : "email"}" id="jcv" style="margin-top:10px" inputmode="${ph ? "tel" : "email"}" autocomplete="${ph ? "tel" : "email"}" autocapitalize="off" spellcheck="false" maxlength="80" value="${esc(d.cval || "")}">`;
+  $("jcv").addEventListener("input", e => { S.draft.cval = e.target.value; updateJoin(); });
 }
 // Major they graduated with: type, then pick from matches. A major not on today's list is kept as typed.
 // Alumni can say they'll help any business major, or any major at all.
@@ -1868,7 +1925,9 @@ function inboxView(){
   if (!S.inbox){ view.innerHTML = st === "error" ? `<div class="empty">Couldn't reach YesList. Check your connection, then try again.</div>
       <div class="stack"><button class="btn" data-act="ibrefresh">Try again</button></div>` : `<div class="empty">Loading your requests…</div>`; return; }
   const due = list.filter(r => alumTurn(r.status)).length;
-  view.innerHTML = `${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
+  const appr = a && a.approved === false ? `<p class="appr apprbox" role="status">${ico("clock")}<span><b>Waiting for approval.</b> Students can't see your card yet. YesList checks each sign-up, usually within a day.</span></p>`
+    : a && a.approved ? `<p class="appr apprbox ok" role="status">${ico("check")}<span><b>Approved.</b> Students can find you.</span></p>` : "";
+  view.innerHTML = `${appr}${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
       <div class="cards">${list.map(inboxCard).join("")}</div>`
     : `<div class="empty">No requests yet. When a student asks you, it shows up here. Keep this link saved.</div>`}
     <div class="stack"><button class="btn ghost" data-act="ibrefresh">Check for new requests</button></div>
@@ -1897,13 +1956,17 @@ function inboxCard(r){
 }
 function joinedView(){
   const a = S.joined;
-  header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
-  view.innerHTML = `${tick}
+  if (a.inbox){
+    const ok = !!a.approved;
+    header(`Thanks, ${first(a.name)}`, ok ? `You're approved. Students in ${helpCount(a)} can now send you requests.` : "Your sign-up is in. Next, YesList approves it.");
+    if (!ok) watchApproval();
+  } else header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
+  view.innerHTML = `${a.inbox ? (a.approved ? `${tick}<p class="appr ok" role="status"><b>Approved.</b> Students can find you now.</p>`
+      : `${waitMark}<p class="appr" role="status"><b>Waiting for approval.</b> YesList checks each sign-up, usually within a day. This turns into a check mark once you're approved, here and at the top of your inbox.</p>`) : tick}
     ${a.inbox ? `<div class="ibsave"><p><b>Save your inbox link.</b> It's where you see students' requests and answer them. In the real app, YesList emails it to you.</p>
       <p class="ilink" id="ilink">${esc(inboxLink(a.inbox))}</p>
       <div class="rbtns"><button type="button" class="btn sm" data-act="ibcopy">Copy my inbox link</button><button type="button" class="btn ghost sm" data-act="ibopen">Open my inbox</button></div>
-      <p class="mini" style="margin:10px 0 0">Keep it private. Anyone with this link can see your requests.</p></div>
-    <p class="mini" style="text-align:center;margin:0 4px 18px">Students see your card once YesList approves it.</p>`
+      <p class="mini" style="margin:10px 0 0">Keep it private. Anyone with this link can see your requests.</p></div>`
     : `<p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>`}
     <div class="stack"><button class="btn" data-act="seeasstudent">See your card as a student</button>
       <button class="btn ghost" data-act="home">Back to start</button></div>`;
@@ -1946,6 +2009,9 @@ document.addEventListener("click", e => {
       track("alum_keep_time", {inbox: !!r.inbox}); if (r.inbox){ sendAnswer(r, before); break; }
       S.reply = null; S.flash = r.name; save(); history.back(); break; }
     case "ibanswer": S.replyTo = v; S.reply = null; go("reply"); break;
+    case "copyemail": { const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy"; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done).catch(() => selectText(t.previousElementSibling));
+      else selectText(t.previousElementSibling); track("copy_email"); break; }
     case "pgrefresh": loadProgram(); track("program_refresh"); break;
     case "ibrefresh": S.inboxState = S.inbox ? "ok" : "loading"; if (!S.inbox) render(); loadInbox(); track("inbox_refresh"); break;
     case "ibopen": if (S.joined && S.joined.inbox){ S.inboxCode = S.joined.inbox; S.inbox = null; S.inboxState = "loading"; go("inbox"); loadInbox(); track("inbox_open", {from: "joined"}); } break;
@@ -2010,6 +2076,8 @@ document.addEventListener("click", e => {
     case "restart": S.major = null; S.areas = []; S.workIn = []; S.anyMajor = false; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
+    case "jcby": { if (d.cby !== v){ d.cby = v; d.cval = ""; } t.parentElement.querySelectorAll("[data-act=jcby]").forEach(b => b.setAttribute("aria-checked", b === t));
+      drawContact(); const cvi = $("jcv"); if (cvi) cvi.focus(); updateJoin(); save(); break; }
     case "jday": { const n = +v, i = d.days.indexOf(n); d.times = d.times || {};
       if (i >= 0){ d.days.splice(i, 1); delete d.times[n]; } else { d.days.push(n); d.times[n] = d.times[n] || []; }
       t.setAttribute("aria-checked", i < 0); drawDayTimes(); updateJoin(); save(); break; }
@@ -2122,7 +2190,9 @@ function loadInbox(){
   if (!S.inbox) S.inboxState = "loading";
   fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(x => x.json()).then(j => {
     if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
-    const a = alumFromRow(j.alum); S.inboxAlum = {name: a.name};
+    const a = alumFromRow(j.alum), cby = String(j.alum["Contact by"] || ""), cval = String(j.alum[cby] || "").trim();
+    S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null,
+      approved: String(j.alum.Approved || "").trim().toLowerCase() === "yes"};
     const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
     S.inbox = (j.requests || []).map(row => { const st = parseJSON(row.State) || {};
       return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
@@ -2139,8 +2209,26 @@ function heldTimes(x){
   if (x.status === "move") return at(x.slot).concat(at(x.moveFrom));
   return [];
 }
-const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && heldTimes(x).includes(`${date} ${time}`)) || null;
+const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && overlapsAny(date, time, heldTimes(x))) || null;
 // The alum's answer goes back to the sheet, checked against their inbox code.
+// After sign-up: look for approval every 20 s while this screen is open, so the clock turns into a check mark.
+let approvalTimer = null;
+function checkApproval(){
+  const a = S.joined; if (!a || !a.inbox || a.approved || !STORE_ON) return Promise.resolve(false);
+  return fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(a.inbox)}`).then(x => x.json()).then(j => {
+    const yes = !!(j && j.ok && j.alum && String(j.alum.Approved || "").trim().toLowerCase() === "yes");
+    if (yes){ a.approved = true; track("alum_approved_seen"); save(); if (S.view === "joined") render(); }
+    return yes;
+  }).catch(() => false);
+}
+function watchApproval(){
+  if (approvalTimer) return;
+  approvalTimer = setInterval(() => {
+    if (S.view !== "joined" || !S.joined || S.joined.approved){ clearInterval(approvalTimer); approvalTimer = null; return; }
+    if (document.visibilityState === "visible") checkApproval();
+  }, 20000);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.view === "joined") checkApproval(); });
 // A sign-up is saved, then checked: if the reply is lost, look the alum up by their inbox code before sending again.
 function signupLanded(code){
   if (!code) return Promise.resolve(null);
@@ -2164,6 +2252,8 @@ function answerLanded(r){
 }
 const wait = ms => new Promise(res => setTimeout(res, ms));
 function sendAnswer(r, before){
+  const ct = S.inboxAlum && S.inboxAlum.contact;   // a yes passes on how the student can reach the alum
+  if (ct && ["yes", "confirmed"].includes(r.status) && r.meet) r.meet = Object.assign({}, r.meet, {contact: ct});
   view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; });
   const yb = view.querySelector("[data-act=alumyes]"); if (yb) yb.textContent = "Sending…";
   const msg0 = $("mnmsg"); if (msg0) msg0.textContent = "";
