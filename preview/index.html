@@ -199,6 +199,10 @@ table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
 .pgroom{margin:0}.metq{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint)}.metq p{margin:0 0 10px}.metgate .metq{margin-top:0}
+.metpop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.metsheet{background:var(--bg);color:var(--ink);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:440px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.metsheet h2{font-size:24px;margin:0 0 16px}.metsheet .stack{margin:0}.metsheet .linklike{justify-self:center;margin-top:4px}
+@media (min-width:600px){.metpop{align-items:center}}
 .metdone{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:600}.metdone svg{width:16px;height:16px}.tile.soon{grid-column:1/-1;border-style:dashed;background:none}
 .flagcell{flex:1}table.bars tr.subrow td{display:table-cell;padding:0 0 10px;font-size:14px;color:var(--soft)}table.bars tr:has(+ tr.subrow) th,table.bars tr:has(+ tr.subrow) td{padding-bottom:2px}.flagcell .pill.need{margin:0;white-space:nowrap}.pgtake{margin:0 0 10px}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
@@ -1347,11 +1351,43 @@ const nudged = r => (!r.status || ["wait", "again", "move"].includes(r.status)) 
 function meetDate(m){ const [y, mo, da] = m.date.split("-").map(Number), [h, mi] = m.time.split(":").map(Number); return new Date(y, mo - 1, da, h || 0, mi || 0); }
 const meetWhen = m => `${fmtDay(meetDate(m))} at ${fmtTime(meetDate(m))}`;
 const meetLine = m => `${m.type} on ${meetWhen(m)}`;
+// When a student opens YesList and a meeting is over, the question pops up over the screen (after the opening animation).
+// "Not now" closes it for this visit; they still answer before their next request.
+let metPopOff = false;
+const POP_VIEWS = ["welcome", "majors", "interests", "where", "alumni", "sent", "mine"];   // never over the request form, an inbox or the program view
+function askMetSoon(){
+  const tryIt = (n = 0) => {
+    if (document.getElementById("splash") && !document.documentElement.classList.contains("nosplash")) return n < 40 && setTimeout(() => tryIt(n + 1), 250);
+    showMetPop();
+  };
+  setTimeout(tryIt, 300);
+}
+function showMetPop(){
+  const r = metOwed(), old = document.getElementById("metpop");
+  if (!r || metPopOff || !POP_VIEWS.includes(S.view)){ if (old && !r) old.remove(); return; }
+  if (old) old.remove();
+  const el = document.createElement("div"); el.id = "metpop"; el.className = "metpop";
+  el.innerHTML = `<div class="metsheet" role="dialog" aria-modal="true" aria-labelledby="metph">
+    <p class="mini" style="margin:0 0 4px">Your ${esc(r.meet.type.toLowerCase())} was ${esc(meetWhen(r.meet))}.</p>
+    <h2 id="metph">Did you meet with ${esc(first(r.name))}?</h2>
+    <div class="stack"><button type="button" class="btn" data-act="met" data-v="${esc(metKey(r))}" data-m="yes" data-side="student">Yes, we met</button>
+      <button type="button" class="btn ghost" data-act="met" data-v="${esc(metKey(r))}" data-m="no" data-side="student">No</button>
+      <button type="button" class="linklike" data-act="metlater">Not now</button></div>
+    <p class="mini" style="margin:12px 0 0">One tap. It helps the mentoring program see what's working.</p></div>`;
+  document.body.appendChild(el);
+  track("met_popup");
+  setTimeout(() => { const b = el.querySelector(".btn"); if (b) b.focus(); }, 30);
+}
+document.addEventListener("click", e => { if (e.target.id === "metpop" || e.target.closest("[data-act=metlater]")){ metPopOff = true; const p = document.getElementById("metpop"); if (p) p.remove(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("metpop")){ metPopOff = true; document.getElementById("metpop").remove(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(showMetPop, 400); });
 // "Did you meet?": asked once a confirmed meeting's hour is over, of the student and of the alum. Either yes counts as held.
 const meetOver = r => r.status === "confirmed" && r.meet && r.meet.date && r.meet.time && Date.now() > meetDate(r.meet).getTime() + MEET_MIN * 6e4;
+const metKey = r => !r.inbox && r.sid ? "sid:" + r.sid : keyOf(r);
+const metReq = v => String(v).startsWith("sid:") ? (S.sent.find(x => x.sid === v.slice(4)) || null) : reqOf(v);
 const metOwed = () => S.sent.find(r => meetOver(r) && !r.met) || null;
 function metBox(r, side){
-  const who = side === "alum" ? esc(r.first || "the student") : esc(first(r.name)), k = esc(keyOf(r)), mine = side === "alum" ? r.metAlum : r.met;
+  const who = side === "alum" ? esc(r.first || "the student") : esc(first(r.name)), k = esc(metKey(r)), mine = side === "alum" ? r.metAlum : r.met;
   if (mine) return `<p class="metdone">${mine === "yes" ? `${ico("check")}You met` : "You said it didn't happen"}</p>`;
   return `<div class="metq"><p><b>Did you meet with ${who}?</b></p>
     <div class="mrow"><button type="button" class="btn sm" data-act="met" data-v="${k}" data-m="yes" data-side="${side}">Yes, we met</button>
@@ -1856,7 +1892,11 @@ function programStats(P){
   const arr = v => Array.isArray(v) ? v : (parseJSON(v) || []);
   const sent = reqs.length, answered = reqs.filter(r => any(r, ["yes", "confirmed", "no", "again", "move"])).length;
   const yes = reqs.filter(r => any(r, ["yes", "confirmed", "again", "move"])).length, met = reqs.filter(r => ["confirmed", "move"].includes(r.status)).length;
-  const hasHeld = reqs.some(r => "held" in r), held = reqs.filter(r => r.held === true).length;
+  // Confirmed meetings, once their hour is over: held (either side said yes), didn't happen (a no, and no yes), or not answered yet.
+  const hasHeld = reqs.some(r => "met" in r), metAns = r => r.met === "yes" || r.held === true ? "yes" : r.met === "no" ? "no" : "";
+  const overAt = r => { const m = /^(\d{4}-\d{2}-\d{2}) (\d{1,2}:\d{2})$/.exec(String(r.when || "")); return m ? meetDate({date: m[1], time: m[2]}).getTime() + MEET_MIN * 6e4 : NaN; };
+  const done = reqs.filter(r => metAns(r) || (r.status === "confirmed" && overAt(r) < Date.now()));
+  const held = done.filter(r => metAns(r) === "yes").length, notHeld = done.filter(r => metAns(r) === "no").length, unanswered = done.filter(r => !metAns(r)).length;
   const ctx = reqs.map(r => readCtx(r.ctx));
   const byYear = YEARS.map(y => [y, ctx.filter(c => c.year === y).length]).concat([["Not given", ctx.filter(c => !c.year).length]]);
   const helpsMajor = (a, m) => { const h = arr(a.helps); return h.includes(m) || h.includes(ANY_MAJOR) || (h.includes(ANY_BIZ) && BUSINESS_MAJORS.includes(m)); };
@@ -1880,7 +1920,7 @@ function programStats(P){
   const flag = x => x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : "";
   const mentorsBy = supply.map(x => ({label: x.major, n: x.mentors, flag: flag(x), need: x.need}))
     .sort((a, b) => (b.need - a.need) || (b.n - a.n) || a.label.localeCompare(b.label));
-  return {sent, answered, yes, met, hasHeld, held, waiting, byYear, byMajor, mentorsBy, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
+  return {sent, answered, yes, met, hasHeld, held, notHeld, unanswered, waiting, byYear, byMajor, mentorsBy, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
     mentors: mentors.length, waitingOk, open: room.reduce((x, y) => x + y, 0), full: room.filter(x => x === 0).length};
 }
 const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
@@ -1912,7 +1952,7 @@ function programView(){
   const k = programStats(S.program), maxYear = Math.max(1, ...k.byYear.map(([, n]) => n));
   const tile = (label, value, note) => `<div class="tile"><p class="tl">${label}</p><p class="tv">${value}</p>${note ? `<p class="tn">${note}</p>` : ""}</div>`;
   view.innerHTML = `<section class="pg">
-    <div class="hero"><p class="hv">${k.met}</p><p class="hl">${k.met === 1 ? "meeting" : "meetings"} set up between students and mentors</p>${k.hasHeld ? `<p class="hheld"><b>${k.held} held so far.</b> The student or the mentor said they met.</p>` : ""}</div>
+    <div class="hero"><p class="hv">${k.met}</p><p class="hl">${k.met === 1 ? "meeting" : "meetings"} set up between students and mentors</p></div>
     <div class="tiles">
       ${tile("Requests sent", k.sent)}
       ${tile("Requests answered", pct(k.answered, k.sent), `${k.answered} of ${k.sent}${k.waiting ? `. ${k.waiting} waiting for a mentor` : ""}`)}
@@ -1920,6 +1960,9 @@ function programView(){
       ${tile("Mentors on YesList", k.mentors, k.waitingOk ? `${k.waitingOk} waiting for approval` : "")}
       <div class="tile soon"><p class="tl">Students on YesList</p><p class="tv">–</p><p class="tn">Turns on with Xavier sign-in, so each student is counted once.</p></div>
     </div>
+    ${k.hasHeld ? `<h2 class="pgh">Confirmed meetings</h2>
+    <p class="mini pgs">Meetings whose time has passed. After each one, the student and the mentor are asked "Did you meet?" A yes from either counts as held.</p>
+    ${barList("Confirmed meetings", [{label: "Meetings held", n: k.held}, {label: "Didn't happen", n: k.notHeld}, {label: "Not answered yet", n: k.unanswered}], ["meeting", "meetings"])}` : ""}
     <h2 class="pgh">Who's reaching out</h2>
     <p class="mini pgs">Requests by class year.</p>
     ${barList("Requests by class year", k.byYear.filter(([y, n]) => n || y !== "Not given").map(([label, n]) => ({label, n})), ["request", "requests"])}
@@ -2052,12 +2095,13 @@ document.addEventListener("click", e => {
       r.keptOld = false; r.direct = false; r.alumLater = false; r.skip = false; r.againAt = null; r.againNote = "";
       if (S.reply && S.reply.for === r.name) S.reply = null;
       S.mv = null; S.flash = r.name; track("reschedule_send", {time: r.slot ? "picked" : "none_work"}); save(); render(); break; }
-    case "met": { const r = reqOf(v); if (!r) break; const ans = t.dataset.m === "yes" ? "yes" : "no", alum = t.dataset.side === "alum";
+    case "met": { const r = metReq(v); if (!r) break; const ans = t.dataset.m === "yes" ? "yes" : "no", alum = t.dataset.side === "alum";
       if (alum) r.metAlum = ans; else r.met = ans;
       track("met_answer", {side: alum ? "alum" : "student", met: ans});
       if (r.sid && STORE_ON){ const send = () => store("request", {[alum ? "Met (alum)" : "Met (student)"]: ans}, Object.assign({action: "update", id: r.sid}, alum ? {code: S.inboxCode} : {}));
         send().then(ok => ok || wait(1500).then(send)); }
-      save(); render(); break; }
+      const pop = document.getElementById("metpop"); if (pop) pop.remove();
+      save(); render(); if (!alum) setTimeout(showMetPop, 200); break; }
     case "confirm": { const r = reqOf(v); if (!r) break; r.status = "confirmed"; S.flash = r.name;
       if (r.meet.remind !== false){ addToCalendar("meeting", r.name); track("add_reminder", {kind: "meeting", cal: "file", auto: true}); }
       track("meet_confirm", {type: r.meet.type, remind: r.meet.remind !== false, alum_later: !!r.alumLater}); save(); render(); break; }
@@ -2146,7 +2190,9 @@ document.addEventListener("click", e => {
 
 function selectText(el){ if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 // Keep this tab's place if the phone reloads the page (iPhones often do when you switch apps).
-// Stored only in this tab (sessionStorage): it never leaves the phone and is gone when the tab closes.
+// Stored only in this tab (sessionStorage) and gone when the tab closes. A student's real requests are also kept
+// on this phone (localStorage, see DEVICE_KEY) so YesList still knows them next time. Safari clears that after
+// 7 days of browsing without visiting YesList; Xavier sign-in is the lasting fix.
 const KEY = "yeslist-tab";
 /* ---------- Storage (test): a Google Sheet behind Yohan's Apps Script web app ----------
    Test data only until Xavier IT says where real student and alumni data may live.
@@ -2225,10 +2271,11 @@ function loadInbox(){
       return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
         st, {name: a.name, job: a.job, emp: a.at, sid: row.Id, status: st.status || row.Status || "wait", time: st.time || row.Received, inbox: true,
           metAlum: ["yes", "no"].includes(String(row["Met (alum)"] || "").toLowerCase()) ? String(row["Met (alum)"]).toLowerCase() : ""}); })
-      .sort((x, y) => (alumTurn(y.status) - alumTurn(x.status)) || (new Date(y.time) - new Date(x.time)));
+      .sort((x, y) => (ibNeeds(y) - ibNeeds(x)) || (new Date(y.time) - new Date(x.time)));
     S.inboxState = "ok"; save(); if (["inbox", "reply"].includes(S.view)) render();
   }).catch(() => { S.inboxState = S.inbox ? "ok" : "error"; if (S.view === "inbox") render(); });
 }
+const ibNeeds = x => alumTurn(x.status) || (meetOver(x) && !x.metAlum);
 // Times a request holds: the student's pick while waiting, the meeting once there's a yes, both while moving.
 function heldTimes(x){
   const at = t => t && t.date && t.time ? [`${t.date} ${t.time}`] : [];
@@ -2322,8 +2369,28 @@ function loadStoredAlumni(){
   }).catch(() => {});
 }
 
+// This phone remembers a student's real requests (the ones saved to YesList), so they're still there when the
+// student opens YesList again days later, in a new tab. Not an account: another phone or cleared browser data starts fresh.
+const DEVICE_KEY = "yeslist-mine";
+function rememberDevice(){
+  try {
+    let had = []; try { had = (JSON.parse(localStorage.getItem(DEVICE_KEY) || "null") || {}).sent || []; } catch (e) {}
+    const mine = S.sent.filter(r => r.real && r.sid).map(r => Object.assign({}, r, {time: +r.time}));
+    const keep = had.filter(r => r && r.sid && !mine.some(x => x.sid === r.sid));
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: keep.concat(mine).slice(-30)}));
+  } catch (e) {}
+}
+function recallDevice(){
+  let d; try { d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null"); } catch (e) { d = null; }
+  if (!d || !Array.isArray(d.sent)) return;
+  d.sent.forEach(r => {
+    if (!r || !r.sid || S.sent.some(x => x.sid === r.sid)) return;
+    S.sent.push(Object.assign({}, r, {time: new Date(r.time)}));
+    if (r.name && !["no", "cancelled"].includes(r.status)) S.requested.add(r.name);
+  });
+}
 function save(){
-  syncRequests();
+  syncRequests(); rememberDevice();
   try {
     sessionStorage.setItem(KEY, JSON.stringify({v: S.view, search: S.search, major: S.major, areas: S.areas,
       alum: S.alum && S.alum.name, from: S.from, offer: S.offer, first: S.first, year: S.year, q: S.q, resume: S.resume,
@@ -2355,6 +2422,7 @@ const startRaw = location.hash.slice(1), ibm = /^inbox=([A-Za-z0-9_-]{16,})$/.ex
 const start = ibm ? "inbox" : pgm ? "program" : startRaw;
 loadStoredAlumni();
 const was = restore();
+recallDevice();
 if (pgm) S.programCode = pgm[1];
 if (ibm && ibm[1] !== S.inboxCode){ S.inboxCode = ibm[1]; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; }
 const back = was && start === was && valid(was) && was !== "welcome";
@@ -2372,6 +2440,7 @@ else {
 if (S.inboxCode && ["inbox", "reply"].includes(S.view)) loadInbox();
 if (S.programCode && S.view === "program") loadProgram();
 pullAnswers(true);
+askMetSoon();
 }
 </script>
 </body>
