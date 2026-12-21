@@ -1849,9 +1849,9 @@ function programView(){
     <h2 class="pgh">Requests by major</h2>
     <p class="mini pgs">The student's major on each request, and their class year.</p>
     ${k.byMajor.length ? barList("Requests by major", k.byMajor, ["request", "requests"]) : `<div class="empty">No requests yet.</div>`}
-    <h2 class="pgh">Mentors by major</h2>
-    <p class="mini pgs">How many mentors said they'll help students in each major.</p>
-    ${k.mentorsBy.length ? barList("Mentors by major", k.mentorsBy, ["mentor", "mentors"]) : `<div class="empty">No mentors yet.</div>`}
+    <h2 class="pgh">Mentor coverage</h2>
+    <p class="mini pgs">Mentors for each major.</p>
+    ${k.mentorsBy.length ? barList("Mentor coverage", k.mentorsBy, ["mentor", "mentors"]) : `<div class="empty">No mentors yet.</div>`}
     <h2 class="pgh">Mentors no one has asked yet</h2>
     ${k.unasked.length ? `<p class="mini pgs">They said yes but haven't heard from a student. A note from the program could point students their way.</p>
       <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">Every mentor has had at least one request.</p>`}
