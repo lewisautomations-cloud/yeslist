@@ -95,7 +95,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.45}
 .done{display:grid;justify-items:center;text-align:center;padding:8px 0 4px}
 .done svg{width:76px;height:76px}
 .ring{stroke:var(--sky)}.ring.wait,.hands{stroke:var(--soft)}
-.appr{text-align:center;margin:6px 4px 18px}.appr.box{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--tint);border-radius:14px;padding:12px 14px;margin:0 0 14px}.appr.box svg{flex:none;width:18px;height:18px;margin-top:2px}.appr.box.ok{background:none;border:1.5px solid var(--line)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
+.appr{text-align:center;margin:6px 4px 18px}.appr.apprbox{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--tint);border-radius:14px;padding:12px 14px;margin:0 0 14px}.appr.apprbox svg{flex:none;width:18px;height:18px;margin-top:2px}.appr.apprbox.ok{background:none;border:1.5px solid var(--line)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
 @keyframes draw{from{stroke-dashoffset:60}}
 @media (prefers-reduced-motion:reduce){.tick{animation:none}}
 .copy{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0 10px}
@@ -1921,8 +1921,8 @@ function inboxView(){
   if (!S.inbox){ view.innerHTML = st === "error" ? `<div class="empty">Couldn't reach YesList. Check your connection, then try again.</div>
       <div class="stack"><button class="btn" data-act="ibrefresh">Try again</button></div>` : `<div class="empty">Loading your requests…</div>`; return; }
   const due = list.filter(r => alumTurn(r.status)).length;
-  const appr = a && a.approved === false ? `<p class="appr box" role="status">${ico("clock")}<span><b>Waiting for approval.</b> Students can't see your card yet. YesList checks each sign-up, usually within a day.</span></p>`
-    : a && a.approved ? `<p class="appr box ok" role="status">${ico("check")}<span><b>Approved.</b> Students can find you.</span></p>` : "";
+  const appr = a && a.approved === false ? `<p class="appr apprbox" role="status">${ico("clock")}<span><b>Waiting for approval.</b> Students can't see your card yet. YesList checks each sign-up, usually within a day.</span></p>`
+    : a && a.approved ? `<p class="appr apprbox ok" role="status">${ico("check")}<span><b>Approved.</b> Students can find you.</span></p>` : "";
   view.innerHTML = `${appr}${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
       <div class="cards">${list.map(inboxCard).join("")}</div>`
     : `<div class="empty">No requests yet. When a student asks you, it shows up here. Keep this link saved.</div>`}
