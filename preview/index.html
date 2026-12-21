@@ -94,7 +94,8 @@ textarea{min-height:150px;resize:vertical;line-height:1.45}
 .ctx{font-size:14px;color:var(--muted);margin:0 0 16px}
 .done{display:grid;justify-items:center;text-align:center;padding:8px 0 4px}
 .done svg{width:76px;height:76px}
-.ring{stroke:var(--sky)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
+.ring{stroke:var(--sky)}.ring.wait,.hands{stroke:var(--soft)}
+.appr{text-align:center;margin:6px 4px 18px}.appr.box{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--tint);border-radius:14px;padding:12px 14px;margin:0 0 14px}.appr.box svg{flex:none;width:18px;height:18px;margin-top:2px}.appr.box.ok{background:none;border:1.5px solid var(--line)}.tick{stroke:var(--sky);stroke-dasharray:60;stroke-dashoffset:0;animation:draw .5s ease-out .1s both}
 @keyframes draw{from{stroke-dashoffset:60}}
 @media (prefers-reduced-motion:reduce){.tick{animation:none}}
 .copy{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0 10px}
@@ -380,6 +381,7 @@ if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   <symbol id="ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v4h-9.5V4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
   <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 <script>
@@ -1187,6 +1189,9 @@ function requestView(){
     go("sent", true); });
 }
 
+// Waiting for approval: a clock in a dashed ring. It becomes the check mark once YesList approves the alum.
+const waitMark = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ring wait" cx="38" cy="38" r="34" fill="none" stroke-width="4" stroke-dasharray="7 6"/>
+  <path class="hands" d="M38 22v17l11 7" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
 const tick = `<div class="done"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ring" cx="38" cy="38" r="34" fill="none" stroke-width="4"/>
   <path class="tick" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
 
@@ -1907,7 +1912,9 @@ function inboxView(){
   if (!S.inbox){ view.innerHTML = st === "error" ? `<div class="empty">Couldn't reach YesList. Check your connection, then try again.</div>
       <div class="stack"><button class="btn" data-act="ibrefresh">Try again</button></div>` : `<div class="empty">Loading your requests…</div>`; return; }
   const due = list.filter(r => alumTurn(r.status)).length;
-  view.innerHTML = `${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
+  const appr = a && a.approved === false ? `<p class="appr box" role="status">${ico("clock")}<span><b>Waiting for approval.</b> Students can't see your card yet. YesList checks each sign-up, usually within a day.</span></p>`
+    : a && a.approved ? `<p class="appr box ok" role="status">${ico("check")}<span><b>Approved.</b> Students can find you.</span></p>` : "";
+  view.innerHTML = `${appr}${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
       <div class="cards">${list.map(inboxCard).join("")}</div>`
     : `<div class="empty">No requests yet. When a student asks you, it shows up here. Keep this link saved.</div>`}
     <div class="stack"><button class="btn ghost" data-act="ibrefresh">Check for new requests</button></div>
@@ -1936,13 +1943,17 @@ function inboxCard(r){
 }
 function joinedView(){
   const a = S.joined;
-  header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
-  view.innerHTML = `${tick}
+  if (a.inbox){
+    const ok = !!a.approved;
+    header(`Thanks, ${first(a.name)}`, ok ? `You're approved. Students in ${helpCount(a)} can now send you requests.` : "Your sign-up is in. Next, YesList approves it.");
+    if (!ok) watchApproval();
+  } else header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
+  view.innerHTML = `${a.inbox ? (a.approved ? `${tick}<p class="appr ok" role="status"><b>Approved.</b> Students can find you now.</p>`
+      : `${waitMark}<p class="appr" role="status"><b>Waiting for approval.</b> YesList checks each sign-up, usually within a day. This turns into a check mark once you're approved, here and at the top of your inbox.</p>`) : tick}
     ${a.inbox ? `<div class="ibsave"><p><b>Save your inbox link.</b> It's where you see students' requests and answer them. In the real app, YesList emails it to you.</p>
       <p class="ilink" id="ilink">${esc(inboxLink(a.inbox))}</p>
       <div class="rbtns"><button type="button" class="btn sm" data-act="ibcopy">Copy my inbox link</button><button type="button" class="btn ghost sm" data-act="ibopen">Open my inbox</button></div>
-      <p class="mini" style="margin:10px 0 0">Keep it private. Anyone with this link can see your requests.</p></div>
-    <p class="mini" style="text-align:center;margin:0 4px 18px">Students see your card once YesList approves it.</p>`
+      <p class="mini" style="margin:10px 0 0">Keep it private. Anyone with this link can see your requests.</p></div>`
     : `<p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>`}
     <div class="stack"><button class="btn" data-act="seeasstudent">See your card as a student</button>
       <button class="btn ghost" data-act="home">Back to start</button></div>`;
@@ -2167,7 +2178,8 @@ function loadInbox(){
   fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(x => x.json()).then(j => {
     if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
     const a = alumFromRow(j.alum), cby = String(j.alum["Contact by"] || ""), cval = String(j.alum[cby] || "").trim();
-    S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null};
+    S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null,
+      approved: String(j.alum.Approved || "").trim().toLowerCase() === "yes"};
     const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
     S.inbox = (j.requests || []).map(row => { const st = parseJSON(row.State) || {};
       return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
@@ -2186,6 +2198,24 @@ function heldTimes(x){
 }
 const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && heldTimes(x).includes(`${date} ${time}`)) || null;
 // The alum's answer goes back to the sheet, checked against their inbox code.
+// After sign-up: look for approval every 20 s while this screen is open, so the clock turns into a check mark.
+let approvalTimer = null;
+function checkApproval(){
+  const a = S.joined; if (!a || !a.inbox || a.approved || !STORE_ON) return Promise.resolve(false);
+  return fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(a.inbox)}`).then(x => x.json()).then(j => {
+    const yes = !!(j && j.ok && j.alum && String(j.alum.Approved || "").trim().toLowerCase() === "yes");
+    if (yes){ a.approved = true; track("alum_approved_seen"); save(); if (S.view === "joined") render(); }
+    return yes;
+  }).catch(() => false);
+}
+function watchApproval(){
+  if (approvalTimer) return;
+  approvalTimer = setInterval(() => {
+    if (S.view !== "joined" || !S.joined || S.joined.approved){ clearInterval(approvalTimer); approvalTimer = null; return; }
+    if (document.visibilityState === "visible") checkApproval();
+  }, 20000);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.view === "joined") checkApproval(); });
 // A sign-up is saved, then checked: if the reply is lost, look the alum up by their inbox code before sending again.
 function signupLanded(code){
   if (!code) return Promise.resolve(null);
