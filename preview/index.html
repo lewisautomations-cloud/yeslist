@@ -1389,7 +1389,7 @@ const metOwed = () => S.sent.find(r => meetOver(r) && !r.met) || null;
 function metBox(r, side){
   const who = side === "alum" ? esc(r.first || "the student") : esc(first(r.name)), k = esc(metKey(r)), mine = side === "alum" ? r.metAlum : r.met;
   if (mine) return `<p class="metdone">${mine === "yes" ? `${ico("check")}You met` : "You said it didn't happen"}</p>`;
-  return `<div class="metq"><p><b>Did you meet with ${who}?</b></p>
+  return `<div class="metq"><p><b>Did you meet with ${who}?</b></p>${side === "alum" && r.metErr ? `<p class="mini" role="status">That didn't save. Check your connection, then tap again.</p>` : ""}
     <div class="mrow"><button type="button" class="btn sm" data-act="met" data-v="${k}" data-m="yes" data-side="${side}">Yes, we met</button>
       <button type="button" class="btn ghost sm" data-act="met" data-v="${k}" data-m="no" data-side="${side}">No</button></div></div>`;
 }
@@ -2096,10 +2096,12 @@ document.addEventListener("click", e => {
       if (S.reply && S.reply.for === r.name) S.reply = null;
       S.mv = null; S.flash = r.name; track("reschedule_send", {time: r.slot ? "picked" : "none_work"}); save(); render(); break; }
     case "met": { const r = metReq(v); if (!r) break; const ans = t.dataset.m === "yes" ? "yes" : "no", alum = t.dataset.side === "alum";
-      if (alum) r.metAlum = ans; else r.met = ans;
+      if (alum){ r.metAlum = ans; r.metErr = false; } else { r.met = ans; r.metDue = true; }
       track("met_answer", {side: alum ? "alum" : "student", met: ans});
-      if (r.sid && STORE_ON){ const send = () => store("request", {[alum ? "Met (alum)" : "Met (student)"]: ans}, Object.assign({action: "update", id: r.sid}, alum ? {code: S.inboxCode} : {}));
-        send().then(ok => ok || wait(1500).then(send)); }
+      if (!alum) sendMet(r);
+      else if (r.sid && STORE_ON){ const send = () => store("request", {"Met (alum)": ans}, {action: "update", id: r.sid, code: S.inboxCode});
+        send().then(ok => ok || wait(1500).then(send)).then(ok => { if (ok) return; const q = (S.inbox || []).find(x => x.sid === r.sid);
+          if (q){ q.metAlum = ""; q.metErr = true; save(); if (S.view === "inbox") render(); } }); }
       const pop = document.getElementById("metpop"); if (pop) pop.remove();
       save(); render(); if (!alum) setTimeout(showMetPop, 200); break; }
     case "confirm": { const r = reqOf(v); if (!r) break; r.status = "confirmed"; S.flash = r.name;
@@ -2372,23 +2374,40 @@ function loadStoredAlumni(){
 // This phone remembers a student's real requests (the ones saved to YesList), so they're still there when the
 // student opens YesList again days later, in a new tab. Not an account: another phone or cleared browser data starts fresh.
 const DEVICE_KEY = "yeslist-mine";
+const deviceSent = () => { try { const d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null"); return d && Array.isArray(d.sent) ? d.sent.filter(x => x && x.sid) : []; } catch (e) { return []; } };
+// With two tabs open, whichever one changed a request last wins, so an old tab can't undo an answer or a cancel.
+function mergeDevice(){
+  let changed = false;
+  deviceSent().forEach(x => {
+    const r = S.sent.find(y => y.sid === x.sid);
+    if (r && !((x.rev || 0) > (r.rev || 0))) return;
+    if (r) Object.keys(r).forEach(k => { delete r[k]; });
+    const cur = Object.assign(r || {}, x, {time: new Date(x.time)}); if (!r) S.sent.push(cur);
+    if (cur.name){ if (cur.status === "cancelled") S.requested.delete(cur.name); else if (cur.status !== "no") S.requested.add(cur.name); }
+    changed = true;
+  });
+  return changed;
+}
 function rememberDevice(){
   try {
-    let had = []; try { had = (JSON.parse(localStorage.getItem(DEVICE_KEY) || "null") || {}).sent || []; } catch (e) {}
+    S.sent.forEach(r => { if (!r.real || !r.sid) return; const sg = JSON.stringify([stateOf(r), r.met || "", !!r.metDue]); if (r.memSig !== sg){ r.memSig = sg; r.rev = Date.now(); } });
+    mergeDevice();
     const mine = S.sent.filter(r => r.real && r.sid).map(r => Object.assign({}, r, {time: +r.time}));
-    const keep = had.filter(r => r && r.sid && !mine.some(x => x.sid === r.sid));
-    localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: keep.concat(mine).slice(-30)}));
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: mine.slice(-30)}));
   } catch (e) {}
 }
-function recallDevice(){
-  let d; try { d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null"); } catch (e) { d = null; }
-  if (!d || !Array.isArray(d.sent)) return;
-  d.sent.forEach(r => {
-    if (!r || !r.sid || S.sent.some(x => x.sid === r.sid)) return;
-    S.sent.push(Object.assign({}, r, {time: new Date(r.time)}));
-    if (r.name && !["no", "cancelled"].includes(r.status)) S.requested.add(r.name);
-  });
+addEventListener("storage", e => { if (e.key === DEVICE_KEY && mergeDevice()){ if (S.view === "mine") render(); showMetPop(); } });
+// A student's "Did you meet?" answer is kept on the phone until the sheet has it (bad Wi-Fi), then sent on the next open.
+const metSending = new Set();
+function sendMet(r){
+  if (!STORE_ON || !r.sid || !r.met || !r.metDue || metSending.has(r.sid)) return;
+  const id = r.sid, ans = r.met; metSending.add(id);
+  const send = () => store("request", {"Met (student)": ans}, {action: "update", id});
+  send().then(ok => ok || wait(1500).then(send)).then(ok => { metSending.delete(id); const q = S.sent.find(x => x.sid === id); if (ok && q && q.met === ans){ q.metDue = false; save(); } });
 }
+const flushMet = () => S.sent.forEach(sendMet);
+addEventListener("online", flushMet);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ mergeDevice(); flushMet(); } });
 function save(){
   syncRequests(); rememberDevice();
   try {
@@ -2422,7 +2441,7 @@ const startRaw = location.hash.slice(1), ibm = /^inbox=([A-Za-z0-9_-]{16,})$/.ex
 const start = ibm ? "inbox" : pgm ? "program" : startRaw;
 loadStoredAlumni();
 const was = restore();
-recallDevice();
+mergeDevice();
 if (pgm) S.programCode = pgm[1];
 if (ibm && ibm[1] !== S.inboxCode){ S.inboxCode = ibm[1]; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; }
 const back = was && start === was && valid(was) && was !== "welcome";
@@ -2440,7 +2459,7 @@ else {
 if (S.inboxCode && ["inbox", "reply"].includes(S.view)) loadInbox();
 if (S.programCode && S.view === "program") loadProgram();
 pullAnswers(true);
-askMetSoon();
+askMetSoon(); flushMet();
 }
 </script>
 </body>
