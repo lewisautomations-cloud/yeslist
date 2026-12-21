@@ -179,7 +179,7 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .emailbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
 .emailbox .addr{font-weight:600;word-break:break-all;user-select:all;-webkit-user-select:all}.emailbox .linklike{flex:none}
 .mailers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mailers .btn{min-width:0;padding-left:6px;padding-right:6px}
-.pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}
+.pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}.pg .hheld{margin:8px 0 0}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .tile{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .tile .tl{margin:0;font-size:14px;color:var(--soft)}.tile .tv{margin:4px 0 0;font-size:26px;font-weight:600;font-variant-numeric:normal}.tile .tn{margin:2px 0 0;font-size:13px;color:var(--muted)}
@@ -198,7 +198,8 @@ table.sd td{text-align:right;font-variant-numeric:tabular-nums;width:20%}table.s
 table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
-.pgroom{margin:0}.tile.soon{grid-column:1/-1;border-style:dashed;background:none}
+.pgroom{margin:0}.metq{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint)}.metq p{margin:0 0 10px}.metgate .metq{margin-top:0}
+.metdone{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:600}.metdone svg{width:16px;height:16px}.tile.soon{grid-column:1/-1;border-style:dashed;background:none}
 .flagcell{flex:1}table.bars tr.subrow td{display:table-cell;padding:0 0 10px;font-size:14px;color:var(--soft)}table.bars tr:has(+ tr.subrow) th,table.bars tr:has(+ tr.subrow) td{padding-bottom:2px}.flagcell .pill.need{margin:0;white-space:nowrap}.pgtake{margin:0 0 10px}
 .liback{background:var(--mark);border-radius:16px;padding:14px 16px;margin:4px 0 10px}
 .liback p{margin:0 0 10px;font-size:15px;color:var(--ink)}.liback .liwarn{margin:10px 0 0;font-weight:600}
@@ -1151,6 +1152,12 @@ function drawTimes(){
   const fw = $("fw"); if (fw) fw.addEventListener("input", e => { S.freeNote = e.target.value; updateSend(); save(); });
 }
 function requestView(){
+  const owe = metOwed();
+  if (owe){
+    header("One quick question first", `Before you ask someone new: your ${owe.meet.type.toLowerCase()} with ${first(owe.name)} was ${meetWhen(owe.meet)}.`);
+    view.innerHTML = `<article class="card metgate">${metBox(owe, "student")}<p class="mini" style="margin:10px 0 0">One tap, then your request. It helps the mentoring program see what's working.</p></article>`;
+    return;
+  }
   const a = S.alum, offers = allOffers(a), one = offers.length === 1;
   // Start on Advice (the lightest ask) when the alum offers it, otherwise their first offer. Others stay one tap away.
   const def = offers.includes("Advice") ? "Advice" : offers[0];
@@ -1262,10 +1269,10 @@ function noteLine(m, f){
 }
 // How the student reaches the alum before the meeting: their number or email if they put one in the note, otherwise LinkedIn.
 // Email: show the address (people email from different places), a Copy button, and a choice of where to write from.
-function emailBlock(addr, f, m, lead){
+function emailBlock(addr, f, m, lead, ask){
   const enc = encodeURIComponent, subj = `YesList: our ${(m.type || "meeting").toLowerCase()} on ${meetWhen(m)}`;
   const own = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "Apple Mail" : "Mail app";
-  return `<p class="mini" style="margin:10px 0 6px">Need to reach ${f} before then? ${lead}</p>
+  return `<p class="mini" style="margin:10px 0 6px">${ask || `Need to reach ${f} before then?`} ${lead}</p>
     <div class="emailbox"><span class="addr">${esc(addr)}</span><button type="button" class="linklike" data-act="copyemail" data-v="${esc(addr)}">Copy</button></div>
     <p class="mini" style="margin:10px 0 6px">Write from:</p>
     <div class="mailers">
@@ -1274,19 +1281,19 @@ function emailBlock(addr, f, m, lead){
       <a class="btn ghost sm" href="mailto:${esc(addr)}?subject=${enc(subj)}">${own}</a></div>`;
 }
 function reachLine(m, f, r){
-  const c = m.contact && m.contact.value ? m.contact : null;
+  const c = m.contact && m.contact.value ? m.contact : null, ask = r && meetOver(r) ? `Want to follow up with ${f}?` : `Need to reach ${f} before then?`;
   if (c && c.by === "Phone"){ const tel = String(c.value).replace(/[^\d+]/g, "");
-    return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then? ${f} prefers a call or text.</p>
+    return `<p class="mini" style="margin:10px 0 8px">${ask} ${f} prefers a call or text.</p>
       <div class="mrow reachrow"><a class="btn ghost" href="tel:${esc(tel)}">Call ${f}</a><a class="btn ghost" href="sms:${esc(tel)}">Text ${f}</a></div>`; }
-  if (c && c.by === "Email") return emailBlock(c.value, f, m, `${f} prefers email:`);
+  if (c && c.by === "Email") return emailBlock(c.value, f, m, `${f} prefers email:`, ask);
   const ph = m.note ? phoneOf(Object.assign({}, m, {note: m.note.trim()})) : null, em = m.note ? emailIn(m.note) : null;
-  if (ph) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+  if (ph) return `<p class="mini" style="margin:10px 0 8px">${ask}</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(ph.href)}">Call ${f}</a><a class="btn ghost" href="${esc("sms:" + ph.href.slice(4))}">Text ${f}</a></div>`;
-  if (em) return emailBlock(em.text, f, m, `${f}'s email:`);
+  if (em) return emailBlock(em.text, f, m, `${f}'s email:`, ask);
   const a = r && alumOf(r), li = a && a.linkedin;
-  if (li) return `<p class="mini" style="margin:10px 0 8px">Need to reach ${f} before then?</p>
+  if (li) return `<p class="mini" style="margin:10px 0 8px">${ask}</p>
       <div class="mrow reachrow"><a class="btn ghost" href="${esc(li)}" target="_blank" rel="noopener noreferrer">${ico("ext")}Message ${f} on LinkedIn</a></div>`;
-  return `<p class="mini" style="margin:10px 0 0">Need to reach ${f} before then? Message ${f} on LinkedIn.</p>`;
+  return `<p class="mini" style="margin:10px 0 0">${ask} Message ${f} on LinkedIn.</p>`;
 }
 // 1. The alum answers on one of their own open days, never on a holiday.
 const alumOf = r => ALUMNI.find(x => x.name === r.name) || null;
@@ -1340,6 +1347,16 @@ const nudged = r => (!r.status || ["wait", "again", "move"].includes(r.status)) 
 function meetDate(m){ const [y, mo, da] = m.date.split("-").map(Number), [h, mi] = m.time.split(":").map(Number); return new Date(y, mo - 1, da, h || 0, mi || 0); }
 const meetWhen = m => `${fmtDay(meetDate(m))} at ${fmtTime(meetDate(m))}`;
 const meetLine = m => `${m.type} on ${meetWhen(m)}`;
+// "Did you meet?": asked once a confirmed meeting's hour is over, of the student and of the alum. Either yes counts as held.
+const meetOver = r => r.status === "confirmed" && r.meet && r.meet.date && r.meet.time && Date.now() > meetDate(r.meet).getTime() + MEET_MIN * 6e4;
+const metOwed = () => S.sent.find(r => meetOver(r) && !r.met) || null;
+function metBox(r, side){
+  const who = side === "alum" ? esc(r.first || "the student") : esc(first(r.name)), k = esc(keyOf(r)), mine = side === "alum" ? r.metAlum : r.met;
+  if (mine) return `<p class="metdone">${mine === "yes" ? `${ico("check")}You met` : "You said it didn't happen"}</p>`;
+  return `<div class="metq"><p><b>Did you meet with ${who}?</b></p>
+    <div class="mrow"><button type="button" class="btn sm" data-act="met" data-v="${k}" data-m="yes" data-side="${side}">Yes, we met</button>
+      <button type="button" class="btn ghost sm" data-act="met" data-v="${k}" data-m="no" data-side="${side}">No</button></div></div>`;
+}
 function icsFile(ev){
   const end = new Date(ev.start.getTime() + ev.minutes * 60000);
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YesList//Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -1400,6 +1417,8 @@ function reqCard(r){
       <div class="again" id="ag-${slug(r.name)}" hidden><label class="mlbl">When works better? <span class="lite">(optional)</span>
         <input type="text" class="agnote" maxlength="80" placeholder="e.g., any weekday after 3 PM"></label>
         <button type="button" class="btn ghost" data-act="againsend" data-v="${k}">Send to ${f}</button></div></div>`;
+  else if (r.status === "confirmed" && meetOver(r)) body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
+    <div class="meet">${when}${metBox(r, "student")}${reachLine(m, f, r)}</div>`;
   else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
     <div class="meet">${when}
       ${r.keptOld ? `<p class="mini" style="margin:0 0 10px">${f} can't move it, so it stays at this time. Can't make it? Cancel the meeting below.</p>`
@@ -1430,7 +1449,7 @@ function reqCard(r){
     <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it there too." : ` You can ask ${f} again anytime.`}</p>
     ${r.name === S.lastCancel ? `<div class="stack cxback"><button type="button" class="btn" data-act="backlist" data-v="${k}">${esc(backLabel(r.from))}</button></div>` : ""}`;
   // Cancel anytime before the meeting: one tap, then a quick "are you sure".
-  const live = !["no", "cancelled"].includes(r.status), conf = ["confirmed", "move"].includes(r.status);
+  const live = !["no", "cancelled"].includes(r.status) && !meetOver(r), conf = ["confirmed", "move"].includes(r.status);
   const cancel = live ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">${conf ? "Cancel meeting" : "Cancel request"}</button>
     <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b> ${f} gets a note so nobody's left waiting.</p>
       <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
@@ -1837,6 +1856,7 @@ function programStats(P){
   const arr = v => Array.isArray(v) ? v : (parseJSON(v) || []);
   const sent = reqs.length, answered = reqs.filter(r => any(r, ["yes", "confirmed", "no", "again", "move"])).length;
   const yes = reqs.filter(r => any(r, ["yes", "confirmed", "again", "move"])).length, met = reqs.filter(r => ["confirmed", "move"].includes(r.status)).length;
+  const hasHeld = reqs.some(r => "held" in r), held = reqs.filter(r => r.held === true).length;
   const ctx = reqs.map(r => readCtx(r.ctx));
   const byYear = YEARS.map(y => [y, ctx.filter(c => c.year === y).length]).concat([["Not given", ctx.filter(c => !c.year).length]]);
   const helpsMajor = (a, m) => { const h = arr(a.helps); return h.includes(m) || h.includes(ANY_MAJOR) || (h.includes(ANY_BIZ) && BUSINESS_MAJORS.includes(m)); };
@@ -1860,7 +1880,7 @@ function programStats(P){
   const flag = x => x.need ? `<span class="pill wait need">${ico("hand")}${x.mentors ? "Needs more mentors" : "No mentors yet"}</span>` : "";
   const mentorsBy = supply.map(x => ({label: x.major, n: x.mentors, flag: flag(x), need: x.need}))
     .sort((a, b) => (b.need - a.need) || (b.n - a.n) || a.label.localeCompare(b.label));
-  return {sent, answered, yes, met, waiting, byYear, byMajor, mentorsBy, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
+  return {sent, answered, yes, met, hasHeld, held, waiting, byYear, byMajor, mentorsBy, supply, unasked, undecided: ctx.filter(c => c.major === "Undecided").length,
     mentors: mentors.length, waitingOk, open: room.reduce((x, y) => x + y, 0), full: room.filter(x => x === 0).length};
 }
 const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
@@ -1892,7 +1912,7 @@ function programView(){
   const k = programStats(S.program), maxYear = Math.max(1, ...k.byYear.map(([, n]) => n));
   const tile = (label, value, note) => `<div class="tile"><p class="tl">${label}</p><p class="tv">${value}</p>${note ? `<p class="tn">${note}</p>` : ""}</div>`;
   view.innerHTML = `<section class="pg">
-    <div class="hero"><p class="hv">${k.met}</p><p class="hl">${k.met === 1 ? "meeting" : "meetings"} set up between students and mentors</p></div>
+    <div class="hero"><p class="hv">${k.met}</p><p class="hl">${k.met === 1 ? "meeting" : "meetings"} set up between students and mentors</p>${k.hasHeld ? `<p class="hheld"><b>${k.held} held so far.</b> The student or the mentor said they met.</p>` : ""}</div>
     <div class="tiles">
       ${tile("Requests sent", k.sent)}
       ${tile("Requests answered", pct(k.answered, k.sent), `${k.answered} of ${k.sent}${k.waiting ? `. ${k.waiting} waiting for a mentor` : ""}`)}
@@ -1950,7 +1970,7 @@ function inboxCard(r){
   else if (r.status === "yes") body = `<div class="status"><span class="pill wait">Waiting for ${st} to confirm</span></div>
     <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p></div>`;
   else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
-    <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p>${calBtns("alum", "inbox:" + r.sid)}</div>${asked}`;
+    <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p>${meetOver(r) ? metBox(r, "alum") : calBtns("alum", "inbox:" + r.sid)}</div>${asked}`;
   else if (r.status === "no") body = `<div class="status"><span class="pill no">You said not this month</span></div>`;
   else body = `<div class="status"><span class="pill no">${st} cancelled</span></div>`;
   return `<article class="card" id="ib-${slug("inbox:" + r.sid)}">${head}${body}</article>`;
@@ -2032,6 +2052,12 @@ document.addEventListener("click", e => {
       r.keptOld = false; r.direct = false; r.alumLater = false; r.skip = false; r.againAt = null; r.againNote = "";
       if (S.reply && S.reply.for === r.name) S.reply = null;
       S.mv = null; S.flash = r.name; track("reschedule_send", {time: r.slot ? "picked" : "none_work"}); save(); render(); break; }
+    case "met": { const r = reqOf(v); if (!r) break; const ans = t.dataset.m === "yes" ? "yes" : "no", alum = t.dataset.side === "alum";
+      if (alum) r.metAlum = ans; else r.met = ans;
+      track("met_answer", {side: alum ? "alum" : "student", met: ans});
+      if (r.sid && STORE_ON){ const send = () => store("request", {[alum ? "Met (alum)" : "Met (student)"]: ans}, Object.assign({action: "update", id: r.sid}, alum ? {code: S.inboxCode} : {}));
+        send().then(ok => ok || wait(1500).then(send)); }
+      save(); render(); break; }
     case "confirm": { const r = reqOf(v); if (!r) break; r.status = "confirmed"; S.flash = r.name;
       if (r.meet.remind !== false){ addToCalendar("meeting", r.name); track("add_reminder", {kind: "meeting", cal: "file", auto: true}); }
       track("meet_confirm", {type: r.meet.type, remind: r.meet.remind !== false, alum_later: !!r.alumLater}); save(); render(); break; }
@@ -2197,7 +2223,8 @@ function loadInbox(){
     const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
     S.inbox = (j.requests || []).map(row => { const st = parseJSON(row.State) || {};
       return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
-        st, {name: a.name, job: a.job, emp: a.at, sid: row.Id, status: st.status || row.Status || "wait", time: st.time || row.Received, inbox: true}); })
+        st, {name: a.name, job: a.job, emp: a.at, sid: row.Id, status: st.status || row.Status || "wait", time: st.time || row.Received, inbox: true,
+          metAlum: ["yes", "no"].includes(String(row["Met (alum)"] || "").toLowerCase()) ? String(row["Met (alum)"]).toLowerCase() : ""}); })
       .sort((x, y) => (alumTurn(y.status) - alumTurn(x.status)) || (new Date(y.time) - new Date(x.time)));
     S.inboxState = "ok"; save(); if (["inbox", "reply"].includes(S.view)) render();
   }).catch(() => { S.inboxState = S.inbox ? "ok" : "error"; if (S.view === "inbox") render(); });
