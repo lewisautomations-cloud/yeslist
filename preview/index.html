@@ -1801,7 +1801,7 @@ function supplyLine(rows){
   if (need.length === 1) return `<p class="pgtake"><b>${esc(need[0].major)} needs mentors.</b> ${one(need[0])}</p>`;
   if (need.length) return `<p class="pgtake"><b>${esc(andList(need.slice(0, 3).map(x => x.major)))} need mentors.</b> ${need.slice(0, 3).map(x => `${esc(x.major)}: ${one(x)}`).join(" ")}</p>`;
   const top = asked.slice().sort((a, b) => b.asking - a.asking)[0];
-  return `<p class="pgtake"><b>Every major students asked about has a mentor.</b> Most requests: ${esc(top.major)}, with ${plural(top.asking, "student", "students")} and ${plural(top.mentors, "mentor", "mentors")}.</p>`;
+  return `<p class="pgtake"><b>Every major is covered.</b> Busiest: ${esc(top.major)}, with ${plural(top.asking, "student", "students")} and ${plural(top.mentors, "mentor", "mentors")}.</p>`;
 }
 function programView(){
   header("Mentoring at a glance", "Williams College of Business mentoring, from YesList. Test data for now.");
