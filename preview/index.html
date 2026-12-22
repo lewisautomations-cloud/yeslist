@@ -796,7 +796,8 @@ const isOpen = a => spotsLeft(a) > 0;
 const sameMonth = (a, b) => new Date(a).getFullYear() === new Date(b).getFullYear() && new Date(a).getMonth() === new Date(b).getMonth();
 const stillOut = r => r.status === "cancelled" ? false : r.status === "no" ? sameMonth(r.time, Date.now()) : !(r.met && meetOver(r));
 const askedAlready = name => { const rs = S.sent.filter(r => r.name === name); return rs.length ? rs.some(stillOut) : S.requested.has(name); };
-const openFirst = (a, b) => (isOpen(b) - isOpen(a)) || byLast(a, b);
+const noAsks = a => isOpen(a) && !(a.used > 0);   // open, and no student has asked them this month
+const openFirst = (a, b) => (isOpen(b) - isOpen(a)) || (noAsks(b) - noAsks(a)) || byLast(a, b);   // no requests yet, then the other open mentors, full ones last
 // A student can narrow a major's alumni to where they want to work (e.g. Finance alumni in Healthcare).
 const workOk = a => !S.major || !S.workIn.length || a.areas.some(x => S.workIn.includes(x));
 // Fields worth offering as filters: ones some, but not all, of the major's alumni work in.
