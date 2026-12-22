@@ -919,11 +919,11 @@ const liBtn = (a, from) => {
   if (a.linkedin) return `<a class="btn ghost sm lib" href="${esc(a.linkedin)}" target="_blank" rel="noopener noreferrer" data-act="li">${label}</a>`;
   if (from === "preview") return "";
   return `<button type="button" class="btn ghost sm lib" data-act="lisample">${label}</button>
-    <p class="mini lis" hidden>Sample alum for the class demo, so there's no real profile. Real alumni add their LinkedIn when they sign up.</p>`;
+    <p class="mini lis" hidden>This alum is made up, so there's no real profile. Real alumni add their LinkedIn when they sign up.</p>`;
 };
 const offerKey = () => `<details class="key"><summary>What each offer means${ico("chev","chev")}</summary>${OFFERS.map(x =>
   `<div><span class="tag ${x.cls}">${esc(x.o)}</span><span>${x.d}</span></div>`).join("")}</details>`;
-const demoLine = `<p class="demo">Sample alumni for a class demo. Every alum is open to students in any year.</p>`;
+const demoLine = `<p class="demo">These alumni are made up while we test. Every alum is open to students in any year.</p>`;
 
 /* ---------- Start: two doors ---------- */
 function welcomeView(){
@@ -938,7 +938,7 @@ function welcomeView(){
         <h2>I'm a Xavier alum</h2><p>Raise your hand: say which students you'll help, what you can offer and when you're free. You choose how many requests a month.</p>
         <button class="btn ghost" data-act="tojoin">Raise your hand</button></section>
     </div>
-    <p class="demo">Class demo with sample alumni. Nothing anyone sends leaves this phone.${window.POSTHOG_KEY ? " It counts which steps people reach, anonymously, to see if it works." : ""}</p>`;
+    <p class="demo">Test version with made-up alumni. Please don't enter real details yet.${window.POSTHOG_KEY ? " YesList counts which steps people reach, anonymously, to see if it works." : ""}</p>`;
 }
 
 /* ---------- Student side ---------- */
@@ -1463,8 +1463,8 @@ function sentView(){
       ${L.ctx ? `<dt>Also sent</dt><dd>${esc(L.ctx)}</dd>` : ""}
       ${L.resume ? `<dt>Résumé</dt><dd>${esc(L.resume.name)}</dd>` : L.resumeLater ? `<dt>Résumé</dt><dd>Will send after ${esc(first(L.alum.name))} says yes</dd>` : ""}</dl>
       <p class="q">${esc(L.q)}</p></div>
-    <div class="remind"><p class="rl" style="margin:0"><b>No answer in 3 days?</b> In the real app, YesList reminds ${esc(first(L.alum.name))} and lets you know. In this demo, tap “Skip ahead 3 days” in My requests to see it.</p></div>
-    <p class="demo">Class demo: nothing was actually sent${L.resume ? ", and your résumé never left this phone" : ""}.</p>
+    <div class="remind"><p class="rl" style="margin:0"><b>No answer in 3 days?</b> In the real app, YesList reminds ${esc(first(L.alum.name))} and lets you know. To try it now, tap “Skip ahead 3 days” in My requests.</p></div>
+    <p class="demo">${L.alum.sid ? `${esc(first(L.alum.name))} answers from their own inbox. The answer shows up in My requests.${L.resume ? " Your résumé file stays on this phone for now." : ""}` : `${esc(first(L.alum.name))} is made up, so nobody gets this request. YesList saves a test copy.${L.resume ? " Your résumé file stays on this phone." : ""}`}</p>
     <div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
       <button class="btn ghost" data-act="mine">See my requests</button>
       <button class="btn ghost" data-act="restart">Start over</button></div>`;
@@ -1474,7 +1474,7 @@ function sentView(){
 const fmtTime = d => d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
 // Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
 function reqCard(r){
-  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = r.real ? "" : `<button type="button" class="linklike" data-act="answer" data-v="${k}">Class demo: answer as ${f}</button>`;
+  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = r.real ? "" : `<button type="button" class="linklike" data-act="answer" data-v="${k}">Try it: answer as ${f}</button>`;
   const head = `<h2>${esc(r.name)}</h2><p class="meta">${esc(r.job)} at ${esc(r.emp)}</p><p class="job">Asking about: ${esc(r.offer)}</p>`;
   const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${noteLine(m, f)}` : "";
   let body;
@@ -1495,7 +1495,7 @@ function reqCard(r){
         : `${r.moveFrom ? `<p class="mini moved"><b>Moved from ${esc(meetWhen(r.moveFrom))}.</b> If that one's on your calendar, delete it there.</p>` : ""}
       <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
-      ${!r.real && !r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Class demo: add it to ${f}'s calendar</button></div>` : ""}
+      ${!r.real && !r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Try it: add it to ${f}'s calendar</button></div>` : ""}
       ${reachLine(m, f, r)}
       ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
   else if (r.status === "move"){
@@ -1504,14 +1504,14 @@ function reqCard(r){
       <div class="meet"><p class="mwhen">${esc(o.type)} on ${esc(meetWhen(o))}</p>
         <p class="mnote">${r.slot ? `You asked to move it to ${esc(meetWhen(r.slot))}.` : `You asked to move it. You're free: ${esc(r.freeNote)}.`} Waiting for ${f} to confirm.</p></div>
       ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p></div>` : ""}
-      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Class demo: skip ahead 3 days</button>`}</div>`;
+      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
   }
   else if (r.status === "again" || r.status === "wait" || !r.status){
     const nud = nudged(r), again = r.status === "again";
     body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
       ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p>
         <button type="button" class="btn ghost sm" data-act="tostudents">Ask another alum too</button></div>` : ""}
-      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Class demo: skip ahead 3 days</button>`}</div>`;
+      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
   }
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
@@ -1562,7 +1562,7 @@ function mineView(){
   header("My requests", n ? `${plural(n, "request", "requests")} sent from this phone.` : "Requests you send show up here.");
   view.innerHTML = n ? `<div class="cards">${[...S.sent].sort((x, y) => (x.status === "cancelled") - (y.status === "cancelled")).map(reqCard).join("")}</div>
       ${S.sent.some(r => r.status === "no") ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
-      ${S.sent.some(r => !r.real) ? `<p class="demo">Class demo: sample alumni don't get these. Tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>` : ""}
+      ${S.sent.some(r => !r.real) ? `<p class="demo">These alumni are made up, so they don't get your requests. To try it, tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>` : ""}
       ${S.sent.some(r => r.real) ? `<p class="demo">Alumni who signed up answer from their own inbox. Their answer shows up here.</p>` : ""}`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
       <div class="stack"><button class="btn" data-act="tostudents">Find alumni</button></div>`;
@@ -1598,7 +1598,7 @@ function replyView(){
   const f = esc(first(r.name)), st = esc(r.first || "The student"), m = replyDraft(r), move = r.status === "move" && r.moveFrom;
   const again = r.status === "again", gone = !again && timePast(r.slot);
   if (r.inbox) header(again ? `${r.first || "The student"} asked for another time` : move ? `${r.first || "The student"} needs to reschedule` : `New request from ${r.first || "a student"}`, "");
-  else header(again ? `${r.first || "The student"} asked for another time` : `${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `Class demo: this is what ${first(r.name)} sees.`);
+  else header(again ? `${r.first || "The student"} asked for another time` : `${move ? "Reschedule request" : "New request"} for ${first(r.name)}`, `This is what ${first(r.name)} sees.`);
   view.innerHTML = `${move ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} needs to move your ${esc(r.moveFrom.type.toLowerCase())} on ${esc(meetWhen(r.moveFrom))}.</b> ${r.slot ? `${st} picked a new time from your open times.` : `None of your open times work for ${st}.`} Once the new time is set, delete the old one from your calendar.</div>` : ""}${nudged(r) && !["again", "move"].includes(r.status) ? `<div class="banner"><b>Reminder from YesList.</b> ${st} asked ${NUDGE_DAYS} days ago and is waiting to hear from you. Yes or not this month, either answer helps.</div>` : ""}${r.status === "again" && r.meet ? `<div class="banner"><b>${nudged(r) ? "Reminder from YesList. " : ""}${st} can't make ${esc(meetWhen(r.meet))}.</b>${r.againNote ? ` They wrote, “${esc(r.againNote)}”` : ""} Pick another time.</div>` : ""}
     <div class="copy"><dl><dt>From</dt><dd>${st}${r.ctx ? `, ${esc(r.ctx)}` : ""}</dd><dt>Asking about</dt><dd>${esc(r.offer)}</dd>
       ${again ? "" : r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
@@ -1618,7 +1618,7 @@ function replyView(){
     ${r.inbox && S.inboxAlum && S.inboxAlum.contact ? `<p class="mini" style="margin:0 0 10px">When you say yes, ${esc(r.first || "the student")} gets your ${S.inboxAlum.contact.by === "Phone" ? "phone number" : "email"} so they can reach you before the meeting.</p>` : ""}
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       ${move ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
-    ${r.inbox ? "" : `<p class="demo">Class demo: in the real app, ${f} gets this as a text or email and answers from there.</p>`}`;
+    ${r.inbox ? "" : `<p class="demo">In the real app, ${f} gets this as a text or email and answers from there.</p>`}`;
   const bind = (id, key) => $(id).addEventListener("input", e => { if (e.target.value || key === "note") { m[key] = e.target.value; save(); } });
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
   $("mt").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, $("md").value, e.target.value); });
@@ -2124,7 +2124,7 @@ function joinedView(){
       <p class="ilink" id="ilink">${esc(inboxLink(a.inbox))}</p>
       <div class="rbtns"><button type="button" class="btn sm" data-act="ibcopy">Copy my inbox link</button><button type="button" class="btn ghost sm" data-act="ibopen">Open my inbox</button></div>
       <p class="mini" style="margin:10px 0 0">Keep it private. Anyone with this link can see your requests.</p></div>`
-    : `<p class="mini" style="text-align:center;margin:0 4px 18px">Class demo: you're on the list only on this phone, until the page reloads.</p>`}
+    : `<p class="mini" style="text-align:center;margin:0 4px 18px">Test version: you're on the list only on this phone, until the page reloads.</p>`}
     <div class="stack"><button class="btn" data-act="seeasstudent">See your card as a student</button>
       <button class="btn ghost" data-act="home">Back to start</button></div>`;
 }

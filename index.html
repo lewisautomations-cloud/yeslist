@@ -134,7 +134,7 @@ if (window.POSTHOG_KEY) {
         <p class="lead">Every alum here already <span class="mk">said yes</span> to helping students, so you're not messaging strangers who never answer. Find alumni by major or career interest, pick a time they're free and send your questions.</p>
         <div class="ctas"><a class="cta" href="app/#students">I'm a student: find alumni</a>
           <a class="cta alt" href="app/#join">I'm an alum: raise your hand</a></div>
-        <p class="fine">Class demo with sample alumni. Nothing a student sends leaves their phone.<span id="phnote" hidden> The demo counts which steps people reach, anonymously, to see if it works.</span></p>
+        <p class="fine">Test version with made-up alumni. Please don't enter real details yet.<span id="phnote" hidden> YesList counts which steps people reach, anonymously, to see if it works.</span></p>
       </div>
       <div class="stage" aria-hidden="true">
         <div class="phone"><div class="screen">
@@ -180,7 +180,7 @@ if (window.POSTHOG_KEY) {
       <li><b>Pick your major, then where you want to use it.</b><span>Tap "I'm a student," pick your major, then a field like Healthcare or Law &amp; Government. You'll see alumni who help your major and work there. Undecided? Start with the field instead.</span></li>
       <li><b>Read the cards.</b><span>Each alum shows where they work, what they majored in and what they offer, with a button to see their LinkedIn.</span></li>
       <li><b>Tap Request.</b><span>Pick your year and what you're asking about, then tap a starter question or write your own. Then pick a time from the alum's open times. None work? Tap "None of these work" and say when you're free.</span></li>
-      <li><b>Tap Send request.</b><span>You'll see a copy of exactly what the alum sees, and the request waits in My requests. If the alum hasn't answered in 3 days, YesList reminds them and lets you know.</span></li>
+      <li><b>Tap Send request.</b><span>You'll see a copy of exactly what the alum sees, and the request waits in My requests. Once Xavier approves automatic emails, YesList will remind an alum who hasn't answered in 3 days.</span></li>
       <li><b>Add it to your calendar.</b><span>When the alum says yes to your time, it's set. Add it to your calendar, with reminders 3 days before and 2 hours before. If they suggest a different time, tap Confirm or ask for another.</span></li>
     </ol>
     <p class="tip">Testing it? Save your résumé to your phone first, in case you ask about an internship.</p>
@@ -224,7 +224,7 @@ if (window.POSTHOG_KEY) {
         </ul>
         <a class="cta alt" href="app/#join">Try the alumni sign-up</a>
       </div>
-      <p class="intro">Students only see alumni who have done this, so every request goes to someone who already said yes. There's no class-year filter: freshmen through seniors all see every card. In this class demo, a new alum's card shows up on their own phone only, until the page reloads.</p>
+      <p class="intro">Students only see alumni who have done this, so every request goes to someone who already said yes. There's no class-year filter: freshmen through seniors all see every card. Each new alum is approved before students see their card.</p>
     </div>
   </section>
 
@@ -238,7 +238,7 @@ if (window.POSTHOG_KEY) {
 
 <footer class="wrap">
   <p>Built by Yohan Lewis for MGMT 342 at Xavier University, fall 2026.</p>
-  <p>Survey: 15 Xavier students, Nov 18–25, 2026; details in the project's evidence file. Sample alumni and employers in the demo are invented.</p>
+  <p>Survey: 15 Xavier students, Nov 18–25, 2026; details in the project's evidence file. The sample alumni and employers are made up.</p>
 </footer>
 <script>
 { if (window.POSTHOG_KEY) { const n = document.getElementById("phnote"); if (n) n.hidden = false; }
