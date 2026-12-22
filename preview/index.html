@@ -1972,9 +1972,9 @@ function programView(){
     <h2 class="pgh">Mentor coverage</h2>
     <p class="mini pgs">Mentors for each major.</p>
     ${k.mentorsBy.length ? barList("Mentor coverage", k.mentorsBy, ["mentor", "mentors"]) : `<div class="empty">No mentors yet.</div>`}
-    <h2 class="pgh">Mentors no one has asked yet</h2>
-    ${k.unasked.length ? `<p class="mini pgs">They said yes but haven't heard from a student. A note from the program could point students their way.</p>
-      <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">Every mentor has had at least one request.</p>`}
+    <h2 class="pgh">Mentors with no requests</h2>
+    ${k.unasked.length ? `<p class="mini pgs">They're ready to help. Point students to them.</p>
+      <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">Every mentor has a request.</p>`}
     <h2 class="pgh">Open spots this month</h2>
     <p class="pgroom"><b>${plural(k.open, "open spot", "open spots")}</b>, all mentors combined. ${k.full ? `${plural(k.full, "mentor is", "mentors are")} full.` : "No mentor is full yet."} Starts over on ${new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString("en-US", {month: "long", day: "numeric"})}.</p>
     <p class="mini pgs" style="margin-top:4px">Each mentor picks how many requests they'll take a month. Every request counts, even one they say no to.</p>
