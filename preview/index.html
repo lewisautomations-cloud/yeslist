@@ -680,7 +680,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply", "inbox"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, cby:"", cval:"", autoHelp:"", photo:"", major2:"", conc:"", minor:"", campus:"", open:{}, autoHelp2:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, cby:"", cval:"", autoHelp:"", photo:"", major2:"", major3:"", conc:"", minor:"", minor2:"", minor3:"", campus:"", open:{}, auto:{}, hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -878,9 +878,9 @@ function header(title, sub){
 
 // "Works in" pills: the field the student picked (highlighted), else the alum's first field;
 // a field they typed under Other gets its own pill, worded the same way ("Works in Higher education").
-const majorsOf = a => [a.major, a.major2].filter(Boolean);
+const majorsOf = a => [a.major, a.major2, a.major3].filter(Boolean), minorsOf = a => [a.minor, a.minor2, a.minor3].filter(Boolean);
 // Concentration and minor, next to the major; campus involvement gets its own line.
-const studiedPills = a => `${a.concentration ? `<p class="majpill">Concentration in ${esc(a.concentration)}</p>` : ""}${a.minor ? `<p class="majpill">Minored in ${esc(a.minor)}</p>` : ""}`;
+const studiedPills = a => `${a.concentration ? `<p class="majpill">Concentration in ${esc(a.concentration)}</p>` : ""}${minorsOf(a).map(m => `<p class="majpill">Minored in ${esc(m)}</p>`).join("")}`;
 function worksPills(a){
   const m = matchField(a), preset = m || (a.areas || []).find(x => FIELD[x]), own = String(a.field || "").trim(), out = [];
   if (m) out.push(`<p class="match">${ico("check")}Works in ${esc(FIELD[m])}</p>`);
@@ -1660,7 +1660,9 @@ function needJoin(){
   if (!d.year.trim()) add("your class year", "jy");
   else if (!/^\d{4}$/.test(d.year.trim()) || y < 1950 || y > THIS_YEAR) add(`a class year from 1950 to ${THIS_YEAR} (the year you graduated)`, "jy");
   if (!d.major.trim()) add("the major you graduated with", "jm");
-  else if ((d.major2 || "").trim().toLowerCase() === d.major.trim().toLowerCase()) add("a second major that's different from your first (or tap Remove)", "jx-major2");
+  const listed = [d.major.trim().toLowerCase()];
+  EXTRAS.filter(([k]) => k !== "conc").forEach(([k, l]) => { const v = (d[k] || "").trim().toLowerCase(); if (!v) return;
+    if (listed.includes(v)) add(`a ${l.toLowerCase()} you haven't already listed (or tap Remove)`, "jx-" + k); else listed.push(v); });
   if (!d.job.trim()) add("your job title", "jt");
   if (!d.at.trim()) add("your employer", "je");
   if (!d.city.trim()) add("your city", "jc");
@@ -1682,7 +1684,7 @@ const tidy = t => String(t || "").trim().replace(/\s+/g, " ");
 function draftAlum(){
   const d = S.draft;
   return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(),
-          major2: canonMajor(d.major2 || "") || tidy(d.major2), concentration: tidy(d.conc), minor: canonMajor(d.minor || "") || tidy(d.minor), campus: tidy(d.campus), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
+          ...["major2", "major3", "minor", "minor2", "minor3"].reduce((o, k) => Object.assign(o, {[k]: canonMajor(d[k] || "") || tidy(d[k])}), {}), concentration: tidy(d.conc), campus: tidy(d.campus), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
           linkedin: liUrl(d.linkedin) || "", "Contact by": d.cby || "", Email: d.cby === "Email" ? (d.cval || "").trim() : "", Phone: d.cby === "Phone" ? (d.cval || "").trim() : "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
@@ -1770,31 +1772,42 @@ function joinView(){
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
   drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); drawContact(); drawMore(); updateJoin();
 }
-// Second major, concentration and minor: all optional, so each box only shows once it's tapped (or already filled in).
-const EXTRAS = [["major2", "Second major"], ["conc", "Concentration"], ["minor", "Minor"]];
+// More majors, a concentration and minors: all optional, so each box only shows once it's tapped (or already filled in).
+// [key, label, the one that has to be used first]
+const EXTRAS = [["major2", "Second major"], ["major3", "Third major", "major2"], ["conc", "Concentration"], ["minor", "Minor"], ["minor2", "Second minor", "minor"], ["minor3", "Third minor", "minor2"]];
+const extraShown = k => { const d = S.draft; return !!((d.open || {})[k] || (d[k] || "").trim()); };
 function drawMore(focus){
-  const d = S.draft, w = $("jmore"); if (!w) return; d.open = d.open || {};
-  const shown = EXTRAS.filter(([k]) => d.open[k] || (d[k] || "").trim()), rest = EXTRAS.filter(x => !shown.includes(x));
+  const d = S.draft, w = $("jmore"); if (!w) return;
+  const shown = EXTRAS.filter(([k]) => extraShown(k)), rest = EXTRAS.filter(([k, , after]) => !extraShown(k) && (!after || extraShown(after))), isMajor = k => k.startsWith("major");
   w.innerHTML = shown.map(([k, l]) => `<div class="subf"><div class="subl"><label for="jx-${k}">${l}</label><button type="button" class="linklike" data-act="jxrm" data-v="${k}" aria-label="Remove ${l.toLowerCase()}">Remove</button></div>
-      <input type="text" id="jx-${k}" maxlength="80" autocomplete="off" value="${esc(d[k] || "")}"${k === "major2" ? ` aria-describedby="jx-r" aria-autocomplete="list"` : ""}>${k === "major2" ? `<div id="jx-r"></div>` : ""}</div>`).join("")
-    + (rest.length ? `<p class="mini" style="margin:12px 0 8px">Had any of these? Add them if you'd like.</p><div class="chipset">${rest.map(([k, l]) => `<button type="button" class="chip" data-act="jxadd" data-v="${k}">+ ${l}</button>`).join("")}</div>` : "");
-  shown.forEach(([k]) => $("jx-" + k).addEventListener("input", e => { d[k] = e.target.value; if (k === "major2") drawMajor2(); updateJoin(); }));
-  const m2 = $("jx-major2"); if (m2) m2.addEventListener("change", () => { const m = canonMajor(d.major2); if (m) pickMajor2(m); });
+      <input type="text" id="jx-${k}" maxlength="80" autocomplete="off" value="${esc(d[k] || "")}"${isMajor(k) ? ` aria-describedby="jxr-${k}" aria-autocomplete="list"` : ""}>${isMajor(k) ? `<div id="jxr-${k}"></div>` : ""}</div>`).join("")
+    + (rest.length ? `<p class="mini" style="margin:12px 0 8px">${shown.length ? "Any more to add?" : "Had any of these? Add them if you'd like."}</p><div class="chipset">${rest.map(([k, l]) => `<button type="button" class="chip" data-act="jxadd" data-v="${k}">+ ${l}</button>`).join("")}</div>` : "");
+  shown.forEach(([k]) => { const el = $("jx-" + k);
+    el.addEventListener("input", e => { d[k] = e.target.value; if (isMajor(k)) drawExtraMajor(k); updateJoin(); });
+    if (isMajor(k)) el.addEventListener("change", () => { const m = canonMajor(d[k]); if (m) pickExtraMajor(k, m); }); });
   if (focus && $("jx-" + focus)) $("jx-" + focus).focus();
 }
-function pickMajor2(m){
-  const d = S.draft; d.major2 = m; if ($("jx-major2")) $("jx-major2").value = m;
-  if (d.autoHelp2 && d.autoHelp2 !== m){ d.helps = d.helps.filter(x => x !== d.autoHelp2); d.autoHelp2 = ""; }
-  if (m && !d.helps.includes(m)){ d.helps.splice(Math.min(1, d.helps.length), 0, m); d.autoHelp2 = m; }
-  if ($("jx-r")) $("jx-r").innerHTML = ""; drawHelps(); updateJoin();
+// Like their first major, a second or third one goes into "majors you'll help" by itself, and comes out if they change or remove it.
+function pickExtraMajor(k, m){
+  const d = S.draft, at = k === "major2" ? 1 : 2; d.auto = d.auto || {}; d[k] = m; if ($("jx-" + k)) $("jx-" + k).value = m;
+  if (d.auto[k] && d.auto[k] !== m){ d.helps = d.helps.filter(x => x !== d.auto[k]); d.auto[k] = ""; }
+  if (m && !d.helps.includes(m)){ d.helps.splice(Math.min(at, d.helps.length), 0, m); d.auto[k] = m; }
+  if ($("jxr-" + k)) $("jxr-" + k).innerHTML = ""; drawHelps(); updateJoin();
+}
+// Remove one and any later ones move up, so there's never a third without a second.
+function removeExtra(k){
+  const d = S.draft, chain = k.startsWith("major") ? ["major2", "major3"] : k.startsWith("minor") ? ["minor", "minor2", "minor3"] : ["conc"], i = chain.indexOf(k); d.open = Object.assign({}, d.open); d.auto = d.auto || {};
+  if (k.startsWith("major") && d.auto[k]){ d.helps = d.helps.filter(x => x !== d.auto[k]); d.auto[k] = ""; }
+  for (let n = i; n < chain.length; n++){ const a = chain[n], b = chain[n + 1]; d[a] = b ? d[b] || "" : ""; d.open[a] = b ? extraShown(b) : false; if (k.startsWith("major")) d.auto[a] = b ? d.auto[b] || "" : ""; }
+  drawMore(); drawHelps(); updateJoin();
 }
 const majorMatches = (q, act) => { const list = MAJORS.filter(m => m.toLowerCase().includes(q)).slice(0, 6);
   return (list.length ? `<div class="list" style="margin-top:6px">${list.map(m =>
       `<button type="button" class="row" data-act="${act}" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`).join("")}</div>` : "")
     + `<p class="mini">${list.length ? "Not listed? " : ""}Majors change over time. If yours isn't on today's list, keep what you typed and your card will show it.</p>`; };
-function drawMajor2(){
-  const q = (S.draft.major2 || "").trim().toLowerCase(), box = $("jx-r"); if (!box) return;
-  box.innerHTML = !q || canonMajor(S.draft.major2) ? "" : majorMatches(q, "pickmajor2");
+function drawExtraMajor(k){
+  const q = (S.draft[k] || "").trim().toLowerCase(), box = $("jxr-" + k); if (!box) return;
+  box.innerHTML = !q || canonMajor(S.draft[k]) ? "" : majorMatches(q, "pickextra").replace(/data-act="pickextra"/g, `data-act="pickextra" data-k="${k}"`);
 }
 // Email or phone box for how students reach the alum (shown once they pick which).
 function drawContact(){
@@ -2228,9 +2241,9 @@ document.addEventListener("click", e => {
     case "toalumni": history.back(); break;
     case "restart": S.major = null; S.areas = []; S.workIn = []; S.anyMajor = false; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
-    case "pickmajor2": pickMajor2(v); break;
+    case "pickextra": pickExtraMajor(t.dataset.k, v); break;
     case "jxadd": d.open = Object.assign({}, d.open, {[v]: true}); drawMore(v); save(); track("alum_extra_open", {what: v}); break;
-    case "jxrm": d.open = Object.assign({}, d.open, {[v]: false}); d[v] = ""; if (v === "major2") pickMajor2(""); drawMore(); updateJoin(); save(); break;
+    case "jxrm": removeExtra(v); save(); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
     case "jcby": { if (d.cby !== v){ d.cby = v; d.cval = ""; } t.parentElement.querySelectorAll("[data-act=jcby]").forEach(b => b.setAttribute("aria-checked", b === t));
       drawContact(); const cvi = $("jcv"); if (cvi) cvi.focus(); updateJoin(); save(); break; }
@@ -2434,7 +2447,7 @@ if (STORE_ON) fetch(STORE + "?kind=ping").then(r => r.json()).then(j => { storeV
 // One alum from a sheet row (lists and availability come back as JSON text).
 function alumFromRow(r){
   const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
-  return {name: String(r.name || "").trim(), year: Number(r.year) || "", major: String(r.major || ""), major2: tidy(r.major2), concentration: tidy(r.concentration), minor: tidy(r.minor), campus: tidy(r.campus), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
+  return {name: String(r.name || "").trim(), year: Number(r.year) || "", major: String(r.major || ""), major2: tidy(r.major2), major3: tidy(r.major3), concentration: tidy(r.concentration), minor: tidy(r.minor), minor2: tidy(r.minor2), minor3: tidy(r.minor3), campus: tidy(r.campus), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
     areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: Number(r.usedNow) || 0,
     opt: String(r.opt || ""), linkedin: String(r.linkedin || ""), photo: "", extra: String(r.extra || ""), avail: parseJSON(r.avail) || undefined, stored: true, sid: String(r.Id || "")};
 }
