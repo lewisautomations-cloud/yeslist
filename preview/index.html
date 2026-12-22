@@ -1381,8 +1381,9 @@ function showMetPop(){
 document.addEventListener("click", e => { if (e.target.id === "metpop" || e.target.closest("[data-act=metlater]")){ metPopOff = true; const p = document.getElementById("metpop"); if (p) p.remove(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("metpop")){ metPopOff = true; document.getElementById("metpop").remove(); } });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(showMetPop, 400); });
+addEventListener("pageshow", e => { if (e.persisted){ metPopOff = false; mergeDevice(); pullAnswers(true); askMetSoon(); } });
 // "Did you meet?": asked once a confirmed meeting's hour is over, of the student and of the alum. Either yes counts as held.
-const meetOver = r => r.status === "confirmed" && r.meet && r.meet.date && r.meet.time && Date.now() > meetDate(r.meet).getTime() + MEET_MIN * 6e4;
+const meetOver = r => ["confirmed", "yes"].includes(r.status) && r.meet && r.meet.date && r.meet.time && Date.now() > meetDate(r.meet).getTime() + MEET_MIN * 6e4;
 const metKey = r => !r.inbox && r.sid ? "sid:" + r.sid : keyOf(r);
 const metReq = v => String(v).startsWith("sid:") ? (S.sent.find(x => x.sid === v.slice(4)) || null) : reqOf(v);
 const metOwed = () => S.sent.find(r => meetOver(r) && !r.met) || null;
@@ -1444,7 +1445,9 @@ function reqCard(r){
   const head = `<h2>${esc(r.name)}</h2><p class="meta">${esc(r.job)} at ${esc(r.emp)}</p><p class="job">Asking about: ${esc(r.offer)}</p>`;
   const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${noteLine(m, f)}` : "";
   let body;
-  if (r.status === "yes") body = `<div class="status"><span class="pill yes">${f} said yes</span></div>
+  if (meetOver(r)) body = `<div class="status"><span class="pill yes">${r.status === "confirmed" ? `${ico("check")}Confirmed` : `${f} said yes`}</span></div>
+    <div class="meet">${when}${metBox(r, "student")}${reachLine(m, f, r)}</div>`;
+  else if (r.status === "yes") body = `<div class="status"><span class="pill yes">${f} said yes</span></div>
     <div class="meet">${r.slot && !r.againAt ? `<p class="mini" style="margin:0 0 6px">${f} suggested a different time:</p>` : ""}${when}
       <label class="remindopt"><input type="checkbox" class="mrem" data-k="${k}" ${m.remind === false ? "" : "checked"}>
         <span>Remind me 3 days before and 2 hours before</span></label>
@@ -1453,8 +1456,6 @@ function reqCard(r){
       <div class="again" id="ag-${slug(r.name)}" hidden><label class="mlbl">When works better? <span class="lite">(optional)</span>
         <input type="text" class="agnote" maxlength="80" placeholder="e.g., any weekday after 3 PM"></label>
         <button type="button" class="btn ghost" data-act="againsend" data-v="${k}">Send to ${f}</button></div></div>`;
-  else if (r.status === "confirmed" && meetOver(r)) body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
-    <div class="meet">${when}${metBox(r, "student")}${reachLine(m, f, r)}</div>`;
   else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
     <div class="meet">${when}
       ${r.keptOld ? `<p class="mini" style="margin:0 0 10px">${f} can't move it, so it stays at this time. Can't make it? Cancel the meeting below.</p>`
@@ -1895,7 +1896,7 @@ function programStats(P){
   // Confirmed meetings, once their hour is over: held (either side said yes), didn't happen (a no, and no yes), or not answered yet.
   const hasHeld = reqs.some(r => "met" in r), metAns = r => r.met === "yes" || r.held === true ? "yes" : r.met === "no" ? "no" : "";
   const overAt = r => { const m = /^(\d{4}-\d{2}-\d{2}) (\d{1,2}:\d{2})$/.exec(String(r.when || "")); return m ? meetDate({date: m[1], time: m[2]}).getTime() + MEET_MIN * 6e4 : NaN; };
-  const done = reqs.filter(r => metAns(r) || (r.status === "confirmed" && overAt(r) < Date.now()));
+  const done = reqs.filter(r => metAns(r) === "yes" || (r.status !== "yes" && metAns(r)) || (r.status === "confirmed" && overAt(r) < Date.now()));
   const held = done.filter(r => metAns(r) === "yes").length, notHeld = done.filter(r => metAns(r) === "no").length, unanswered = done.filter(r => !metAns(r)).length;
   const ctx = reqs.map(r => readCtx(r.ctx));
   const byYear = YEARS.map(y => [y, ctx.filter(c => c.year === y).length]).concat([["Not given", ctx.filter(c => !c.year).length]]);
@@ -2010,8 +2011,8 @@ function inboxCard(r){
     <div class="meet"><p class="mwhen">Now: ${esc(meetLine(r.moveFrom || m))}</p><p class="mnote">${r.slot ? `${st} asked to move it to ${esc(meetWhen(r.slot))}.` : `${st} is free: ${esc(r.freeNote || "")}.`}</p></div>${answer("Answer")}`;
   else if (alumTurn(r.status)) body = `<div class="status"><span class="pill wait">Needs your answer</span></div>
     <div class="meet"><p class="mwhen">${r.slot ? `Picked ${esc(meetWhen(r.slot))}` : `None of your times worked${r.freeNote ? `. Free: ${esc(r.freeNote)}` : ""}`}</p></div>${asked}${answer("Answer")}`;
-  else if (r.status === "yes") body = `<div class="status"><span class="pill wait">Waiting for ${st} to confirm</span></div>
-    <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p></div>`;
+  else if (r.status === "yes") body = `<div class="status"><span class="pill wait">${meetOver(r) ? `${st} didn't confirm` : `Waiting for ${st} to confirm`}</span></div>
+    <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p>${meetOver(r) ? metBox(r, "alum") : ""}</div>`;
   else if (r.status === "confirmed") body = `<div class="status"><span class="pill yes">${ico("check")}Confirmed</span></div>
     <div class="meet"><p class="mwhen">${esc(meetLine(m))}</p>${meetOver(r) ? metBox(r, "alum") : calBtns("alum", "inbox:" + r.sid)}</div>${asked}`;
   else if (r.status === "no") body = `<div class="status"><span class="pill no">You said not this month</span></div>`;
@@ -2096,7 +2097,7 @@ document.addEventListener("click", e => {
       if (S.reply && S.reply.for === r.name) S.reply = null;
       S.mv = null; S.flash = r.name; track("reschedule_send", {time: r.slot ? "picked" : "none_work"}); save(); render(); break; }
     case "met": { const r = metReq(v); if (!r) break; const ans = t.dataset.m === "yes" ? "yes" : "no", alum = t.dataset.side === "alum";
-      if (alum){ r.metAlum = ans; r.metErr = false; } else { r.met = ans; r.metDue = true; }
+      if (alum){ r.metAlum = ans; r.metErr = false; } else { r.met = ans; r.metDue = true; if (ans === "yes" && r.status === "yes") r.status = "confirmed"; }
       track("met_answer", {side: alum ? "alum" : "student", met: ans});
       if (!alum) sendMet(r);
       else if (r.sid && STORE_ON){ const send = () => store("request", {"Met (alum)": ans}, {action: "update", id: r.sid, code: S.inboxCode});
@@ -2252,6 +2253,7 @@ function pullAnswers(force){
     r.synced = r.status; r.sig = JSON.stringify(stateOf(r)); S.flash = r.name;
     track("answer_received", {status: r.status});
     save(); if (S.view === "mine") render();
+    askMetSoon();
   }).catch(() => {}));
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ pullAnswers(true); if (S.view === "inbox") loadInbox(); if (S.view === "program") loadProgram(); } });
@@ -2390,7 +2392,7 @@ function mergeDevice(){
 }
 function rememberDevice(){
   try {
-    S.sent.forEach(r => { if (!r.real || !r.sid) return; const sg = JSON.stringify([stateOf(r), r.met || "", !!r.metDue]); if (r.memSig !== sg){ r.memSig = sg; r.rev = Date.now(); } });
+    S.sent.forEach(r => { if (!r.real || !r.sid) return; const sg = JSON.stringify([stateOf(r), r.met || "", !!r.metDue]); if (r.memSig !== sg){ r.memSig = sg; r.rev = Math.max(Date.now(), (r.rev || 0) + 1); } });
     mergeDevice();
     const mine = S.sent.filter(r => r.real && r.sid).map(r => Object.assign({}, r, {time: +r.time}));
     localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: mine.slice(-30)}));
