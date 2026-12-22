@@ -199,6 +199,7 @@ table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
 .pgroom{margin:0}.metq{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint)}.metq p{margin:0 0 10px}.metgate .metq{margin-top:0}
+.testbox{margin:0;padding:14px 18px;background:var(--tint);color:var(--ink);border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}.testbox p{margin:0 0 8px}.testrow{margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
 .metpop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .metsheet{background:var(--bg);color:var(--ink);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:440px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .metsheet h2{font-size:24px;margin:0 0 16px}.metsheet .stack{margin:0}.metsheet .linklike{justify-self:center;margin-top:4px}
@@ -1383,7 +1384,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.g
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(showMetPop, 400); });
 addEventListener("pageshow", e => { if (e.persisted){ metPopOff = false; mergeDevice(); pullAnswers(true); askMetSoon(); } });
 // "Did you meet?": asked once a confirmed meeting's hour is over, of the student and of the alum. Either yes counts as held.
-const meetOver = r => ["confirmed", "yes"].includes(r.status) && r.meet && r.meet.date && r.meet.time && Date.now() > meetDate(r.meet).getTime() + MEET_MIN * 6e4;
+// Preview-only test helper (.../preview/?test): shows what this browser remembers and can pretend a meeting is over. Never runs on the live app.
+const TESTING = /\/preview\//.test(location.pathname) && /[?&]test\b/.test(location.search);
+let pretend = ""; try { if (TESTING) pretend = sessionStorage.getItem("yl-pretend") || ""; } catch (e) {}
+const meetOver = r => ["confirmed", "yes"].includes(r.status) && r.meet && r.meet.date && r.meet.time && ((!!pretend && pretend === r.sid) || Date.now() > meetDate(r.meet).getTime() + MEET_MIN * 6e4);
 const metKey = r => !r.inbox && r.sid ? "sid:" + r.sid : keyOf(r);
 const metReq = v => String(v).startsWith("sid:") ? (S.sent.find(x => x.sid === v.slice(4)) || null) : reqOf(v);
 const metOwed = () => S.sent.find(r => meetOver(r) && !r.met) || null;
@@ -2395,7 +2399,7 @@ function rememberDevice(){
     S.sent.forEach(r => { if (!r.real || !r.sid) return; const sg = JSON.stringify([stateOf(r), r.met || "", !!r.metDue]); if (r.memSig !== sg){ r.memSig = sg; r.rev = Math.max(Date.now(), (r.rev || 0) + 1); } });
     mergeDevice();
     const mine = S.sent.filter(r => r.real && r.sid).map(r => Object.assign({}, r, {time: +r.time}));
-    localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: mine.slice(-30)}));
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: mine.sort((x, y) => y.time - x.time).slice(0, 30)}));
   } catch (e) {}
 }
 addEventListener("storage", e => { if (e.key === DEVICE_KEY && mergeDevice()){ if (S.view === "mine") render(); showMetPop(); } });
@@ -2462,6 +2466,31 @@ if (S.inboxCode && ["inbox", "reply"].includes(S.view)) loadInbox();
 if (S.programCode && S.view === "program") loadProgram();
 pullAnswers(true);
 askMetSoon(); flushMet();
+if (TESTING){
+  const box = document.createElement("section"); box.className = "testbox"; box.id = "testbox"; document.body.prepend(box);
+  let canKeep = true; try { localStorage.setItem("yl-try", "1"); canKeep = localStorage.getItem("yl-try") === "1"; localStorage.removeItem("yl-try"); } catch (e) { canKeep = false; }
+  const why = r => {
+    if (r.status === "cancelled") return "Cancelled, so there's nothing to ask.";
+    if (r.status === "no") return "The mentor said not this month.";
+    if (!r.meet || !["yes", "confirmed"].includes(r.status)) return "Still waiting. The mentor's yes hasn't reached this phone.";
+    if (r.met) return `You already answered "${r.met}", so it won't ask again.`;
+    if (meetOver(r)) return "The meeting is over, so the pop-up should show.";
+    return `The meeting is ${meetWhen(r.meet)}. It asks an hour after that.`;
+  };
+  let last = "";
+  const draw = () => {
+    const mine = S.sent.filter(r => r.real && r.sid);
+    const html = `<p><b>Pop-up test</b> (preview only)</p>${!canKeep ? `<p>This browser won't let YesList remember anything. It may be a private tab. Open this link in a normal tab.</p>` : ""}
+      ${mine.length ? mine.map(r => `<div class="testrow"><p><b>${esc(r.name)}</b><br>${esc(why(r))}</p>${r.meet && ["yes", "confirmed"].includes(r.status) ? `<button type="button" class="btn sm" data-pretend="${esc(r.sid)}">Show the pop-up</button>` : ""}</div>`).join("")
+        : `<p>This browser doesn't remember any requests. Send one from this page, then answer it as the mentor.</p>`}`;
+    if (html !== last){ last = html; box.innerHTML = html; }
+  };
+  box.addEventListener("click", e => { const b = e.target.closest("[data-pretend]"); if (!b) return;
+    const r = S.sent.find(x => x.sid === b.dataset.pretend); if (!r) return;
+    r.met = ""; r.metDue = false; try { sessionStorage.setItem("yl-pretend", r.sid); } catch (e2) {}
+    save(); location.reload(); });
+  draw(); setInterval(() => { if (S.view !== "mine") pullAnswers(); draw(); }, 1000);
+}
 }
 </script>
 </body>
