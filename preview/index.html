@@ -199,6 +199,7 @@ table.sd tbody th{font-weight:500}
 .pill.need{margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:2px}.pill.need svg{width:12px;height:12px}
 .unasked{margin:0;padding-left:20px}.unasked li{margin:3px 0}
 .pgroom{margin:0}.metq{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint)}.metq p{margin:0 0 10px}.metgate .metq{margin-top:0}
+.subf{margin-top:14px}.subl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}.subl label{margin:0;font-size:16px}.subl .linklike{margin:0;font-size:14px}.city.camp{align-items:flex-start}.city.camp svg{margin-top:3px;flex:none}.city span{min-width:0;overflow-wrap:anywhere}
 .testbox{margin:0;padding:14px 18px;background:var(--tint);color:var(--ink);border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}.testbox p{margin:0 0 8px}.testrow{margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
 h1,h2,h3,p,dd,dt,li,.hint,.banner,.need,.empty{overflow-wrap:anywhere}button,a,label{overflow-wrap:break-word}
 .metpop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;padding:16px}
@@ -384,6 +385,7 @@ if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   <symbol id="x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 2.8h8l4.2 4.2v14.2H6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M14 2.8V7h4.2M9 12h6M9 15.5h6"/></symbol>
   <symbol id="up" viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M4 13v3.5h12V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="flag" viewBox="0 0 16 16"><path d="M3.5 14.2V2.2M3.5 2.8h8.7l-2 3 2 3H3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 8h12.4M8 1.8c1.8 1.9 2.6 4 2.6 6.2S9.8 12.3 8 14.2M8 1.8C6.2 3.7 5.4 5.8 5.4 8s.8 4.3 2.6 6.2" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
   <symbol id="ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v4h-9.5V4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
@@ -432,11 +434,11 @@ const MAJORS = [
 
 // Invented people and invented employers for a class demo. No real people, no real companies.
 const ALUMNI = [
-  {name:"Maya Okafor", year:2015, major:"Finance", job:"Senior Analyst, Corporate Finance", at:"Halvorsen Pike Advisors", city:"Cincinnati, OH",
+  {name:"Maya Okafor", year:2015, major:"Finance", major2:"Psychology", campus:"Student government, intramural soccer", job:"Senior Analyst, Corporate Finance", at:"Halvorsen Pike Advisors", city:"Cincinnati, OH",
    areas:["FA"], cap:3, used:0, offers:["Advice", "Internship"],
    helps:["Finance","Accountancy","Economics (Business)","Economics (Bachelor of Arts)","Actuarial Science"],
    fit:["are curious about finance", "want to learn Excel"], note:"Ask me what a first-year analyst actually does all day."},
-  {name:"Owen Castellano", year:2012, major:"Finance", job:"Finance Manager, Hospital Operations", at:"Ashmere Regional Hospital", city:"Cincinnati, OH",
+  {name:"Owen Castellano", year:2012, major:"Finance", minor:"Spanish", job:"Finance Manager, Hospital Operations", at:"Ashmere Regional Hospital", city:"Cincinnati, OH",
    areas:["FA","HC"], avail:{days:[2,3], parts:["afternoon"]}, cap:3, used:1, offers:["Advice", "Internship"],
    helps:["Finance","Accountancy","Health Administration","Economics (Business)"],
    fit:["want to use finance in healthcare"], note:"Hospitals run on budgets. I'll show you where finance fits."},
@@ -560,7 +562,7 @@ const ALUMNI = [
    areas:["LG"], cap:1, used:1, offers:["Advice", "Job shadow", "Internship"],
    helps:["Political Science","Philosophy","History","Economics (Bachelor of Arts)","Criminal Justice","Classical Humanities","International Studies"],
    fit:["are thinking about law school"], note:"Thinking about law school? Talk to me first."},
-  {name:"Danielle Moore", year:2015, major:"Criminal Justice", job:"Probation Officer", at:"Ridgemont County Court Services", city:"Dayton, OH",
+  {name:"Danielle Moore", year:2015, major:"Criminal Justice", concentration:"Criminalistics", campus:"Club volleyball, resident assistant", job:"Probation Officer", at:"Ridgemont County Court Services", city:"Dayton, OH",
    areas:["LG","NSS"], cap:5, used:3, offers:["Advice", "Job shadow", "Internship"],
    helps:["Criminal Justice","Sociology","Psychology","Social Work","Political Science"],
    fit:["are curious about the courts"], note:"Ask me what working in the courts is really like."},
@@ -678,7 +680,7 @@ const STUDENT_VIEWS = ["majors", "interests", "alumni", "request", "sent", "mine
 const ALUM_VIEWS = ["join", "preview", "joined", "reply", "inbox"];
 const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const MAX_MB = 5, THIS_YEAR = new Date().getFullYear();   // newest class year allowed moves up every January
-const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, cby:"", cval:"", autoHelp:"", photo:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
+const blankDraft = () => ({name:"", year:"", major:"", job:"", at:"", city:"", areas:[], other:false, otherText:"", helps:[], offers:[], fit:["","",""], note:"", days:[], parts:[], times:{}, cby:"", cval:"", autoHelp:"", photo:"", major2:"", conc:"", minor:"", campus:"", open:{}, autoHelp2:"", hq:"", cap:3, opt:"unsure", linkedin:"", liPending:false, customOn:false, customText:""});
 const S = {view:"welcome", search:"", major:null, areas:[], alum:null, from:null, offer:null,
            first:"", year:"", q:"", resume:null, last:null, requested:new Set(), sent:[], optOnly:false, workIn:[], anyMajor:false, wu:"", slot:null, slotDay:null, noneWork:false, freeNote:"", replyTo:null, reply:null, flash:null, draft:blankDraft(), joined:null, hi:0, listAt:null, lastCancel:null, mv:null};
 const head = document.getElementById("head"), view = document.getElementById("view");
@@ -876,6 +878,9 @@ function header(title, sub){
 
 // "Works in" pills: the field the student picked (highlighted), else the alum's first field;
 // a field they typed under Other gets its own pill, worded the same way ("Works in Higher education").
+const majorsOf = a => [a.major, a.major2].filter(Boolean);
+// Concentration and minor, next to the major; campus involvement gets its own line.
+const studiedPills = a => `${a.concentration ? `<p class="majpill">Concentration in ${esc(a.concentration)}</p>` : ""}${a.minor ? `<p class="majpill">Minored in ${esc(a.minor)}</p>` : ""}`;
 function worksPills(a){
   const m = matchField(a), preset = m || (a.areas || []).find(x => FIELD[x]), own = String(a.field || "").trim(), out = [];
   if (m) out.push(`<p class="match">${ico("check")}Works in ${esc(FIELD[m])}</p>`);
@@ -894,12 +899,13 @@ function card(a, from){
     ? `<p class="mini" style="margin:0">Students tap Request here to send you their questions.</p>`
     : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? "Request sent" : left ? "Request" : "Full this month"}</button>`;
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
-    <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(a.major)}`}</p></div></div>
+    <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(majorsOf(a).join(" + "))}`}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
-    ${from === "list" ? `<div class="mf"><p class="majpill">Majored in ${esc(a.major)}</p>${worksPills(a)}</div>`
-      : a.field ? `<p class="meta" style="margin:2px 0 0">Works in ${esc(a.field)}</p>` : ""}
+    ${from === "list" ? `<div class="mf">${majorsOf(a).map(m => `<p class="majpill">Majored in ${esc(m)}</p>`).join("")}${studiedPills(a)}${worksPills(a)}</div>`
+      : `${studiedPills(a) ? `<div class="mf">${studiedPills(a)}</div>` : ""}${a.field ? `<p class="meta" style="margin:2px 0 0">Works in ${esc(a.field)}</p>` : ""}`}
     <p class="city">${ico("pin")}${esc(a.city)}</p>
     <p class="city">${ico("cal")}${esc(availText(a))}</p>
+    ${a.campus ? `<p class="city camp">${ico("flag")}<span>At Xavier: ${esc(a.campus)}</span></p>` : ""}
     ${a.opt === "yes" ? `<p class="optl">${ico("globe")}OPT/CPT friendly, as far as ${esc(first(a.name))} knows</p>` : ""}
     ${tags(allOffers(a))}
     ${spots}
@@ -974,7 +980,7 @@ const careerBox = () => `<section class="careerbox" aria-labelledby="cbl"><h2 id
 // Fields with alumni for a major (most first), or every field for undecided students. [id, count, majors]
 function fieldsFor(m){
   const pool = m ? ALUMNI.filter(a => helpsMajor(a, m)) : ALUMNI;
-  const f = FIELD_ORDER.map(id => { const al = pool.filter(a => a.areas.includes(id)); return [id, al.length, new Set(al.map(a => a.major)).size]; })
+  const f = FIELD_ORDER.map(id => { const al = pool.filter(a => a.areas.includes(id)); return [id, al.length, new Set(al.flatMap(majorsOf)).size]; })
     .filter(([, n]) => n > 0 || m);
   return m ? f.sort((x, y) => y[1] - x[1]) : f;
 }
@@ -1057,7 +1063,7 @@ function alumniView(){
     // Only alumni who match what the student picked (their major, and the field if they chose one).
     // No "related fields" extras: a Criminal Justice alum in Law & Government confused Accountancy students (Dec 18).
   } else {
-    const majors = [...new Set(list.map(a => a.major))];
+    const majors = [...new Set(list.flatMap(majorsOf))];
     const named = majors.slice(0, 3), extra = majors.length - named.length;
     sub = `${plural(list.length, "alum", "alumni")} ${list.length === 1 ? "works" : "work"} in ${orList(S.areas.map(id => FIELD[id]))}.`
       + (majors.length ? ` ${list.length === 1 ? "They" : "They"} majored in ${named.join(", ")}${extra ? ` and ${plural(extra, "other", "others")}` : ""}.` : "");
@@ -1654,6 +1660,7 @@ function needJoin(){
   if (!d.year.trim()) add("your class year", "jy");
   else if (!/^\d{4}$/.test(d.year.trim()) || y < 1950 || y > THIS_YEAR) add(`a class year from 1950 to ${THIS_YEAR} (the year you graduated)`, "jy");
   if (!d.major.trim()) add("the major you graduated with", "jm");
+  else if ((d.major2 || "").trim().toLowerCase() === d.major.trim().toLowerCase()) add("a second major that's different from your first (or tap Remove)", "jx-major2");
   if (!d.job.trim()) add("your job title", "jt");
   if (!d.at.trim()) add("your employer", "je");
   if (!d.city.trim()) add("your city", "jc");
@@ -1671,9 +1678,11 @@ function needJoin(){
   DAYS.filter(([, n]) => (d.days || []).includes(n) && !((d.times || {})[n] || []).length).forEach(([, n]) => add(`times for ${FULLDAY[n]}`, "jav"));
   return m;
 }
+const tidy = t => String(t || "").trim().replace(/\s+/g, " ");
 function draftAlum(){
   const d = S.draft;
-  return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
+  return {name:d.name.trim().replace(/\s+/g, " "), year:Number(d.year), major:canonMajor(d.major) || d.major.trim(),
+          major2: canonMajor(d.major2 || "") || tidy(d.major2), concentration: tidy(d.conc), minor: canonMajor(d.minor || "") || tidy(d.minor), campus: tidy(d.campus), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
           linkedin: liUrl(d.linkedin) || "", "Contact by": d.cby || "", Email: d.cby === "Email" ? (d.cval || "").trim() : "", Phone: d.cby === "Phone" ? (d.cval || "").trim() : "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
@@ -1694,7 +1703,9 @@ function joinView(){
       <input type="text" id="jy" value="${esc(d.year)}" maxlength="4" inputmode="numeric"></div>
     <div class="field"><label for="jm">Major you graduated with<span class="hint">Start typing and pick it from the list.</span></label>
       <input type="text" id="jm" value="${esc(d.major)}" maxlength="80" autocomplete="off" aria-describedby="jmr" aria-autocomplete="list">
-      <div id="jmr"></div></div>
+      <div id="jmr"></div><div id="jmore"></div></div>
+    <div class="field"><label for="jcamp">Campus involvement <span style="font-weight:400;color:var(--muted)">(optional)</span><span class="hint">Clubs, teams, Greek life, campus jobs. Students who did the same things will notice.</span></label>
+      <input type="text" id="jcamp" maxlength="120" value="${esc(d.campus || "")}"></div>
     ${txt("jt", "Job title", d.job, 'maxlength="60"')}
     ${txt("je", "Employer", d.at, 'maxlength="60"')}
     ${txt("jc", "City", d.city, 'maxlength="40"')}
@@ -1742,7 +1753,7 @@ function joinView(){
     <p class="need" id="jneed"></p>
   </form>`;
   const bind = (id, key) => $(id).addEventListener("input", e => { S.draft[key] = e.target.value; updateJoin(); });
-  bind("jn", "name"); $("jn").addEventListener("input", () => { if (!S.draft.photo) drawPhoto(); }); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city");
+  bind("jn", "name"); $("jn").addEventListener("input", () => { if (!S.draft.photo) drawPhoto(); }); bind("jy", "year"); bind("jt", "job"); bind("je", "at"); bind("jc", "city"); bind("jcamp", "campus");
   $("jl").addEventListener("input", e => { setLinkedIn(e.target.value, false); });
   $("jl").addEventListener("blur", e => { setLinkedIn(e.target.value, true); });
   setLinkedIn(d.linkedin, false);
@@ -1757,7 +1768,33 @@ function joinView(){
   $("jf").addEventListener("submit", e => { e.preventDefault(); addTypedHelp(false); const m = needJoin();
     if (m.length){ S.joinTried = true; updateJoin(); jumpTo(m[0].id); track("alum_missing", {first: m[0].id, count: m.length, fields: m.map(x => x.id).join(",")}); return; }
     track("alum_preview", {majors: S.draft.helps.length, offers: S.draft.offers.join(","), extra: !!(S.draft.customOn && S.draft.customText.trim()), linkedin: !!liUrl(S.draft.linkedin)}); go("preview"); });
-  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); drawContact(); updateJoin();
+  drawAreas(); drawHelps(); drawCustom(); drawPhoto(); drawDayTimes(); drawContact(); drawMore(); updateJoin();
+}
+// Second major, concentration and minor: all optional, so each box only shows once it's tapped (or already filled in).
+const EXTRAS = [["major2", "Second major"], ["conc", "Concentration"], ["minor", "Minor"]];
+function drawMore(focus){
+  const d = S.draft, w = $("jmore"); if (!w) return; d.open = d.open || {};
+  const shown = EXTRAS.filter(([k]) => d.open[k] || (d[k] || "").trim()), rest = EXTRAS.filter(x => !shown.includes(x));
+  w.innerHTML = shown.map(([k, l]) => `<div class="subf"><div class="subl"><label for="jx-${k}">${l}</label><button type="button" class="linklike" data-act="jxrm" data-v="${k}" aria-label="Remove ${l.toLowerCase()}">Remove</button></div>
+      <input type="text" id="jx-${k}" maxlength="80" autocomplete="off" value="${esc(d[k] || "")}"${k === "major2" ? ` aria-describedby="jx-r" aria-autocomplete="list"` : ""}>${k === "major2" ? `<div id="jx-r"></div>` : ""}</div>`).join("")
+    + (rest.length ? `<p class="mini" style="margin:12px 0 8px">Had any of these? Add them if you'd like.</p><div class="chipset">${rest.map(([k, l]) => `<button type="button" class="chip" data-act="jxadd" data-v="${k}">+ ${l}</button>`).join("")}</div>` : "");
+  shown.forEach(([k]) => $("jx-" + k).addEventListener("input", e => { d[k] = e.target.value; if (k === "major2") drawMajor2(); updateJoin(); }));
+  const m2 = $("jx-major2"); if (m2) m2.addEventListener("change", () => { const m = canonMajor(d.major2); if (m) pickMajor2(m); });
+  if (focus && $("jx-" + focus)) $("jx-" + focus).focus();
+}
+function pickMajor2(m){
+  const d = S.draft; d.major2 = m; if ($("jx-major2")) $("jx-major2").value = m;
+  if (d.autoHelp2 && d.autoHelp2 !== m){ d.helps = d.helps.filter(x => x !== d.autoHelp2); d.autoHelp2 = ""; }
+  if (m && !d.helps.includes(m)){ d.helps.splice(Math.min(1, d.helps.length), 0, m); d.autoHelp2 = m; }
+  if ($("jx-r")) $("jx-r").innerHTML = ""; drawHelps(); updateJoin();
+}
+const majorMatches = (q, act) => { const list = MAJORS.filter(m => m.toLowerCase().includes(q)).slice(0, 6);
+  return (list.length ? `<div class="list" style="margin-top:6px">${list.map(m =>
+      `<button type="button" class="row" data-act="${act}" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`).join("")}</div>` : "")
+    + `<p class="mini">${list.length ? "Not listed? " : ""}Majors change over time. If yours isn't on today's list, keep what you typed and your card will show it.</p>`; };
+function drawMajor2(){
+  const q = (S.draft.major2 || "").trim().toLowerCase(), box = $("jx-r"); if (!box) return;
+  box.innerHTML = !q || canonMajor(S.draft.major2) ? "" : majorMatches(q, "pickmajor2");
 }
 // Email or phone box for how students reach the alum (shown once they pick which).
 function drawContact(){
@@ -1787,10 +1824,7 @@ function pickMajor(m){
 function drawMajor(){
   const d = S.draft, q = d.major.trim().toLowerCase(), box = $("jmr");
   if (!q || canonMajor(d.major)){ box.innerHTML = ""; return; }
-  const list = MAJORS.filter(m => m.toLowerCase().includes(q)).slice(0, 6);
-  box.innerHTML = (list.length ? `<div class="list" style="margin-top:6px">${list.map(m =>
-      `<button type="button" class="row" data-act="pickmajor" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`).join("")}</div>` : "")
-    + `<p class="mini">${list.length ? "Not listed? " : ""}Majors change over time. If yours isn't on today's list, keep what you typed and your card will show it.</p>`;
+  box.innerHTML = majorMatches(q, "pickmajor");
 }
 function drawAreas(){
   const d = S.draft, full = d.areas.length + (d.other ? 1 : 0) >= 3;
@@ -2194,6 +2228,9 @@ document.addEventListener("click", e => {
     case "toalumni": history.back(); break;
     case "restart": S.major = null; S.areas = []; S.workIn = []; S.anyMajor = false; S.alum = null; S.last = null; S.search = ""; go("majors", true); break;
     case "pickmajor": pickMajor(v); break;
+    case "pickmajor2": pickMajor2(v); break;
+    case "jxadd": d.open = Object.assign({}, d.open, {[v]: true}); drawMore(v); save(); track("alum_extra_open", {what: v}); break;
+    case "jxrm": d.open = Object.assign({}, d.open, {[v]: false}); d[v] = ""; if (v === "major2") pickMajor2(""); drawMore(); updateJoin(); save(); break;
     case "jphrm": d.photo = ""; drawPhoto(); updateJoin(); save(); break;
     case "jcby": { if (d.cby !== v){ d.cby = v; d.cval = ""; } t.parentElement.querySelectorAll("[data-act=jcby]").forEach(b => b.setAttribute("aria-checked", b === t));
       drawContact(); const cvi = $("jcv"); if (cvi) cvi.focus(); updateJoin(); save(); break; }
@@ -2397,7 +2434,7 @@ if (STORE_ON) fetch(STORE + "?kind=ping").then(r => r.json()).then(j => { storeV
 // One alum from a sheet row (lists and availability come back as JSON text).
 function alumFromRow(r){
   const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
-  return {name: String(r.name || "").trim(), year: Number(r.year) || "", major: String(r.major || ""), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
+  return {name: String(r.name || "").trim(), year: Number(r.year) || "", major: String(r.major || ""), major2: tidy(r.major2), concentration: tidy(r.concentration), minor: tidy(r.minor), campus: tidy(r.campus), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
     areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: Number(r.usedNow) || 0,
     opt: String(r.opt || ""), linkedin: String(r.linkedin || ""), photo: "", extra: String(r.extra || ""), avail: parseJSON(r.avail) || undefined, stored: true, sid: String(r.Id || "")};
 }
