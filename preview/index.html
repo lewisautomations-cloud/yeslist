@@ -1168,7 +1168,7 @@ function drawTimes(){
   if (!days.some(x => x.date === S.slotDay)) S.slotDay = S.slot && days.some(x => x.date === S.slot.date) ? S.slot.date : (days[0] && days[0].date);
   const day = days.find(x => x.date === S.slotDay), on = (d, t) => !S.noneWork && S.slot && S.slot.date === d && S.slot.time === t;
   const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
-  tw.innerHTML = `<p class="mini availnote">${esc(availText(S.alum))}.${hol.length ? ` No times on ${esc(andList(hol))} (${hol.length === 1 ? "a holiday" : "holidays"}).` : ""}${awayNow() ? " Times are Cincinnati time." : ""}</p>
+  tw.innerHTML = `<p class="mini availnote">${esc(availText(S.alum))}.${hol.length ? ` No times on ${esc(andList(hol))} (${hol.length === 1 ? "a holiday" : "holidays"}).` : ""}${awayNow() ? " Times are Eastern time." : ""}</p>
     ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="slotday" data-v="${x.date}" aria-checked="${x.date === S.slotDay}">
         <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
       ${day ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="slot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}` : ""}
@@ -1380,15 +1380,15 @@ const NUDGE_DAYS = 3;
 const waitingSince = r => new Date(r.status === "again" && r.againAt ? r.againAt : r.status === "move" && r.moveAt ? r.moveAt : r.time);
 const nudged = r => (!r.status || ["wait", "again", "move"].includes(r.status)) && (r.skip || Date.now() - waitingSince(r) >= NUDGE_DAYS * 864e5);
 function meetDate(m){ const [y, mo, da] = m.date.split("-").map(Number), [h, mi] = m.time.split(":").map(Number); return new Date(y, mo - 1, da, h || 0, mi || 0); }
-// Every time in YesList is Cincinnati time. meetDate is what the clock on the wall says (for showing); meetAt is the real moment, so a phone in
-// Chicago or Los Angeles gets the right hour on its calendar. Phones on Cincinnati time see no difference.
+// Every time in YesList is Eastern time. meetDate is what the clock on the wall says (for showing); meetAt is the real moment, so a phone in
+// Chicago or Los Angeles gets the right hour on its calendar. Phones on Eastern time see no difference.
 const HOME_TZ = "America/New_York";
 function homeOffset(ms){ const p = {}; new Intl.DateTimeFormat("en-US", {timeZone: HOME_TZ, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric"})
   .formatToParts(new Date(ms)).forEach(x => { p[x.type] = Number(x.value); }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(ms / 6e4) * 6e4; }
 function meetAt(m){ const l = meetDate(m);
   try { const wall = Date.UTC(l.getFullYear(), l.getMonth(), l.getDate(), l.getHours(), l.getMinutes()), t = wall - homeOffset(wall - homeOffset(wall)); return isNaN(t) ? l : new Date(t); } catch (e) { return l; } }
-const awayNow = () => { try { return homeOffset(Date.now()) !== -new Date().getTimezoneOffset() * 6e4; } catch (e) { return false; } };   // this phone isn't on Cincinnati time
-const meetWhen = m => `${fmtDay(meetDate(m))} at ${fmtTime(meetDate(m))}${meetAt(m).getTime() !== meetDate(m).getTime() ? " Cincinnati time" : ""}`;
+const awayNow = () => { try { return homeOffset(Date.now()) !== -new Date().getTimezoneOffset() * 6e4; } catch (e) { return false; } };   // this phone isn't on Eastern time
+const meetWhen = m => `${fmtDay(meetDate(m))} at ${fmtTime(meetDate(m))}${meetAt(m).getTime() !== meetDate(m).getTime() ? " Eastern time" : ""}`;
 const meetLine = m => `${m.type} on ${meetWhen(m)}`;
 // When a student opens YesList and a meeting is over, the question pops up over the screen (after the opening animation).
 // "Not now" closes it for this visit; they still answer before their next request.
@@ -1543,7 +1543,7 @@ function mvBox(r){
   if (!days.some(x => x.date === mv.day)) mv.day = mv.slot ? mv.slot.date : (days[0] && days[0].date);
   const day = days.find(x => x.date === mv.day), on = (d, t) => !mv.none && mv.slot && mv.slot.date === d && mv.slot.time === t;
   const dt = x => { const [y, mo, da] = x.split("-").map(Number); return new Date(y, mo - 1, da); };
-  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 1 hour. ${f} confirms it.${awayNow() ? " Times are Cincinnati time." : ""}</span></p>
+  return `<div class="mvbox" id="mv-${slug(r.name)}"><p class="mlbl" style="margin:0">Pick a new time<span class="hint">From ${f}'s open times. 1 hour. ${f} confirms it.${awayNow() ? " Times are Eastern time." : ""}</span></p>
     ${days.length ? `<div class="dayrow" role="radiogroup" aria-label="Day">${days.map(x => `<button type="button" class="chip daychip" role="radio" data-act="mvday" data-v="${x.date}" aria-checked="${x.date === mv.day}">
         <b>${dt(x.date).toLocaleDateString([], {weekday: "short"})}</b><span>${dt(x.date).toLocaleDateString([], {month: "short", day: "numeric"})}</span></button>`).join("")}</div>
       ${day && !mv.none ? `<div class="tchips" role="radiogroup" aria-label="Time">${day.times.map(t => `<button type="button" class="chip" role="radio" data-act="mvslot" data-v="${day.date}|${t}" aria-checked="${!!on(day.date, t)}">${fmtTime(meetDate({date: day.date, time: t}))}</button>`).join("")}</div>` : ""}
@@ -1618,7 +1618,7 @@ function replyView(){
       : `<b>Say yes and pick a time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`}</p>
       <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
       <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
-        <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>${awayNow() ? `<p class="mini" style="margin:0">Times are Cincinnati time.</p>` : ""}
+        <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>${awayNow() ? `<p class="mini" style="margin:0">Times are Eastern time.</p>` : ""}
       <p class="need warn mdmsg" id="mdmsg" aria-live="polite">${m.date ? esc(dateIssue(r, m.date, m.time)) : ""}</p>${m.hint ? `<p class="mini mdhint" id="mdhint">${esc(m.hint)}</p>` : ""}
       <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><textarea id="mn" rows="2" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}">${esc(m.note)}</textarea></label>
       <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
@@ -1751,7 +1751,7 @@ function joinView(){
     <div class="field"><span class="lbl" id="capl">How many requests a month can you take?<span class="hint">When you hit it, your card shows "Full this month" until next month.</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="capl">${[1,3,5,10].map(n =>
         `<button type="button" class="chip" role="radio" data-act="jcap" data-v="${n}" aria-checked="${d.cap === n}">${n}</button>`).join("")}</div></div>
-    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 1-hour time from these when they ask.${awayNow() ? " Times are Cincinnati time." : ""}</span></span>
+    <div class="field" id="jav"><span class="lbl">When can you usually meet?<span class="hint">Pick your days, then the times for each day. Students pick a 1-hour time from these when they ask.${awayNow() ? " Times are Eastern time." : ""}</span></span>
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
       <div id="jtimes"></div>
