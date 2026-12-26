@@ -262,7 +262,7 @@ label .hint{font-weight:400}
 .pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}.pill.wait{background:var(--tint);color:var(--ink)}
 .pill.yes{background:var(--solid);color:var(--onsolid)}.pill.no{background:var(--plain);color:var(--ink)}.pill svg{width:13px;height:13px}
 .meet{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
-.meet .mwhen{font-weight:700;font-size:17px;margin:0 0 4px}.meet .mnote{margin:0 0 10px;color:var(--soft);font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.card .q{white-space:pre-line;overflow-wrap:anywhere}.meet .mwhen{font-weight:700;font-size:17px;margin:0 0 4px}.meet .mnote{margin:0 0 10px;color:var(--soft);font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
 .meet .remindopt{margin:8px 0 12px}.meet .mrow{display:grid;gap:8px}
 .nudge{background:var(--mark);border-radius:14px;padding:12px 14px;margin:12px 0 4px;font-size:15px;color:var(--ink)}.nudge p{margin:0 0 10px}
 .demolinks{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px}.nudgeline{margin:4px 2px 12px}
@@ -651,14 +651,14 @@ const fieldLc = id => FIELD[id].toLowerCase().replace(" & ", " and ");
 // The field a student said they want to work in that this alum works in, if any.
 const matchField = a => { const want = S.major ? S.workIn : S.areas; return a ? (a.areas.find(x => want.includes(x)) || null) : null; };
 function startersFor(a, offer){
-  if (!a) return STARTERS[offer] || STARTERS["Advice"];
+  if (!a) return own(STARTERS, offer) || STARTERS["Advice"];
   const at = (a.at || "").trim();
-  const by = {
+  const by = own({
     "Advice": [at && `What does a typical day at ${at} look like for you?`, at && `How did you get your start at ${at}?`],
     "Job shadow": [at && `Could I shadow you for part of a day at ${at} this semester?`, `What should I pay attention to while I'm there?`],
     "Paid project": [at && `What kind of short project could I help with at ${at}?`, `What skills would I need to do it well?`],
     "Internship": [at && `Is ${at} hiring interns, and how should I apply?`, `What do you look for in an intern?`]
-  }[offer] || [`I'd love your help with ${offer.toLowerCase()}. What would that look like?`, at && `How did you get your start at ${at}?`];
+  }, offer) || [`I'd love your help with ${offer.toLowerCase()}. What would that look like?`, at && `How did you get your start at ${at}?`];
   let list = by.filter(Boolean);
   const mf = S.from === "search" ? null : matchField(a);
   if (mf){
@@ -666,7 +666,7 @@ function startersFor(a, offer){
       : [`What would you major in to get into ${fieldLc(mf)} today?`, `Would you pick ${a.major} again? Why or why not?`];
     list = offer === "Advice" ? fq.concat(list) : list.slice(0, 1).concat(fq[0], list.slice(1));
   }
-  const fill = STARTERS[offer] || STARTERS["Advice"];
+  const fill = own(STARTERS, offer) || STARTERS["Advice"];
   for (const q of fill){ if (list.length >= 3) break; if (!list.includes(q)) list.push(q); }
   return list.slice(0, 3);
 }
@@ -688,12 +688,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ico = (id, cls) => `<svg class="${cls||""}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const first = n => n.trim().split(/\s+/)[0];
+// Text someone typed or pasted. unseen drops characters nobody can see (they come along when a name, number or email is copied from another app);
+// unflip only drops the ones that turn the words around them backwards; blank is true when there's nothing a person could read.
+const unseen = t => String(t || "").replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "");
+const unflip = t => String(t || "").replace(/[\u202a-\u202e\u2066-\u2069]/g, "");
+const blank = t => !unseen(t).replace(/[\s\u115f\u1160\u200c\u200d\u2800\u3164\uffa0\ufe00-\ufe0f]/g, "");
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;   // a typed word like "constructor" isn't one of ours
 const lastName = n => n.trim().split(/\s+/).slice(-1)[0];
 const byLast = (a, b) => lastName(a.name).localeCompare(lastName(b.name));
 const sortOffers = offers => ORDER.filter(o => offers.includes(o));
 // An alum's offers: the standard ones in order, then anything they typed under "Something else".
 const allOffers = a => sortOffers(a.offers || []).concat(a.extra ? [a.extra] : []);
-const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${TAG[o] || "t-other"}">${esc(o)}</span>`).join("")}</div>`;
+const tags = list => `<div class="tags">${list.map(o => `<span class="tag ${own(TAG, o) || "t-other"}">${esc(o)}</span>`).join("")}</div>`;
 // LinkedIn: accept "linkedin.com/in/name" with or without https/www, store one clean link. Anything else is rejected.
 const LI = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})/i;   // found anywhere, so LinkedIn's whole "share" message works too
 const liUrl = t => { const m = (t || "").trim().match(LI); return m ? `https://www.linkedin.com/in/${m[1]}` : null; };
@@ -945,7 +951,7 @@ function welcomeView(){
 /* ---------- Student side ---------- */
 const majorRow = m => `<button class="row" data-act="major" data-v="${esc(m)}"><span>${esc(m)}</span>${ico("chev","chev")}</button>`;
 // Alumni photo (optional, set at sign-up). Without one, the card shows initials. Sample alumni are made up, so they get initials.
-const initials = n => (String(n || "?").trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("") || "?").toUpperCase();
+const initials = n => (String(n || "?").trim().split(/\s+/).filter(Boolean).map(w => [...w][0]).slice(0, 2).join("") || "?").toUpperCase();
 const avatar = (a, big) => `<span class="av${big ? " lg" : ""}" aria-hidden="true">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : esc(initials(a.name))}</span>`;
 function readPhoto(file){
   return new Promise((ok, no) => {
@@ -1103,9 +1109,9 @@ function missing(){
   const m = [];
   if (!S.year) m.push("your year");
   if (!S.offer) m.push("what you're asking about");
-  if (!S.first.trim()) m.push("your full name");
-  if (!S.q.trim()) m.push("your questions");
-  if (S.noneWork ? !S.freeNote.trim() : !S.slot) m.push(S.noneWork ? "when you're free" : "a time");
+  if (blank(S.first)) m.push("your full name");
+  if (blank(S.q)) m.push("your questions");
+  if (S.noneWork ? blank(S.freeNote) : !S.slot) m.push(S.noneWork ? "when you're free" : "a time");
   return m;
 }
 // Things that can change while the form is open: the mentor fills up, or it was already sent from another tab.
@@ -1374,7 +1380,7 @@ const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate(
 const reqOf = name => typeof name === "string" && name.startsWith("inbox:") ? ((S.inbox || []).find(x => "inbox:" + x.sid === name) || null)
   : (S.sent.find(x => x.name === name) || null);
 const keyOf = r => r.inbox ? "inbox:" + r.sid : r.name;
-const slug = n => String(n).replace(/[^A-Za-z0-9]/g, "-");
+const slug = n => String(n).replace(/[^\x00-\x7f]/g, c => "u" + c.charCodeAt(0).toString(16)).replace(/[^A-Za-z0-9]/g, "-");   // every name in another alphabet gets its own id
 // No answer from the alum in 3 days: YesList reminds the alum and tells the student (a text or email in the pilot).
 const NUDGE_DAYS = 3;
 const waitingSince = r => new Date(r.status === "again" && r.againAt ? r.againAt : r.status === "move" && r.moveAt ? r.moveAt : r.time);
@@ -1617,10 +1623,10 @@ function replyView(){
       : r.slot ? `<b>Say yes.</b> ${st} picked one of your open times. Change it only if you need to.`
       : `<b>Say yes and pick a time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`}</p>
       <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
-      <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${m.date}"></label>
-        <label class="mlbl">Time<input type="time" id="mt" value="${m.time}"></label></div>${awayNow() ? `<p class="mini" style="margin:0">Times are Eastern time.</p>` : ""}
+      <div class="mtgrow"><label class="mlbl">Day<input type="date" id="md" min="${ymd(new Date())}" value="${esc(m.date)}"></label>
+        <label class="mlbl">Time<input type="time" id="mt" value="${esc(m.time)}"></label></div>${awayNow() ? `<p class="mini" style="margin:0">Times are Eastern time.</p>` : ""}
       <p class="need warn mdmsg" id="mdmsg" aria-live="polite">${m.date ? esc(dateIssue(r, m.date, m.time)) : ""}</p>${m.hint ? `<p class="mini mdhint" id="mdhint">${esc(m.hint)}</p>` : ""}
-      <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><textarea id="mn" rows="2" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}">${esc(m.note)}</textarea></label>
+      <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><textarea id="mn" rows="2" maxlength="2000" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}">${esc(m.note)}</textarea></label>
       <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
       <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
@@ -1665,18 +1671,18 @@ const okPhone = v => { const t = String(v).replace(/\s*(ext|x)\.?\s*\d+\s*$/i, "
   return /^\s*\+(?!1)/.test(t) ? n.length >= 8 && n.length <= 15 : n.length === 10 || (n.length === 11 && n[0] === "1"); };
 function needJoin(){
   const d = S.draft, m = [], y = Number(d.year), add = (t, id) => m.push({t, id});
-  if (!d.name.trim()) add("your name", "jn");
+  if (blank(d.name)) add("your name", "jn");
   if (!d.year.trim()) add("your class year", "jy");
   else if (!/^\d{4}$/.test(d.year.trim()) || y < 1950 || y > THIS_YEAR) add(`a class year from 1950 to ${THIS_YEAR} (the year you graduated)`, "jy");
-  if (!d.major.trim()) add("the major you graduated with", "jm");
+  if (blank(d.major)) add("the major you graduated with", "jm");
   const listed = [d.major.trim().toLowerCase()];
   EXTRAS.filter(([k]) => k !== "conc").forEach(([k, l]) => { const v = (d[k] || "").trim().toLowerCase(); if (!v) return;
     if (listed.includes(v)) add(`a ${l.toLowerCase()} you haven't already listed (or tap Remove)`, "jx-" + k); else listed.push(v); });
-  if (!d.job.trim()) add("your job title", "jt");
-  if (!d.at.trim()) add("your employer", "je");
-  if (!d.city.trim()) add("your city", "jc");
+  if (blank(d.job)) add("your job title", "jt");
+  if (blank(d.at)) add("your employer", "je");
+  if (blank(d.city)) add("your city", "jc");
   if (!liUrl(d.linkedin)) add(d.linkedin.trim() ? "a LinkedIn link like linkedin.com/in/yourname" : "your LinkedIn link", "jl");
-  const cv = (d.cval || "").trim();
+  const cv = unseen(d.cval).trim();
   if (!d.cby) add("how students can reach you", "jcf");
   else if (d.cby === "Email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cv)) add(cv ? "an email like name@example.com" : "your email", "jcv");
   else if (d.cby === "Phone" && !okPhone(cv)) add(cv ? "a 10-digit phone number" : "your phone number", "jcv");
@@ -1696,7 +1702,7 @@ function draftAlum(){
           ...["major2", "major3", "minor", "minor2", "minor3"].reduce((o, k) => Object.assign(o, {[k]: canonMajor(d[k] || "") || tidy(d[k])}), {}), concentration: tidy(d.conc), campus: tidy(d.campus), job:d.job.trim(), at:d.at.trim(), city:d.city.trim(),
           areas:d.areas.slice(), field:d.other ? d.otherText.trim() : "", helps:d.helps.slice(), offers:sortOffers(d.offers),
           fit:d.fit.map(x => x.trim()).filter(Boolean), cap:d.cap, used:0, opt:d.opt, mine:true,
-          linkedin: liUrl(d.linkedin) || "", "Contact by": d.cby || "", Email: d.cby === "Email" ? (d.cval || "").trim() : "", Phone: d.cby === "Phone" ? (d.cval || "").trim() : "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
+          linkedin: liUrl(d.linkedin) || "", "Contact by": d.cby || "", Email: d.cby === "Email" ? unseen(d.cval).trim() : "", Phone: d.cby === "Phone" ? unseen(d.cval).trim() : "", photo: d.photo || "", extra: d.customOn ? d.customText.trim() : "", avail: {days: (d.days || []).slice(), byDay: Object.fromEntries((d.days || []).map(n => [n, ((d.times || {})[n] || []).slice()])),
             parts: PARTS.map(p => p.k).filter(k => (d.days || []).some(n => ((d.times || {})[n] || []).includes(k)))}};
 }
 const txt = (id, label, val, attrs = "") => `<div class="field"><label for="${id}">${label}</label>
@@ -2011,7 +2017,7 @@ function programStats(P){
   const now = new Date(), thisMonth = d => { const x = new Date(d); return x.getFullYear() === now.getFullYear() && x.getMonth() === now.getMonth(); };
   const room = mentors.map(a => Math.max(0, (Number(a.cap) || 3) - reqs.filter(r => r.aid === a.id && r.status !== "cancelled" && thisMonth(r.received)).length));
   const waiting = reqs.filter(r => !r.status || ["wait", "waiting"].includes(r.status)).length;
-  const reqByMajor = {}; ctx.forEach(c => { const m = c.major || "Not given"; reqByMajor[m] = (reqByMajor[m] || 0) + 1; });
+  const reqByMajor = Object.create(null); ctx.forEach(c => { const m = c.major || "Not given"; reqByMajor[m] = (reqByMajor[m] || 0) + 1; });
   // Under each major: which class years those requests came from ("2 sophomores, 1 junior").
   const YEAR_PL = {Freshman: ["freshman", "freshmen"], Sophomore: ["sophomore", "sophomores"], Junior: ["junior", "juniors"], Senior: ["senior", "seniors"]};
   const yearMix = m => { const cs = ctx.filter(c => (c.major || "Not given") === m), parts = [];
@@ -2190,7 +2196,7 @@ document.addEventListener("click", e => {
     case "mvslot": if (S.mv){ const [date, time] = v.split("|"); S.mv.slot = {date, time}; S.mv.day = date; S.mv.none = false; render(); } break;
     case "mvnone": if (S.mv){ S.mv.none = !S.mv.none; if (S.mv.none) S.mv.slot = null; render(); const n = $("mvnote"); if (n) n.focus(); } break;
     case "mvsend": { const r = reqOf(v), mv = S.mv; if (!r || !mv || r.status !== "confirmed") break;
-      const need = !mv.none && !mv.slot ? "Pick a new time." : mv.none && !mv.note.trim() ? "Say when you're free." : "";
+      const need = !mv.none && !mv.slot ? "Pick a new time." : mv.none && blank(mv.note) ? "Say when you're free." : "";
       if (need){ const n = $("mvneed"); if (n) n.textContent = need; break; }
       const ma = ALUMNI.find(x => x.name === r.name);
       if (mv.slot && ma && !slotsFor(ma).some(x => x.date === mv.slot.date && x.times.includes(mv.slot.time))){ mv.slot = null; mv.day = null; S.flash = r.name; render(); const n = $("mvneed"); if (n) n.textContent = "That time isn't open anymore. Pick a new time."; break; }
@@ -2343,6 +2349,19 @@ function syncRequests(){
   });
 }
 const parseJSON = v => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch (e) { return null; } };
+// A request's State comes from the Sheet, and anyone who reads this page's code could send one by hand. Keep only what the app itself writes: plain text,
+// real days and times, and a meeting whenever the status says there is one. So one odd row can't run code on a mentor's page or stop their inbox from opening.
+const WHEN_KEYS = ["slot", "meet", "moveFrom"], TEXT_KEYS = ["first", "ctx", "offer", "q", "resume", "freeNote", "againNote", "status", "cancelledFrom"];
+const realWhen = x => !!x && typeof x === "object" && typeof x.date === "string" && typeof x.time === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time);
+function cleanState(v, status){
+  const p = parseJSON(v), st = p && typeof p === "object" && !Array.isArray(p) ? Object.assign({}, p) : {};
+  TEXT_KEYS.forEach(k => { if (k in st){ if (typeof st[k] === "string") st[k] = unflip(st[k]).slice(0, 2000); else delete st[k]; } });
+  WHEN_KEYS.forEach(k => { if (!(k in st)) return; if (!realWhen(st[k])){ delete st[k]; return; } if (k === "slot") return;
+    st[k] = Object.assign({}, st[k], {type: MTG_TYPES.includes(st[k].type) ? st[k].type : "Meeting", note: typeof st[k].note === "string" ? st[k].note : ""}); });
+  st.status = st.status || String(status || "") || "wait";
+  if (!["wait", "yes", "confirmed", "no", "cancelled", "again", "move"].includes(st.status) || (["yes", "confirmed"].includes(st.status) && !st.meet) || (st.status === "move" && !st.moveFrom && !st.meet)) st.status = "wait";
+  return st;
+}
 // Student side: when an alum answers from their inbox, the answer shows up in My requests.
 const alumTurn = s => !s || ["wait", "again", "move"].includes(s);
 let lastPull = 0;
@@ -2351,7 +2370,7 @@ function pullAnswers(force){
   const due = S.sent.filter(r => r.sid && r.real && alumTurn(r.status) && !storing.has(r)); if (!due.length) return;
   lastPull = Date.now();
   due.forEach(r => fetch(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(x => x.json()).then(j => {
-    const row = j && j.ok && j.request, st = row && parseJSON(row.State);
+    const row = j && j.ok && j.request, st = row && parseJSON(row.State) && cleanState(row.State);
     if (!row || row.By !== "alum" || !st || !["yes", "confirmed", "no"].includes(st.status) || !alumTurn(r.status)) return;
     const remind = !(r.meet && r.meet.remind === false);
     Object.assign(r, {status: st.status, meet: st.meet ? Object.assign({}, st.meet, {remind}) : r.meet, direct: !!st.direct, keptOld: !!st.keptOld,
@@ -2378,9 +2397,9 @@ function loadInbox(){
     S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null,
       approved: String(j.alum.Approved || "").trim().toLowerCase() === "yes"};
     const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
-    S.inbox = (j.requests || []).map(row => { const st = parseJSON(row.State) || {};
-      return Object.assign({first: String(row.Student || ""), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
-        st, {name: a.name, job: a.job, emp: a.at, sid: row.Id, status: st.status || row.Status || "wait", time: row.Received || st.time, inbox: true,
+    S.inbox = (j.requests || []).map(row => { const st = cleanState(row.State, row.Status);
+      return Object.assign({first: unflip(row.Student), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
+        st, {name: a.name, job: a.job, emp: a.at, sid: row.Id, status: st.status, time: row.Received || st.time, inbox: true,
           metAlum: ["yes", "no"].includes(String(row["Met (alum)"] || "").toLowerCase()) ? String(row["Met (alum)"]).toLowerCase() : ""}); })
       .sort((x, y) => (ibNeeds(y) - ibNeeds(x)) || (new Date(y.time) - new Date(x.time)));
     S.inboxState = "ok"; save(); if (["inbox", "reply"].includes(S.view)) render();
@@ -2456,12 +2475,20 @@ function sendAnswer(r, before){
 // with the alumni list, so no codes are made until the script says it's v2.
 let storeV = 1;
 if (STORE_ON) fetch(STORE + "?kind=ping").then(r => r.json()).then(j => { storeV = j && j.ok && j.v ? j.v : 1; }).catch(() => {});
+// Open days and times from a sheet row: only real days with real times count.
+function cleanAvail(v){
+  const a = parseJSON(v); if (!a || !Array.isArray(a.days)) return undefined;
+  const ps = x => Array.isArray(x) ? PARTS.map(p => p.k).filter(k => x.includes(k)) : [], parts = ps(a.parts), by = a.byDay && typeof a.byDay === "object" ? a.byDay : null;
+  const days = a.days.map(Number).filter((n, i, all) => FULLDAY[n] && all.indexOf(n) === i && (by ? ps(by[n]) : parts).length);
+  return days.length ? Object.assign({days, parts}, by ? {byDay: Object.fromEntries(days.map(n => [n, ps(by[n])]))} : {}) : undefined;
+}
+const rowName = r => unflip(r.name).trim();
 // One alum from a sheet row (lists and availability come back as JSON text).
 function alumFromRow(r){
   const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
-  return {name: String(r.name || "").trim(), year: Number(r.year) || "", major: String(r.major || ""), major2: tidy(r.major2), major3: tidy(r.major3), concentration: tidy(r.concentration), minor: tidy(r.minor), minor2: tidy(r.minor2), minor3: tidy(r.minor3), campus: tidy(r.campus), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
+  return {name: rowName(r), year: Number(r.year) || "", major: String(r.major || ""), major2: tidy(r.major2), major3: tidy(r.major3), concentration: tidy(r.concentration), minor: tidy(r.minor), minor2: tidy(r.minor2), minor3: tidy(r.minor3), campus: tidy(r.campus), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
     areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: Number(r.usedNow) || 0,
-    opt: String(r.opt || ""), linkedin: String(r.linkedin || ""), photo: "", extra: String(r.extra || ""), avail: parseJSON(r.avail) || undefined, stored: true, sid: String(r.Id || "")};
+    opt: String(r.opt || ""), linkedin: liUrl(String(r.linkedin || "")) || "", photo: "", extra: String(r.extra || ""), avail: cleanAvail(r.avail), stored: true, sid: String(r.Id || "")};
 }
 // Alumni approved in the sheet (Approved = yes) show up for students like everyone else.
 function loadStoredAlumni(){
@@ -2478,7 +2505,7 @@ function loadStoredAlumni(){
       ALUMNI.push(a);
       added++;
     });
-    const ok = new Set(j.alumni.map(r => String(r.name || "").trim()));   // no longer approved: out of the list
+    const ok = new Set(j.alumni.map(rowName));   // no longer approved: out of the list
     for (let i = ALUMNI.length - 1; i >= 0; i--) if (ALUMNI[i].stored && !ok.has(ALUMNI[i].name) && S.alum !== ALUMNI[i] && !(S.inboxAlum && S.inboxAlum.name === ALUMNI[i].name)) ALUMNI.splice(i, 1);
     if (S.view === "request" && S.alum) updateSend();
     if (added && ["majors", "where", "interests", "alumni", "mine"].includes(S.view)) render();
