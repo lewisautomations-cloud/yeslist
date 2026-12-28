@@ -35,8 +35,8 @@ button{cursor:pointer}
 .col{max-width:480px;margin:0 auto;padding:0 18px}
 header{background:var(--band);color:var(--ink);padding:12px 0 20px;border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
-.brand{display:flex;align-items:center;gap:7px;font-weight:600;font-size:17px;font-family:var(--serif)}
-.brand svg{width:22px;height:22px;flex:none;color:var(--ink)}.brand .school{font-weight:400;color:var(--muted);margin-left:-1px}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:0 7px;font-weight:600;font-size:17px;font-family:var(--serif)}
+.brand svg{width:22px;height:22px;flex:none;color:var(--ink)}.brand .school{font-weight:400;color:var(--muted);margin-left:-1px;white-space:nowrap}
 .back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--ink);padding:10px 8px 10px 0;min-height:44px;font-weight:600}
 .back svg{width:18px;height:18px}
 h1{font-family:var(--serif);font-size:clamp(30px,8.5vw,38px);line-height:1.08;font-weight:600;letter-spacing:-.01em;margin:14px 0 6px;text-wrap:balance}
@@ -64,6 +64,7 @@ main{padding:18px 0 40px}
 .btn.ghost{background:none;border:1.5px solid var(--line);color:var(--ink)}
 .key{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;font-size:14px;color:var(--muted)}
 .key div{display:grid;grid-template-columns:116px minmax(0,1fr);gap:10px;align-items:start}
+@media (max-width:300px){.key div{grid-template-columns:minmax(0,1fr);gap:2px}}
 .demo{font-size:13px;color:var(--muted);margin:10px 4px 14px}
 .cards{display:grid;gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -163,12 +164,13 @@ select{width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(
 .remind{border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 16px;margin:16px 0 0}
 .remind .rl{margin:0 0 10px;font-size:15px;color:var(--soft)}.remind .rl b{color:var(--ink)}
 .rbtns{display:flex;flex-wrap:wrap;gap:8px}
-.mtg .chips{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}.mtg .chip{padding:8px 4px;font-size:15px}
+.mtg .chips{margin:0 0 12px}.mtg .chip{flex:1 1 28%;min-width:min-content;padding:8px 4px;font-size:15px}
 .remindopt small{font-weight:400}.mtg .remindopt{margin:2px 0 12px}
 .mlbl{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 12px}
 .mlbl select,.mlbl input{margin-top:4px}
-.mtgrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mtgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.6em,40%)),1fr));gap:8px}
 input[type=date],input[type=time]{display:block;width:100%;font-size:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px;min-height:50px;color:var(--ink);-webkit-appearance:none;appearance:none;text-align:left}
+@media (max-width:300px){.remind.mtg{padding:14px 10px}.mtg input[type=date],.mtg input[type=time]{padding:12px 8px}}
 input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--tint)}
 .btn.sm{width:100%;flex:1 1 100%;min-height:44px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.sm svg{width:16px;height:16px;flex:none}
@@ -178,7 +180,7 @@ input[type=date]:focus,input[type=time]:focus{border-color:var(--sky);outline:no
 .availnote{margin:0 0 10px}
 .emailbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
 .emailbox .addr{font-weight:600;word-break:break-all;user-select:all;-webkit-user-select:all}.emailbox .linklike{flex:none}
-.mailers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mailers .btn{min-width:0;padding-left:6px;padding-right:6px}
+.mailers{display:flex;flex-wrap:wrap;gap:8px}.mailers .btn{flex:1 1 28%;width:auto;min-width:min-content;padding-left:6px;padding-right:6px}
 .pg .hero{margin:0 0 16px}.pg .hv{font-size:56px;font-weight:600;line-height:1;margin:0}.pg .hl{margin:6px 0 0;color:var(--soft)}.pg .hheld{margin:8px 0 0}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .tile{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -238,7 +240,7 @@ label .hint{font-weight:400}
 .switchf{margin:0 0 14px}.switchf .swl{margin:0 2px 6px;font-size:14px;font-weight:600;color:var(--muted)}
 .switchf .chips{display:flex;flex-wrap:wrap;gap:6px}.switchf .chip{font-size:14px;min-height:36px;padding:4px 12px}
 .switchf .chip[aria-pressed=true]{background:var(--solid);color:var(--onsolid);border-color:var(--solid)}
-.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.wgrid{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}.wgrid .wtile{flex:1 1 40%;max-width:calc(50% - 5px);min-width:min-content}
 .wtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:86px;padding:14px 16px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;color:var(--ink)}
 .wtile b{font-size:17px;line-height:1.2}.wtile span{font-size:14px;color:var(--muted)}
 .wtile.none{background:none;border-style:dashed}.wtile.none span{color:var(--muted)}
@@ -746,7 +748,7 @@ const busyAt = {};
 function loadBusy(a, force){
   if (!STORE_ON || !a || !a.sid || (!force && Date.now() - (busyAt[a.sid] || 0) < 30000)) return;
   busyAt[a.sid] = Date.now();
-  fetch(`${STORE}?kind=busy&aid=${encodeURIComponent(a.sid)}`).then(x => x.json()).then(j => {
+  reach(`${STORE}?kind=busy&aid=${encodeURIComponent(a.sid)}`).then(j => {
     if (!j || !j.ok || !Array.isArray(j.busy)) return;
     if (typeof j.used === "number" && j.used !== a.used){ a.used = j.used; if (S.view === "request" && S.alum === a) updateSend(); }
     const before = JSON.stringify((S.busy || {})[a.sid] || []); S.busy = S.busy || {}; S.busy[a.sid] = j.busy;
@@ -904,7 +906,7 @@ function card(a, from){
     : `<p class="spots full">Full this month. Check back next month.</p>`;
   const action = from === "preview"
     ? `<p class="mini" style="margin:0">Students tap Request here to send you their questions.</p>`
-    : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? "Request sent" : left ? "Request" : "Full this month"}</button>`;
+    : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? reqLabel(a.name) : left ? "Request" : "Full this month"}</button>`;
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
     <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(majorsOf(a).join(" + "))}`}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
@@ -1466,12 +1468,14 @@ const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" cl
   <a class="btn ghost sm" data-act="gcal" data-v="${kind}" data-k="${esc(key)}" href="${esc(googleLink(reminder(kind, key)))}" target="_blank" rel="noopener noreferrer">${ico("cal")}Add to Google Calendar</a></div>`;
 
 function sentView(){
-  const L = S.last;
-  header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
+  const L = S.last, rq = reqOf(L.alum.name), late = unsent(rq), going = sending(rq);
+  if (late) header("Not sent yet", `YesList couldn't be reached${L.alum.sid ? `, so ${first(L.alum.name)} doesn't have this yet` : ""}. It sends by itself when your connection is back and YesList is open.`);
+  else if (going) header("Sending…", "Keep YesList open until this says it's sent.");
+  else header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
   const ask = TEST ? `<div class="ask"><p class="askq">One question: would you use this to reach alumni?</p>
       <div class="chips" role="radiogroup" aria-label="Would you use this">${["Yes","Maybe","No"].map(a => `<button class="chip" role="radio" data-act="wu" data-v="${a}" aria-checked="${S.wu === a}">${a}</button>`).join("")}</div>
       <p class="mini" id="wuok"${S.wu ? "" : " hidden"}>Thanks. Got it.</p></div>` : "";
-  view.innerHTML = `${tick}${ask}
+  view.innerHTML = `${late || going ? waitMark : tick}${ask}
     <div class="copy"><dl><dt>To</dt><dd>${esc(L.alum.name)}, ${esc(L.alum.job)} at ${esc(L.alum.at)}</dd>
       <dt>From</dt><dd>${esc(L.first)}</dd><dt>Asking about</dt><dd>${esc(L.offer)}</dd>
       ${L.slot ? `<dt>Time</dt><dd>${esc(meetWhen(L.slot))}</dd>` : L.freeNote ? `<dt>You're free</dt><dd>${esc(L.freeNote)}</dd>` : ""}
@@ -1489,7 +1493,9 @@ function sentView(){
 const fmtTime = d => d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
 // Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
 function reqCard(r){
-  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, answer = r.real ? "" : `<button type="button" class="linklike" data-act="answer" data-v="${k}">Try it: answer as ${f}</button>`;
+  const f = esc(first(r.name)), k = esc(r.name), m = r.meet, late = unsent(r);
+  const miss = late ? `<p class="mini" role="status" style="margin:10px 0 0">${r.real ? `<b>${f} ${r.sid ? "hasn't been told yet" : "doesn't have this yet"}.</b> ` : ""}YesList couldn't be reached. It sends by itself when your connection is back and YesList is open.</p>` : "";
+  const answer = r.real ? "" : `<button type="button" class="linklike" data-act="answer" data-v="${k}">Try it: answer as ${f}</button>`;
   const head = `<h2>${esc(r.name)}</h2><p class="meta">${esc(r.job)} at ${esc(r.emp)}</p><p class="job">Asking about: ${esc(r.offer)}</p>`;
   const when = m ? `<p class="mwhen">${esc(meetLine(m))}</p>${noteLine(m, f)}` : "";
   let body;
@@ -1522,11 +1528,11 @@ function reqCard(r){
       <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
   }
   else if (r.status === "again" || r.status === "wait" || !r.status){
-    const nud = nudged(r), again = r.status === "again";
-    body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
+    const never = (late && !r.sid) || sending(r), nud = !never && nudged(r), again = r.status === "again";
+    body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : never ? (late ? "Not sent yet" : "Sending…") : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud && !never ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
       ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p>
         <button type="button" class="btn ghost sm" data-act="tostudents">Ask another alum too</button></div>` : ""}
-      <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
+      <div class="demolinks">${never ? "" : answer}${nud || never ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
   }
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
@@ -1534,7 +1540,7 @@ function reqCard(r){
     body = `<div class="status"><span class="pill no">${f} cancelled</span></div>
     <p class="mini" style="margin:8px 0 0">${o ? `<b>Your ${esc(o.type.toLowerCase())} on ${esc(meetWhen(o))} is off.</b> ` : ""}${["confirmed", "move"].includes(r.cancelledFrom) ? "If it's on your calendar, delete it. " : ""}You can ask ${f} again, or find another alum.</p>`; }
   else if (r.status === "cancelled") body = `<div class="status"><span class="pill no">Cancelled</span></div>
-    <p class="mini" style="margin:8px 0 0">${f} gets a note so nobody's left waiting.${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it." : ` You can ask ${f} again anytime.`}</p>
+    <p class="mini" style="margin:8px 0 0">${r.over && !r.sid ? "It hadn't been sent yet." : `${f} gets a note so nobody's left waiting.`}${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it." : ` You can ask ${f} again anytime.`}</p>
     ${r.name === S.lastCancel ? `<div class="stack cxback"><button type="button" class="btn" data-act="backlist" data-v="${k}">${esc(backLabel(r.from))}</button></div>` : ""}`;
   // Cancel anytime before the meeting: one tap, then a quick "are you sure".
   const live = !["no", "cancelled"].includes(r.status) && !meetOver(r), conf = ["confirmed", "move"].includes(r.status);
@@ -1542,7 +1548,7 @@ function reqCard(r){
     <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b> ${f} gets a note so nobody's left waiting.</p>
       <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
-  return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${cancel}</article>`;
+  return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${miss}${cancel}</article>`;
 }
 // Reschedule a confirmed meeting: pick a new 1-hour time from the alum's open times (not the current one), or say when you're free.
 function mvBox(r){
@@ -1577,7 +1583,7 @@ function backToList(name){
 }
 function mineView(){
   const n = S.sent.length; pullAnswers();
-  header("My requests", n ? `${plural(n, "request", "requests")} sent from this phone.` : "Requests you send show up here.");
+  header("My requests", n ? `${plural(n, "request", "requests")} ${S.sent.some(r => unsent(r) && !r.sid) ? "on" : "sent from"} this phone.` : "Requests you send show up here.");
   view.innerHTML = n ? `<div class="cards">${[...S.sent].sort((x, y) => (x.status === "cancelled") - (y.status === "cancelled")).map(reqCard).join("")}</div>
       ${S.sent.some(r => r.status === "no" || (r.status === "cancelled" && r.cancelledBy === "alum")) ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
       ${S.sent.some(r => !r.real) ? `<p class="demo">These alumni are made up, so they don't get your requests. To try it, tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>` : ""}
@@ -1641,6 +1647,7 @@ function replyView(){
   bind("md", "date"); bind("mt", "time"); bind("mn", "note");
   $("mt").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, $("md").value, e.target.value); });
   $("md").addEventListener("input", e => { $("mdmsg").textContent = dateIssue(r, e.target.value, $("mt").value); const h = $("mdhint"); if (h) h.hidden = true; m.hint = ""; });
+  if (parseFloat(getComputedStyle($("md")).fontSize) > 18) view.querySelector(".mtgrow").style.gridTemplateColumns = "1fr";   // phone set to larger text
   const grow = () => { const n = $("mn"); n.style.height = "auto"; n.style.height = n.scrollHeight + 2 + "px"; };
   $("mn").addEventListener("input", () => { $("mnmsg").textContent = ""; grow(); }); grow();
   $("acal").addEventListener("change", e => { m.cal = e.target.checked; save(); });
@@ -1663,7 +1670,7 @@ function alumAnswer(yes){
   // The alum's calendar only gets the meeting once the time is final: now if they kept the student's time,
   // otherwise when the student confirms. No stale events while times go back and forth.
   r.alumLater = !!(yes && !kept && m.cal !== false);
-  if (yes && kept && m.cal !== false){ addToCalendar("alum", keyOf(r)); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
+  if (yes && kept && m.cal !== false && m.onCal !== m.date + m.time){ m.onCal = m.date + m.time; addToCalendar("alum", keyOf(r)); track("add_reminder", {kind: "alum", cal: "file", auto: true}); }
   track(yes ? "alum_yes" : "alum_no", yes ? {type: m.type, again, note: !!m.note.trim(), kept, inbox: !!r.inbox} : {again, inbox: !!r.inbox});
   if (r.inbox){ sendAnswer(r, before); return; }
   S.reply = null; S.flash = r.name; save(); history.back();
@@ -1977,7 +1984,7 @@ function previewView(){
       a.areas.length ? ` Undecided students who pick ${esc(orList(a.areas.map(id => AREA[id].label)))} will too.` : ""}${
       a.field ? ` Anyone can find you by searching “${esc(a.field)}”.` : ""} You'll get at most ${plural(a.cap, "request", "requests")} a month.</p>
     <p class="err" id="addmsg" role="alert"></p>
-    <div class="stack"><button class="btn" data-act="addme">Add me to ${esc(APP_NAME)}</button>
+    <div class="stack"><button class="btn" data-act="addme"${adding ? " disabled" : ""}>${adding ? "Saving…" : `Add me to ${esc(APP_NAME)}`}</button>
       <button class="btn ghost" data-act="back">Edit</button></div>`;
 }
 /* ---------- Program staff (Dave): mentoring at a glance. Counts only: no student names or questions. ---------- */
@@ -1985,11 +1992,11 @@ function loadProgram(){
   if (!S.programCode) return;
   if (!STORE_ON){ S.programState = "off"; if (S.view === "program") render(); return; }
   if (!S.program) S.programState = "loading";
-  fetch(`${STORE}?kind=program&admin=${encodeURIComponent(S.programCode)}`).then(x => x.json()).then(j => {
+  reach(`${STORE}?kind=program&admin=${encodeURIComponent(S.programCode)}`).then(j => { S.programMiss = false;
     if (!j || !j.ok){ S.programState = "bad"; S.program = null; }
     else { S.program = {alumni: j.alumni || [], requests: j.requests || [], at: new Date()}; S.programState = "ok"; }
     if (S.view === "program") render();
-  }).catch(() => { S.programState = S.program ? "ok" : "error"; if (S.view === "program") render(); });
+  }).catch(() => { S.programState = S.program ? "ok" : "error"; S.programMiss = true; if (S.view === "program") render(); });
 }
 // "Finance major, interested in Healthcare, junior" -> {major: "Finance", year: "Junior"}
 function readCtx(ctx){
@@ -2090,6 +2097,7 @@ function programView(){
     <p class="pgroom"><b>${plural(k.open, "open spot", "open spots")}</b>, all mentors combined. ${k.full ? `${plural(k.full, "mentor is", "mentors are")} full.` : "No mentor is full yet."} Starts over on ${new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString("en-US", {month: "long", day: "numeric"})}.</p>
     <p class="mini pgs" style="margin-top:4px">Each mentor picks how many requests they'll take a month. Every request counts, even one they say no to.</p>
     <p class="mini" style="margin:18px 0 0">Counts only mentors who signed up and requests sent through YesList. No student names or questions are shown here.${S.program.at ? ` Updated ${fmtTime(S.program.at)}.` : ""}</p>
+    ${S.programMiss ? `<p class="need warn" role="status">Couldn't refresh the numbers. Check your connection, then try again.</p>` : ""}
     <div class="stack"><button class="btn ghost" data-act="pgrefresh">Refresh</button></div></section>`;
 }
 function inboxView(){
@@ -2105,6 +2113,7 @@ function inboxView(){
   view.innerHTML = `${appr}${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
       <div class="cards">${list.map(inboxCard).join("")}</div>`
     : `<div class="empty">No requests yet. When a student asks you, it shows up here. Keep this link saved.</div>`}
+    ${S.inboxMiss ? `<p class="need warn" role="status">Couldn't check for new requests. Check your connection, then try again.</p>` : ""}
     <div class="stack"><button class="btn ghost" data-act="ibrefresh">Check for new requests</button></div>
     <p class="mini" style="margin:14px 4px 0">Keep this link private. Anyone with it can see these requests.</p>`;
   if (S.flash){ const el = document.getElementById("ib-" + slug(S.flash)); S.flash = null; if (el) setTimeout(() => el.scrollIntoView({block: "center"}), 30); }
@@ -2121,7 +2130,7 @@ function alumCancel(v, btn){
   send().then(ok => ok || wait(1500).then(() => answerLanded(up))).then(ok => ok || send()).then(ok => ok || wait(1500).then(() => answerLanded(up))).then(ok => {
     track(ok ? "alum_cancel" : "alum_cancel_failed", {from: up.cancelledFrom});
     if (!ok){ btns.forEach(b => { b.disabled = false; }); btn.textContent = "Yes, cancel"; msg.textContent = "Couldn't cancel. Check your connection, then try again."; return; }
-    const q = (S.inbox || []).find(x => x.sid === up.sid); if (q) Object.assign(q, up);
+    inboxAsk++; const q = (S.inbox || []).find(x => x.sid === up.sid); if (q) Object.assign(q, up);
     if (S.reply && S.reply.for === v) S.reply = null;
     save(); if (S.view === "inbox"){ S.flash = v; render(); }
   });
@@ -2147,13 +2156,14 @@ function inboxCard(r){
     <p class="mini" style="margin:8px 0 0">${sf} will see it in My requests.${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it." : ""}</p>`;
   else body = `<div class="status"><span class="pill no">${st} cancelled</span></div>`;
   // A mentor can cancel too, any time before the meeting: one tap, then a quick "are you sure" (same as the student's).
-  const was = canCancel(r) ? (r.status === "move" && r.moveFrom) || m : null;
+  const was = !r.sending && canCancel(r) ? (r.status === "move" && r.moveFrom) || m : null;
+  const sent = r.sending ? `<p class="mini" role="status" style="margin:10px 0 0">Sending your answer…</p>` : r.sendErr ? `<p class="need warn" role="status" style="text-align:left">Your answer didn't send. Check your connection, then answer again.</p>` : "";
   const cancel = was ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">Cancel meeting</button>
     <div class="cxbox" id="cx-${slug("inbox:" + r.sid)}" hidden><p><b>Cancel your ${esc(was.type.toLowerCase())} with ${st}?</b> ${sf} will see it in My requests. YesList can't text or email them yet, so cancel as early as you can.</p>
       <div class="mrow"><button type="button" class="btn" data-act="ibcxyes" data-v="${k}">Yes, cancel</button>
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div>
       <p class="need warn cxmsg" role="status"></p></div>` : "";
-  return `<article class="card" id="ib-${slug("inbox:" + r.sid)}">${head}${body}${cancel}</article>`;
+  return `<article class="card" id="ib-${slug("inbox:" + r.sid)}">${head}${body}${sent}${cancel}</article>`;
 }
 function joinedView(){
   const a = S.joined;
@@ -2310,25 +2320,7 @@ document.addEventListener("click", e => {
     case "addhelp": if (!d.helps.includes(v)) d.helps.push(v); d.hq = ""; $("jhq").value = ""; drawHelps(); updateJoin(); break;
     case "addany": if (!d.helps.includes(v)) d.helps.push(v); drawHelps(); updateJoin(); save(); track("alum_any_major", {v: v === ANY_MAJOR ? "any" : "business"}); break;
     case "rmhelp": d.helps = d.helps.filter(m => m !== v); drawHelps(); updateJoin(); break;
-    case "addme": { if (t.disabled) break; const a = draftAlum();
-      if (STORE_ON && storeV >= 2) a.inbox = newCode();
-      const rec = Object.assign({}, a); delete rec.mine; delete rec.used; delete rec.inbox; rec.photo = a.photo ? "yes" : "";
-      if (a.inbox) rec["Inbox code"] = a.inbox;
-      const done = id => {
-        if (typeof id === "string" && id !== "saved") a.sid = id;
-        const i = ALUMNI.findIndex(x => x.name === a.name); if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
-        S.joined = a; S.draft = blankDraft(); S.joinTried = false;
-        track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra, saved: STORE_ON}); go("joined", true);
-      };
-      if (!STORE_ON){ done(null); break; }
-      // Only say "You're on the list" once the sign-up is really in the sheet (bad Wi-Fi can lose it).
-      t.disabled = true; t.textContent = "Saving…"; const msg = $("addmsg"); if (msg) msg.textContent = "";
-      saveSignup(rec, a.inbox).then(id => {
-        if (id){ done(id); return; }
-        t.disabled = false; t.textContent = `Add me to ${APP_NAME}`; track("alum_save_failed");
-        if (msg) msg.textContent = "Couldn't save your sign-up. Check your connection, then tap Add me again.";
-      });
-      break; }
+    case "addme": if (!t.disabled) addMe(); break;
     case "seeasstudent": S.major = S.joined.helps[0]; S.areas = []; S.workIn = []; S.anyMajor = false; S.search = ""; go("alumni"); break;
   }
 });
@@ -2346,12 +2338,17 @@ const STORE = "https://script.google.com/macros/s/AKfycbz_gHAgZxE1CpZMfMng19-BRT
 const STORE_KEY = "yeslist-test-1";
 const STORE_ON = !!STORE && location.protocol === "https:";   // preview too: it's all test data, and the inbox needs it
 const storing = new WeakSet();
-function store(kind, data, extra = {}){
-  if (!STORE_ON) return Promise.resolve(null);
+// Every call to the script gives up after 20 seconds, so a connection that hangs says so instead of "Sending…" for minutes.
+function reach(url, opt){ const c = new AbortController(), t = setTimeout(() => c.abort(), 20000), off = () => clearTimeout(t);
+  return fetch(url, Object.assign({signal: c.signal}, opt)).then(r => r.json()).then(j => { off(); return j; }, e => { off(); throw e; }); }
+// {ok, id, again}: saved. {ok: false}: the script said no. {ok: false, lost: true}: no answer, so nobody knows whether it was saved.
+const REFUSED = /cancelled by|not yours|not found|bad key|unknown kind|too long/i;
+function tell(kind, data, extra = {}){
   // text/plain body keeps it a simple request (no preflight), which Apps Script needs.
-  return fetch(STORE, {method: "POST", body: JSON.stringify(Object.assign({key: STORE_KEY, kind, data}, extra))})
-    .then(r => r.json()).then(j => j && j.ok ? (j.id || true) : null).catch(() => null);
+  return reach(STORE, {method: "POST", body: JSON.stringify(Object.assign({key: STORE_KEY, kind, data}, extra))})
+    .then(j => j && j.ok ? {ok: true, id: j.id, again: !!j.again} : {ok: false, lost: !REFUSED.test(String(j && j.error))}).catch(() => ({ok: false, lost: true}));
 }
+const store = (kind, data, extra) => STORE_ON ? tell(kind, data, extra).then(x => x.ok ? x.id || true : null) : Promise.resolve(null);
 // What both sides need to show a request. Written to the sheet's State column by whoever changed it last (By).
 const STATE_KEYS = ["first", "ctx", "offer", "q", "resume", "slot", "freeNote", "status", "meet", "moveFrom", "moveAt", "againNote", "againAt", "direct", "keptOld", "cancelledFrom", "cancelledBy"];
 function stateOf(r){
@@ -2360,24 +2357,62 @@ function stateOf(r){
   return st;
 }
 const sheetCols = r => ({Status: r.status || "wait", Meeting: r.meet ? meetLine(r.meet) : "", "Alum note": (r.meet && r.meet.note) || "", "Student note": r.againNote || r.freeNote || "", State: stateOf(r)});
-// Each request is written once, then its row is updated whenever anything on it changes.
-function syncRequests(){
+// Each request is written once, then its row is updated whenever anything on it changes. rid is the request's own name, made on this phone, so sending
+// it twice still makes one row. due: this phone changed something and the sheet hasn't confirmed it yet. lost: the last try got no answer.
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b, i) => (i === 6 ? b & 15 | 64 : i === 8 ? b & 63 | 128 : b).toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+const sigOf = r => JSON.stringify(stateOf(r)), retry = new WeakMap();
+// Nothing is called sent until the sheet has it, made-up mentors included (Yohan caught this in airplane mode, Dec 28).
+const unsent = r => !!(r && STORE_ON && r.lost && (!r.sid || r.due)), sending = r => !!(r && STORE_ON && !r.sid && !r.lost && !r.over && r.status !== "cancelled");
+const reqLabel = name => { const r = reqOf(name); return r && !r.sid && unsent(r) ? "Not sent yet" : sending(r) ? "Sending…" : "Request sent"; };
+function syncRequests(now){
   if (!STORE_ON) return;
   S.sent.forEach(r => {
-    if (storing.has(r)) return;
-    const sig = JSON.stringify(stateOf(r));
-    if (!r.sid && (r.tries || 0) < 2){
-      storing.add(r); r.tries = (r.tries || 0) + 1; r.synced = r.status; r.sig = sig;
-      store("request", Object.assign(sheetCols(r), {Student: r.first || "", Alum: r.name, "Alum id": r.aid || "", Offer: r.offer || "", Context: r.ctx || "", Questions: r.q || "",
-        Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || "", By: "student"}))
-        .then(id => { storing.delete(r); if (typeof id === "string"){ r.sid = id; save(); } });
-    } else if (r.sid && r.sig !== sig){
-      storing.add(r); r.synced = r.status; r.sig = sig;
-      store("request", Object.assign(sheetCols(r), {By: "student"}), {action: "update", id: r.sid})
-        .then(ok => { storing.delete(r); if (!ok){ r.sig = null; pullAnswers(true); } });   // refused: the mentor may have just cancelled
-    }
+    if (storing.has(r) || (r.over && !(r.lost && storeV >= 11))) return;
+    if (r.sid && r.sig !== sigOf(r)){ sendState(r); return; }
+    const w = retry.get(r); if (!now && w && Date.now() < w.at) return;
+    if (!r.sid) addRow(r); else if (r.due && (now || w)) checkThenSend(r);
   });
 }
+function addRow(r){
+  if (!r.real && (r.tries || 0) >= 2 && storeV && storeV < 11){ r.over = true; return; }   // made-up alumni on an older script: only a test copy, so it doesn't keep trying
+  storing.add(r); r.rid = r.rid || newId(); r.synced = r.status; r.sig = sigOf(r);
+  askVersion().then(v => {
+    if (!v) return {ok: false, lost: true};
+    if (v < 11 && (r.tries || 0) >= 2) return {ok: false, over: true};   // an older script can't tell a repeat from a new request
+    if (r.status === "cancelled" && r.lost && v >= 11) return reach(`${STORE}?kind=request&id=${r.rid}`).then(j => j && j.ok ? {ok: true, id: r.rid, again: true} : {ok: false, over: true}).catch(() => ({ok: false, lost: true}));   // cancelled before it was sent: nothing to send unless an earlier try got there
+    if (navigator.onLine !== false) r.tries = (r.tries || 0) + 1;   // with no connection at all, nothing can have arrived
+    return tell("request", Object.assign(sheetCols(r), {Student: r.first || "", Alum: r.name, "Alum id": r.aid || "", Offer: r.offer || "", Context: r.ctx || "", Questions: r.q || "",
+      Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || "", By: "student"}), {rid: r.rid});
+  }).then(x => { storing.delete(r);
+    if (x.ok && typeof x.id === "string"){ const was = r.lost; r.sid = x.id; r.due = !!x.again; reached(r); if (!was) showSent(r); if (r.due) checkThenSend(r); }
+    else if (x.lost) missed(r); else { r.over = true; if (r.status === "cancelled") r.lost = false; }
+    save(); });
+}
+function sendState(r){
+  storing.add(r); r.synced = r.status; r.sig = sigOf(r); r.due = true;
+  tell("request", Object.assign(sheetCols(r), {By: "student"}), {action: "update", id: r.sid}).then(x => { storing.delete(r);
+    if (x.lost) missed(r); else { r.due = false; reached(r); if (!x.ok) pullAnswers(true); }   // refused: the mentor may have just cancelled
+    save(); });   // also sends anything the student changed while this was on its way
+}
+// A late try looks at the sheet first: the change may have arrived after all, or the mentor may have answered it since. It never undoes their answer.
+function checkThenSend(r){
+  storing.add(r); const sig = sigOf(r);
+  reach(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(j => { storing.delete(r);
+    if (sigOf(r) !== sig){ save(); return; }
+    if (!(j && j.ok) && !REFUSED.test(String(j && j.error))) throw new Error("no answer");
+    const row = j.ok && j.request, st = row && cleanState(row.State, row.Status), s = r.status || "wait", same = k => (st[k] || "") === (r[k] || "");
+    const answered = row && row.By === "alum" && (s === "wait" || (s === "again" && same("againAt")) || (s === "move" && same("moveAt")));
+    if (row && !answered && (row.By === "alum" || st.status !== s || !same("againAt") || !same("moveAt"))){ sendState(r); return; }
+    r.due = false; reached(r); if (answered) pullAnswers(true); save();
+  }).catch(() => { storing.delete(r); missed(r); save(); });
+}
+function missed(r){ const n = ((retry.get(r) || {}).n || 0) + 1, ms = Math.min(60, 3 * 2 ** (n - 1)) * 1000; retry.set(r, {n, at: Date.now() + ms}); setTimeout(syncRequests, ms + 50);
+  if (!r.lost){ r.lost = true; if (r.real) track("request_not_sent", {status: r.status}); showSent(r); } }
+function reached(r){ retry.delete(r); if (r.lost){ r.lost = false; showSent(r); } }
+function showSent(r){ document.querySelectorAll("button.req[disabled]").forEach(b => { if (b.dataset.v === r.name && /sen[dt]/i.test(b.textContent)) b.textContent = reqLabel(r.name); });
+  if (["mine", "sent"].includes(S.view)) setTimeout(() => { if (["mine", "sent"].includes(S.view)) render(); }, 0); }
+addEventListener("online", () => syncRequests(true));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncRequests(true); });
 const parseJSON = v => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch (e) { return null; } };
 // A request's State comes from the Sheet, and anyone who reads this page's code could send one by hand. Keep only what the app itself writes: plain text,
 // real days and times, and a meeting whenever the status says there is one. So one odd row can't run code on a mentor's page or stop their inbox from opening.
@@ -2398,11 +2433,11 @@ let lastPull = 0;
 function pullAnswers(force){
   if (!STORE_ON || (!force && Date.now() - lastPull < 8000)) return;
   const set = r => ["yes", "confirmed"].includes(r.status) && !r.met;   // a set meeting: only a cancel from the mentor changes it here
-  const due = S.sent.filter(r => r.sid && r.real && (alumTurn(r.status) || set(r)) && !storing.has(r)); if (!due.length) return;
+  const due = S.sent.filter(r => r.sid && r.real && !r.due && (alumTurn(r.status) || set(r)) && !storing.has(r)); if (!due.length) return;
   lastPull = Date.now();
-  due.forEach(r => fetch(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(x => x.json()).then(j => {
+  due.forEach(r => { const was = sigOf(r); reach(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(j => {
     const row = j && j.ok && j.request, st = row && parseJSON(row.State) && cleanState(row.State);
-    if (!row || row.By !== "alum" || !st) return;
+    if (!row || row.By !== "alum" || !st || storing.has(r) || r.due || sigOf(r) !== was) return;   // the student changed it while we were looking
     if (st.status === "cancelled" && st.cancelledBy === "alum" && (alumTurn(r.status) || set(r))){
       Object.assign(r, {status: "cancelled", cancelledBy: "alum", cancelledFrom: st.cancelledFrom || r.status, meet: r.meet || st.meet, skip: false}); S.requested.delete(r.name);
       if (S.mv && S.mv.name === r.name) S.mv = null;
@@ -2417,18 +2452,20 @@ function pullAnswers(force){
     track("answer_received", {status: r.status});
     save(); if (S.view === "mine") render();
     askMetSoon();
-  }).catch(() => {}));
+  }).catch(() => {}); });
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ pullAnswers(true); if (S.view === "inbox") loadInbox(); if (S.view === "program") loadProgram(); } });
 setInterval(() => { if (document.visibilityState === "visible" && S.view === "mine") pullAnswers(); }, 20000);
 // Alum side: a private inbox link (#inbox=<code>) shows only that alum's requests.
 const newCode = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const inboxLink = code => `${location.origin}${location.pathname}#inbox=${code}`;
+let inboxAsk = 0;
 function loadInbox(){
   if (!S.inboxCode) return;
   if (!STORE_ON){ S.inboxState = "off"; if (S.view === "inbox") render(); return; }
   if (!S.inbox) S.inboxState = "loading";
-  fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(x => x.json()).then(j => {
+  const n = ++inboxAsk;   // only the newest check counts, and one that started before an answer was sent doesn't
+  reach(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(j => { if (n !== inboxAsk) return; S.inboxMiss = false;
     if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
     const a = alumFromRow(j.alum), cby = String(j.alum["Contact by"] || ""), cval = String(j.alum[cby] || "").trim();
     S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null,
@@ -2440,7 +2477,7 @@ function loadInbox(){
           metAlum: ["yes", "no"].includes(String(row["Met (alum)"] || "").toLowerCase()) ? String(row["Met (alum)"]).toLowerCase() : ""}); })
       .sort((x, y) => (ibNeeds(y) - ibNeeds(x)) || (new Date(y.time) - new Date(x.time)));
     S.inboxState = "ok"; save(); if (["inbox", "reply"].includes(S.view)) render();
-  }).catch(() => { S.inboxState = S.inbox ? "ok" : "error"; if (S.view === "inbox") render(); });
+  }).catch(() => { if (n !== inboxAsk) return; S.inboxState = S.inbox ? "ok" : "error"; S.inboxMiss = true; if (S.view === "inbox") render(); });
 }
 const ibNeeds = x => alumTurn(x.status) || (meetOver(x) && !x.metAlum);
 // Times a request holds: the student's pick while waiting, the meeting once there's a yes, both while moving.
@@ -2457,7 +2494,7 @@ const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid 
 let approvalTimer = null;
 function checkApproval(){
   const a = S.joined; if (!a || !a.inbox || a.approved || !STORE_ON) return Promise.resolve(false);
-  return fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(a.inbox)}`).then(x => x.json()).then(j => {
+  return reach(`${STORE}?kind=inbox&code=${encodeURIComponent(a.inbox)}`).then(j => {
     const yes = !!(j && j.ok && j.alum && String(j.alum.Approved || "").trim().toLowerCase() === "yes");
     if (yes){ a.approved = true; track("alum_approved_seen"); save(); if (S.view === "joined") render(); }
     return yes;
@@ -2474,20 +2511,45 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // A sign-up is saved, then checked: if the reply is lost, look the alum up by their inbox code before sending again.
 function signupLanded(code){
   if (!code) return Promise.resolve(null);
-  return fetch(`${STORE}?kind=inbox&code=${encodeURIComponent(code)}`).then(x => x.json())
+  return reach(`${STORE}?kind=inbox&code=${encodeURIComponent(code)}`)
     .then(j => j && j.ok && j.alum ? String(j.alum.Id || "") || true : null).catch(() => null);
 }
-function saveSignup(rec, code){
-  return store("alum", rec)
+// While it saves, the button stays off, even if they tap Edit and come back. The same details tried again (after a refresh, say) are the same sign-up.
+let adding = false;
+function addMe(){
+  if (adding) return; const a = draftAlum(), d = S.draft;
+  const rec = Object.assign({}, a); delete rec.mine; delete rec.used; rec.photo = a.photo ? "yes" : "";
+  const done = id => { adding = false;
+    if (typeof id === "string" && id !== "saved") a.sid = id;
+    const i = ALUMNI.findIndex(x => x.name === a.name); if (i >= 0) ALUMNI[i] = a; else ALUMNI.push(a);
+    S.joined = a; S.draft = blankDraft(); S.joinTried = false;
+    track("alum_added", {majors: a.helps.length, linkedin: !!a.linkedin, extra: !!a.extra, saved: STORE_ON}); go("joined", true);
+  };
+  if (!STORE_ON){ done(null); return; }
+  // Only say "You're on the list" once the sign-up is really in the sheet (bad Wi-Fi can lose it).
+  const show = msg => { const b = view.querySelector("[data-act=addme]"), m = $("addmsg"); if (b){ b.disabled = adding; b.textContent = adding ? "Saving…" : `Add me to ${APP_NAME}`; } if (m) m.textContent = msg; };
+  adding = true; show("");
+  askVersion().then(v => {
+    if (!v) return null;   // the script didn't answer: without its version there'd be no inbox link, and nobody could answer their students
+    const sig = JSON.stringify(rec), again = !!(d.tried && d.tried.sig === sig); if (!again) d.tried = {sig, code: newCode(), rid: newId()};
+    if (v >= 2){ a.inbox = d.tried.code; rec["Inbox code"] = a.inbox; } save();
+    return (again ? signupLanded(a.inbox) : Promise.resolve(null)).then(id => id || saveSignup(rec, a.inbox, d.tried.rid));
+  }).then(id => {
+    if (id){ done(id); return; }
+    adding = false; track("alum_save_failed"); show("Couldn't save your sign-up. Check your connection, then tap Add me again.");
+  });
+}
+function saveSignup(rec, code, rid){
+  return store("alum", rec, {rid})
     .then(id => id || wait(1500).then(() => signupLanded(code)))
-    .then(id => id || store("alum", rec))
+    .then(id => id || store("alum", rec, {rid}))
     .then(id => id || wait(1500).then(() => signupLanded(code)))
     .then(id => id ? (typeof id === "string" ? id : "saved") : null);
 }
 // On slow Wi-Fi the answer can reach the sheet while the reply back gets lost. So before saying it failed,
 // check the sheet; if it isn't there, send once more (sending the same answer twice changes nothing).
 function answerLanded(r){
-  return fetch(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(x => x.json()).then(j => {
+  return reach(`${STORE}?kind=request&id=${encodeURIComponent(r.sid)}`).then(j => {
     const row = j && j.ok && j.request, st = row && parseJSON(row.State);
     return !!(row && row.By === "alum" && st && st.status === r.status && JSON.stringify(st.meet || null) === JSON.stringify(r.meet || null));
   }).catch(() => false);
@@ -2496,22 +2558,28 @@ const wait = ms => new Promise(res => setTimeout(res, ms));
 function sendAnswer(r, before){
   const ct = S.inboxAlum && S.inboxAlum.contact;   // a yes passes on how the student can reach the alum
   if (ct && ["yes", "confirmed"].includes(r.status) && r.meet) r.meet = Object.assign({}, r.meet, {contact: ct});
-  view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; });
+  const key = keyOf(r), here = () => S.view === "reply" && S.replyTo === key;   // they may have tapped Back, or opened another request
+  view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; }); r.sending = true; delete r.sendErr; inboxAsk++;
   const yb = view.querySelector("[data-act=alumyes]"); if (yb) yb.textContent = "Sending…";
   const msg0 = $("mnmsg"); if (msg0) msg0.textContent = "";
   const send = () => store("request", Object.assign(sheetCols(r), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode});
   send().then(ok => ok || wait(1500).then(() => answerLanded(r))).then(ok => ok || send()).then(ok => ok || wait(1500).then(() => answerLanded(r))).then(ok => {
     if (!ok) track("answer_send_failed"); else track("answer_sent");
-    if (ok){ S.flash = keyOf(r); S.reply = null; save(); history.back(); return; }
+    const was = here(); delete r.sending;
+    if (ok){ if (S.reply && S.reply.for === key) S.reply = null; if (!(S.inbox || []).includes(r)) loadInbox();
+      if (was) S.flash = key; save(); if (was) history.back(); else if (S.view === "inbox") render(); return; }
     Object.keys(r).forEach(k => { delete r[k]; }); Object.assign(r, before);
+    if (!was){ r.sendErr = true; save(); if (S.view === "inbox") render(); return; }
     view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = false; }); if (yb) yb.textContent = "Yes, send this time";
     const msg = $("mnmsg"); if (msg) msg.textContent = "Couldn't send your answer. Check your connection, then try again.";
   });
 }
 // Inbox links need storage script v2, which keeps inbox codes private. An older script would hand them out
 // with the alumni list, so no codes are made until the script says it's v2.
-let storeV = 1;
-if (STORE_ON) fetch(STORE + "?kind=ping").then(r => r.json()).then(j => { storeV = j && j.ok && j.v ? j.v : 1; }).catch(() => {});
+// 0 means it hasn't answered yet (a lost connection isn't an old script), so it's asked again before anything depends on it.
+let storeV = 0, asking = null;
+const askVersion = () => storeV ? Promise.resolve(storeV) : (asking = asking || reach(STORE + "?kind=ping").then(j => { asking = null; return storeV = j && j.ok && j.v ? j.v : 1; }, () => { asking = null; return 0; }));
+if (STORE_ON) askVersion();
 // Open days and times from a sheet row: only real days with real times count.
 function cleanAvail(v){
   const a = parseJSON(v); if (!a || !Array.isArray(a.days)) return undefined;
@@ -2528,9 +2596,11 @@ function alumFromRow(r){
     opt: String(r.opt || ""), linkedin: liUrl(String(r.linkedin || "")) || "", photo: "", extra: String(r.extra || ""), avail: cleanAvail(r.avail), stored: true, sid: String(r.Id || "")};
 }
 // Alumni approved in the sheet (Approved = yes) show up for students like everyone else.
+let listAsk = 0, listMissed = false;
 function loadStoredAlumni(){
   if (!STORE_ON) return;
-  fetch(STORE + "?kind=alum").then(r => r.json()).then(j => {
+  listAsk++; listMissed = false;
+  reach(STORE + "?kind=alum").then(j => { listAsk = 0;
     if (!j || !j.ok || !Array.isArray(j.alumni)) return;
     let added = 0;
     j.alumni.forEach(r => {
@@ -2545,19 +2615,21 @@ function loadStoredAlumni(){
     const ok = new Set(j.alumni.map(rowName));   // no longer approved: out of the list
     for (let i = ALUMNI.length - 1; i >= 0; i--) if (ALUMNI[i].stored && !ok.has(ALUMNI[i].name) && S.alum !== ALUMNI[i] && !(S.inboxAlum && S.inboxAlum.name === ALUMNI[i].name)) ALUMNI.splice(i, 1);
     if (S.view === "request" && S.alum) updateSend();
-    if (added && ["majors", "where", "interests", "alumni", "mine"].includes(S.view)) render();
-  }).catch(() => {});
+    if (added && ["majors", "where", "interests", "alumni", "mine"].includes(S.view) && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) render();   // never while they're typing
+  }).catch(() => { listMissed = true; if (listAsk < 6) setTimeout(() => { if (listMissed) loadStoredAlumni(); }, 3000 * listAsk); });
 }
+addEventListener("online", () => { if (listMissed) loadStoredAlumni(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && listMissed) loadStoredAlumni(); });
 
 // This phone remembers a student's real requests (the ones saved to YesList), so they're still there when the
 // student opens YesList again days later, in a new tab. Not an account: another phone or cleared browser data starts fresh.
 const DEVICE_KEY = "yeslist-mine";
-const deviceSent = () => { try { const d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null"); return d && Array.isArray(d.sent) ? d.sent.filter(x => x && x.sid) : []; } catch (e) { return []; } };
+const deviceSent = () => { try { const d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null"); return d && Array.isArray(d.sent) ? d.sent.filter(x => x && (x.sid || x.rid)) : []; } catch (e) { return []; } };
 // With two tabs open, whichever one changed a request last wins, so an old tab can't undo an answer or a cancel.
 function mergeDevice(){
   let changed = false;
   deviceSent().forEach(x => {
-    const r = S.sent.find(y => y.sid === x.sid);
+    const r = S.sent.find(y => (x.sid && y.sid === x.sid) || (x.rid && y.rid === x.rid));
     if (r && !((x.rev || 0) > (r.rev || 0))) return;
     if (r) Object.keys(r).forEach(k => { delete r[k]; });
     const cur = Object.assign(r || {}, x, {time: new Date(x.time)}); if (!r) S.sent.push(cur);
@@ -2569,9 +2641,10 @@ function mergeDevice(){
 }
 function rememberDevice(){
   try {
-    S.sent.forEach(r => { if (!r.real || !r.sid) return; const sg = JSON.stringify([stateOf(r), r.met || "", !!r.metDue]); if (r.memSig !== sg){ r.memSig = sg; r.rev = Math.max(Date.now(), (r.rev || 0) + 1); } });
+    const keep = r => r.real && (r.sid || (r.rid && storeV >= 11));   // one with no row yet needs a script that knows a repeat when it sees one
+    S.sent.forEach(r => { if (!keep(r)) return; const sg = JSON.stringify([stateOf(r), r.met || "", !!r.metDue, r.sid || "", !!r.due, !!r.over]); if (r.memSig !== sg){ r.memSig = sg; r.rev = Math.max(Date.now(), (r.rev || 0) + 1); } });
     mergeDevice();
-    const mine = S.sent.filter(r => r.real && r.sid).map(r => Object.assign({}, r, {time: +r.time}));
+    const mine = S.sent.filter(keep).map(r => Object.assign({}, r, {time: +r.time}));
     localStorage.setItem(DEVICE_KEY, JSON.stringify({sent: mine.sort((x, y) => y.time - x.time).slice(0, 30)}));
   } catch (e) {}
 }
@@ -2604,7 +2677,7 @@ function restore(){
     if (d.joined && !ALUMNI.some(a => a.name === d.joined.name)) ALUMNI.push(d.joined);
     (d.stored || []).forEach(a => { if (a && a.name && !ALUMNI.some(x => x.name === a.name)) ALUMNI.push(a); });
     if (d.programCode) S.programCode = d.programCode;
-    if (d.inboxCode){ S.inboxCode = d.inboxCode; S.inbox = d.inbox || null; S.inboxAlum = d.inboxAlum || null; S.inboxState = d.inbox ? "ok" : "loading"; }
+    if (d.inboxCode){ S.inboxCode = d.inboxCode; S.inbox = d.inbox ? d.inbox.map(x => Object.assign({}, x, {sending: false})) : null; S.inboxAlum = d.inboxAlum || null; S.inboxState = d.inbox ? "ok" : "loading"; }
     const byName = n => ALUMNI.find(a => a.name === n) || null;
     Object.entries(d.used || {}).forEach(([n, u]) => { const a = byName(n); if (a) a.used = u; });
     Object.assign(S, {search: d.search || "", major: d.major || null, areas: d.areas || [], alum: byName(d.alum), from: d.from || null,
@@ -2639,7 +2712,7 @@ else {
 if (S.inboxCode && ["inbox", "reply"].includes(S.view)) loadInbox();
 if (S.programCode && S.view === "program") loadProgram();
 pullAnswers(true);
-askMetSoon(); flushMet();
+askMetSoon(); flushMet(); syncRequests(true);
 if (TESTING){
   const box = document.createElement("section"); box.className = "testbox"; box.id = "testbox"; document.body.prepend(box);
   let canKeep = true; try { localStorage.setItem("yl-try", "1"); canKeep = localStorage.getItem("yl-try") === "1"; localStorage.removeItem("yl-try"); } catch (e) { canKeep = false; }
