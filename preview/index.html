@@ -248,7 +248,7 @@ label .hint{font-weight:400}
 .twoway{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 18px}.twoway .btn{min-height:64px;padding:8px 12px;font-size:16px;line-height:1.25}
 .wtile:active{background:var(--tint);border-color:var(--sky)}
 .wall{margin-top:4px}.wmore{display:inline-flex;align-items:center;gap:4px;padding:6px 2px}.wmore .chev{width:16px;height:16px}
-.undlist{margin-bottom:18px}.row.und span{display:flex;flex-direction:column;gap:2px}.row.und small{color:var(--muted);font-size:14px}
+.undlist{margin-bottom:18px}.empty+.undlist{margin-top:12px}input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}.row.und span{display:flex;flex-direction:column;gap:2px}.row.und small{color:var(--muted);font-size:14px}
 .orpick{margin:22px 4px 2px}.orpick + .searchbar{margin-top:0;padding-top:8px}.careerbox{margin-top:4px}
 .mf{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.mf .match{margin:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .match{background:#FBE45B;color:#141414}}
@@ -279,7 +279,7 @@ label .hint{font-weight:400}
 .phrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .anyrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%}.anyrow .chip{display:inline-flex;align-items:center;gap:4px}
 .mvbox{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mvbox .dayrow{margin:0}.mvbox .mrow{margin-top:4px}.mvrow{margin-top:12px}.moved{margin:0 0 10px}
-.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg textarea{min-height:52px;resize:none;overflow:hidden}a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}.reachrow{grid-template-columns:1fr 1fr}.mnote a[href^="tel:"]{white-space:nowrap;word-break:normal}.reachrow a:only-child{grid-column:1 / -1}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
+.mnote a{color:var(--ink);font-weight:600;text-underline-offset:3px;word-break:break-all}.mtg textarea{min-height:52px;resize:none;overflow:hidden}a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}.reachrow{grid-template-columns:1fr 1fr}.reachrow .btn svg{width:18px;height:18px;flex:none;margin-right:7px}.mnote a[href^="tel:"]{white-space:nowrap;word-break:normal}.reachrow a:only-child{grid-column:1 / -1}.mtg .mdmsg{text-align:left;margin:-4px 0 10px}.mtg .mdhint{margin:-4px 0 12px}
 .cxl{margin-top:10px;color:var(--soft)}.cxl[hidden]{display:none}
 .cxbox{background:var(--plain);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:var(--ink)}.cxbox[hidden]{display:none}.cxbox p{margin:0 0 10px}
 .again{display:grid;gap:8px;margin-top:12px}.again[hidden]{display:none}.again .mlbl{margin:0}
@@ -826,7 +826,7 @@ function matches(){
 function context(){
   if (S.from === "search") return null;
   if (S.major) return S.workIn.length ? `${S.major} major, interested in ${orList(S.workIn.map(id => AREA[id].label))}` : `${S.major} major`;
-  return `Undecided, interested in ${orList(S.areas.map(id => FIELD[id]))}`;
+  return `${S.year === "Senior" ? "Interested" : "Undecided, interested"} in ${orList(S.areas.map(id => FIELD[id]))}`;   // the Undecided row tells seniors they can browse by field too
 }
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior"];
 // Everything the alum sees about the student besides their name and questions.
@@ -1491,6 +1491,11 @@ function sentView(){
 
 /* ---------- My requests ---------- */
 const fmtTime = d => d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+// YesList can't text or email a real mentor yet, so it never says it did. Made-up mentors show how it will work. When texts and emails are on, make this true for everyone.
+const told = r => !r.real;
+const noteTo = (r, f) => told(r) ? `${f} gets a note so nobody's left waiting.` : `${f} will see it in their inbox.`;
+const quiet = (r, f) => told(r) ? `<b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.`
+  : `<b>No answer from ${f} in 3 days.</b> YesList can't text or email mentors yet, so ${f} will see your request the next time they open their inbox.`;
 // Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
 function reqCard(r){
   const f = esc(first(r.name)), k = esc(r.name), m = r.meet, late = unsent(r);
@@ -1521,31 +1526,31 @@ function reqCard(r){
       ${S.mv && S.mv.name === r.name ? mvBox(r) : `<div class="mrow mvrow"><button type="button" class="btn ghost" data-act="mvopen" data-v="${k}">Reschedule</button></div>`}</div>`;
   else if (r.status === "move"){
     const nud = nudged(r), o = r.moveFrom || m;
-    body = `<div class="status"><span class="pill wait">${nud ? `Reminded ${f}` : `Asked ${f} to reschedule`}</span></div>
+    body = `<div class="status"><span class="pill wait">${nud && told(r) ? `Reminded ${f}` : `Asked ${f} to reschedule`}</span></div>
       <div class="meet"><p class="mwhen">${esc(o.type)} on ${esc(meetWhen(o))}</p>
         <p class="mnote">${r.slot ? `You asked to move it to ${esc(meetWhen(r.slot))}.` : `You asked to move it. You're free: ${esc(r.freeNote)}.`} Waiting for ${f} to confirm.</p></div>
-      ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p></div>` : ""}
+      ${nud ? `<div class="nudge"><p>${quiet(r, f)}</p></div>` : ""}
       <div class="demolinks">${answer}${nud ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
   }
   else if (r.status === "again" || r.status === "wait" || !r.status){
     const never = (late && !r.sid) || sending(r), nud = !never && nudged(r), again = r.status === "again";
-    body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : never ? (late ? "Not sent yet" : "Sending…") : nud ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud && !never ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
-      ${nud ? `<div class="nudge"><p><b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.</p>
+    body = `<div class="status"><span class="pill wait">${again ? `Asked ${f} for another time` : never ? (late ? "Not sent yet" : "Sending…") : nud && told(r) ? `Reminded ${f}` : `Waiting for ${f}`}</span>${!again && !nud && !never ? `<span class="mini" style="margin:0">Sent ${fmtTime(r.time)}</span>` : ""}</div>
+      ${nud ? `<div class="nudge"><p>${quiet(r, f)}</p>
         <button type="button" class="btn ghost sm" data-act="tostudents">Ask another alum too</button></div>` : ""}
       <div class="demolinks">${never ? "" : answer}${nud || never ? "" : `<button type="button" class="linklike" data-act="skip3" data-v="${k}">Try it: skip ahead 3 days</button>`}</div>`;
   }
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
-    <p class="mini" style="margin:8px 0 0">No worries. Other alumni in your major said yes too.</p>`;
+    <p class="mini" style="margin:8px 0 0">No worries. Other alumni said yes to helping students too.</p>`;
   else if (r.status === "cancelled" && r.cancelledBy === "alum"){ const o = r.moveFrom && r.cancelledFrom === "move" ? r.moveFrom : m;
     body = `<div class="status"><span class="pill no">${f} cancelled</span></div>
     <p class="mini" style="margin:8px 0 0">${o ? `<b>Your ${esc(o.type.toLowerCase())} on ${esc(meetWhen(o))} is off.</b> ` : ""}${["confirmed", "move"].includes(r.cancelledFrom) ? "If it's on your calendar, delete it. " : ""}You can ask ${f} again, or find another alum.</p>`; }
   else if (r.status === "cancelled") body = `<div class="status"><span class="pill no">Cancelled</span></div>
-    <p class="mini" style="margin:8px 0 0">${r.over && !r.sid ? "It hadn't been sent yet." : `${f} gets a note so nobody's left waiting.`}${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it." : ` You can ask ${f} again anytime.`}</p>
+    <p class="mini" style="margin:8px 0 0">${r.over && !r.sid ? "It hadn't been sent yet." : noteTo(r, f)}${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it." : ` You can ask ${f} again anytime.`}</p>
     ${r.name === S.lastCancel ? `<div class="stack cxback"><button type="button" class="btn" data-act="backlist" data-v="${k}">${esc(backLabel(r.from))}</button></div>` : ""}`;
   // Cancel anytime before the meeting: one tap, then a quick "are you sure".
   const live = !["no", "cancelled"].includes(r.status) && !meetOver(r), conf = ["confirmed", "move"].includes(r.status);
   const cancel = live ? `<button type="button" class="linklike cxl" data-act="cxopen" data-v="${k}">${conf ? "Cancel meeting" : "Cancel request"}</button>
-    <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b> ${f} gets a note so nobody's left waiting.</p>
+    <div class="cxbox" id="cx-${slug(r.name)}" hidden><p><b>${conf ? `Cancel your ${esc(m.type.toLowerCase())} with ${f}?` : `Cancel your request to ${f}?`}</b>${late && !r.sid ? "" : ` ${noteTo(r, f)}${conf && !told(r) ? " YesList can't text or email them yet, so cancel as early as you can." : ""}`}</p>
       <div class="mrow"><button type="button" class="btn" data-act="cxyes" data-v="${k}">Yes, cancel</button>
         <button type="button" class="btn ghost" data-act="cxno" data-v="${k}">Keep it</button></div></div>` : "";
   return `<article class="card" id="rq-${slug(r.name)}">${head}${body}${miss}${cancel}</article>`;
@@ -1756,7 +1761,7 @@ function joinView(){
       <div class="chipset" id="ja"></div><div id="jow"></div></div>
     <div class="field"><span class="lbl">Which majors will you help?<span class="hint">Your major is added for you. Type to add any others. Students in these majors see your card.</span></span>
       <div class="chipset" id="jhs"></div>
-      <input type="text" id="jhq" placeholder="Add a major" autocomplete="off" value="${esc(d.hq)}">
+      <input type="text" id="jhq" aria-label="Add a major you'll help" placeholder="Add a major" autocomplete="off" value="${esc(d.hq)}">
       <div id="jhr"></div></div>
     <div class="field" id="jof"><span class="lbl">What can you offer?<span class="hint">Pick any. Students ask for one at a time.</span></span>
       ${OFFERS.map(x => `<label class="opt"><input type="checkbox" data-offer="${esc(x.o)}" ${d.offers.includes(x.o) ? "checked" : ""}>
@@ -1982,7 +1987,7 @@ function previewView(){
   view.innerHTML = `<div class="cards">${card(a, "preview")}</div>
     <p class="mini" style="margin:14px 4px">Students in ${plural(names.length, "major", "majors")} will see you: ${esc(andList(names.slice(0, 4)))}${names.length > 4 ? ` and ${names.length - 4} more` : ""}.${
       a.areas.length ? ` Undecided students who pick ${esc(orList(a.areas.map(id => AREA[id].label)))} will too.` : ""}${
-      a.field ? ` Anyone can find you by searching “${esc(a.field)}”.` : ""} You'll get at most ${plural(a.cap, "request", "requests")} a month.</p>
+      a.field ? ` Your card also says “Works in ${esc(a.field)}”.` : ""} You'll get at most ${plural(a.cap, "request", "requests")} a month.</p>
     <p class="err" id="addmsg" role="alert"></p>
     <div class="stack"><button class="btn" data-act="addme"${adding ? " disabled" : ""}>${adding ? "Saving…" : `Add me to ${esc(APP_NAME)}`}</button>
       <button class="btn ghost" data-act="back">Edit</button></div>`;
@@ -2092,7 +2097,7 @@ function programView(){
     ${k.mentorsBy.length ? barList("Mentor coverage", k.mentorsBy, ["mentor", "mentors"]) : `<div class="empty">No mentors yet.</div>`}
     <h2 class="pgh">Mentors with no requests</h2>
     ${k.unasked.length ? `<p class="mini pgs">They're ready to help. Point students to them.</p>
-      <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">Every mentor has a request.</p>`}
+      <ul class="unasked">${k.unasked.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="mini pgs">${k.mentors ? "Every mentor has a request." : "No mentors yet."}</p>`}
     <h2 class="pgh">Open spots this month</h2>
     <p class="pgroom"><b>${plural(k.open, "open spot", "open spots")}</b>, all mentors combined. ${k.full ? `${plural(k.full, "mentor is", "mentors are")} full.` : "No mentor is full yet."} Starts over on ${new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString("en-US", {month: "long", day: "numeric"})}.</p>
     <p class="mini pgs" style="margin-top:4px">Each mentor picks how many requests they'll take a month. Every request counts, even one they say no to.</p>
