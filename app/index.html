@@ -366,14 +366,20 @@ if (splash && !document.documentElement.classList.contains("nosplash")){
 // Usage counts with PostHog. Paste the project key (starts with phc_) between the quotes to turn it on; empty means off.
 // Same key goes in both index.html (page) and app/index.html (app).
 window.POSTHOG_KEY = "phc_m3kqDvPWk8jDub7UEWu8a8MErH9sezByQcx9bY6z7xGJ";
+window.scrubUsage = function scrub(v, deep){
+  if (typeof v === "string") return v.replace(/(inbox|program)(=|%3D)[A-Za-z0-9_-]+/gi, "$1").replace(/#(ag|cx|rq|mv|ib)-[A-Za-z0-9_-]+/g, "#$1");
+  if (!v || typeof v !== "object" || (deep = deep || 0) > 9) return v;
+  if (Array.isArray(v)) return v.map(x => scrub(x, deep + 1));
+  return Object.prototype.toString.call(v) !== "[object Object]" ? v : Object.fromEntries(Object.entries(v).map(([k, x]) => [scrub(k), scrub(x, deep + 1)]));
+};
 if (window.POSTHOG_KEY && !/\/preview\//.test(location.pathname)) {
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
   posthog.init(window.POSTHOG_KEY, {api_host: "https://us.i.posthog.com", defaults: "2026-08-30",
     autocapture: false, disable_session_recording: true, persistence: "memory",
-    // An alum's private inbox link must never reach analytics: strip the code from every address PostHog records.
-    before_send: ev => { const clean = o => { if (o) for (const k in o) if (typeof o[k] === "string") o[k] = o[k].replace(/(inbox|program)=[A-Za-z0-9_-]+/g, "$1"); };
-      if (ev){ clean(ev.properties); clean(ev.$set); clean(ev.$set_once); } return ev; },
-    sanitize_properties: props => { for (const k in props) if (typeof props[k] === "string") props[k] = props[k].replace(/(inbox|program)=[A-Za-z0-9_-]+/g, "$1"); return props; }});
+    // An alum's private inbox link must never reach analytics: strip the code from everything PostHog records, however deep it sits. A card's id has a
+    // mentor's name or a request's id in it, and page speed events record which part of the page was tapped, so those are cut short too.
+    before_send: ev => { if (ev) ["properties", "$set", "$set_once"].forEach(k => { if (ev[k]) ev[k] = window.scrubUsage(ev[k]); }); return ev; },
+    sanitize_properties: props => window.scrubUsage(props)});
 }
 </script>
 <header><div class="col" id="head"></div></header>
@@ -857,8 +863,13 @@ function go(v, replace, y){
   render(); window.scrollTo(0, y || 0);
   if (y) requestAnimationFrame(() => window.scrollTo(0, y));
 }
-// An inbox or program link pasted into a tab that already has YesList open.
-const codeLink = () => /^#(inbox|program)=([A-Za-z0-9_-]{16,})$/.exec(location.hash);
+// An inbox or program link. Email and text apps can add a period or a space at the end, or turn = into %3D, so the code is picked out of whatever arrives.
+// A link that got cut off still opens that page, which says the link didn't work, instead of the first screen with no reason why.
+function codeLink(){
+  let h = location.hash; try { h = decodeURIComponent(h); } catch (e) {}
+  const m = /^#(inbox|program)(?:=\s*([A-Za-z0-9_-]*)|$)/i.exec(h); if (!m) return null;
+  const kind = m[1].toLowerCase(); return [m[0], kind, m[2] || (kind === "inbox" ? S.inboxCode : S.programCode) || "none"];
+}
 function openCodeLink(kind, code){
   if (kind === "inbox"){ if (code === S.inboxCode && S.view === "inbox") return;
     if (code !== S.inboxCode){ S.inbox = null; S.inboxAlum = null; } S.inboxCode = code; S.inboxState = "loading"; go("inbox", true); loadInbox(); }
@@ -2462,7 +2473,8 @@ function pullAnswers(force){
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ pullAnswers(true); if (S.view === "inbox") loadInbox(); if (S.view === "program") loadProgram(); } });
 setInterval(() => { if (document.visibilityState === "visible" && S.view === "mine") pullAnswers(); }, 20000);
 // Alum side: a private inbox link (#inbox=<code>) shows only that alum's requests.
-const newCode = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+// The code never ends in - or _: some apps leave those out when they turn text into a link.
+const newCode = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); const c = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); return /[-_]$/.test(c) ? newCode() : c; };
 const inboxLink = code => `${location.origin}${location.pathname}#inbox=${code}`;
 let inboxAsk = 0;
 function loadInbox(){
@@ -2695,15 +2707,14 @@ function restore(){
 }
 
 // Start screen, a deep link (#join for alumni, #students or #majors for students), or the screen this tab was on before a reload.
-const startRaw = location.hash.slice(1), ibm = /^inbox=([A-Za-z0-9_-]{16,})$/.exec(startRaw), pgm = /^program=([A-Za-z0-9_-]{16,})$/.exec(startRaw);
-const start = ibm ? "inbox" : pgm ? "program" : startRaw;
 loadStoredAlumni();
 const was = restore();
 mergeDevice();
-if (pgm) S.programCode = pgm[1];
-if (ibm && ibm[1] !== S.inboxCode){ S.inboxCode = ibm[1]; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; }
+const link = codeLink(), start = link ? link[1] : location.hash.slice(1);
+if (link && start === "program") S.programCode = link[2];
+if (link && start === "inbox" && link[2] !== S.inboxCode){ S.inboxCode = link[2]; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; }
 const back = was && start === was && valid(was) && was !== "welcome";
-track("open", {entry: start || "welcome", restored: !!back});
+track("open", {entry: /^[a-z]*$/.test(start) ? start || "welcome" : "other", restored: !!back});
 S.hi = history.state && typeof history.state.i === "number" ? history.state.i : 0;
 if (back){ S.view = was; history.replaceState({v: was, i: S.hi}, "", "#" + hashFor(was)); render(); }
 else {
