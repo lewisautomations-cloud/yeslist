@@ -804,7 +804,9 @@ function track(event, props = {}){
 const fileSize = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`;
 
 // Each alum sets how many requests a month they'll take; "used" is this month's count so far.
-const spotsLeft = a => Math.max(0, (a.cap || 3) - (a.used || 0));
+// Staff can change the number in the Sheet: 0 means none right now, blank or a word is 3. Keep it the same as capOf in the script.
+const capOf = a => { const t = String(a.cap === undefined || a.cap === null ? "" : a.cap).trim(), n = Math.floor(Number(t)); return !t || isNaN(n) ? 3 : Math.max(0, n); };
+const spotsLeft = a => Math.max(0, capOf(a) - (a.used || 0));
 const isOpen = a => spotsLeft(a) > 0;
 // One open request per mentor at a time. Once a meeting is over and answered, or a "not this month" was last month, they can ask again.
 const sameMonth = (a, b) => new Date(a).getFullYear() === new Date(b).getFullYear() && new Date(a).getMonth() === new Date(b).getMonth();
@@ -911,13 +913,13 @@ function worksPills(a){
 function card(a, from){
   const done = askedAlready(a.name);
   const fit = (a.fit || []).filter(Boolean);
-  const left = spotsLeft(a), cap = a.cap || 3;
+  const left = spotsLeft(a), cap = capOf(a);
   const spots = from === "preview" ? `<p class="spots">Takes up to ${cap} ${cap === 1 ? "request" : "requests"} a month</p>`
     : left ? `<p class="spots">${left} of ${cap} ${cap === 1 ? "spot" : "spots"} left this month</p>`
-    : `<p class="spots full">Full this month. Check back next month.</p>`;
+    : `<p class="spots full">${cap ? "Full this month. Check back next month." : "Not taking requests right now."}</p>`;
   const action = from === "preview"
     ? `<p class="mini" style="margin:0">Students tap Request here to send you their questions.</p>`
-    : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? reqLabel(a.name) : left ? "Request" : "Full this month"}</button>`;
+    : `<button class="btn req" data-act="request" data-from="${from}" data-v="${esc(a.name)}" ${done || !left ? "disabled" : ""}>${done ? reqLabel(a.name) : left ? "Request" : cap ? "Full this month" : "Not taking requests"}</button>`;
   return `<article class="card"><div class="ahead">${avatar(a)}<div><h2><span class="mk">${esc(a.name)}</span></h2>
     <p class="meta">Class of ${a.year}${from === "list" ? "" : ` · ${esc(majorsOf(a).join(" + "))}`}</p></div></div>
     <p class="job">${esc(a.job)} at ${esc(a.at)}</p>
@@ -1131,7 +1133,7 @@ function missing(){
 function formStop(){
   const a = S.alum; if (!a) return "";
   if (askedAlready(a.name)) return `You already have a request with ${first(a.name)}. It's in My requests.`;
-  if (!isOpen(a)) return `${first(a.name)} is full this month. Check back next month, or ask another alum.`;
+  if (!isOpen(a)) return capOf(a) ? `${first(a.name)} is full this month. Check back next month, or ask another alum.` : `${first(a.name)} isn't taking requests right now. You can ask another alum.`;
   return "";
 }
 function updateSend(){
@@ -1480,8 +1482,8 @@ const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" cl
 
 function sentView(){
   const L = S.last, rq = reqOf(L.alum.name), late = unsent(rq), going = sending(rq);
-  if (rq && rq.off){ header("Not sent", offLine(first(L.alum.name)));
-    view.innerHTML = `<div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
+  if (rq && rq.off){ header("Not sent", offLine(first(L.alum.name), rq.full));
+    view.innerHTML = `${S.q && S.q === L.q ? `<p class="mini">Your questions are saved, so they'll be in the box when you pick someone else.</p>` : ""}<div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
       <button class="btn ghost" data-act="mine">See my requests</button></div>`; return; }
   if (late) header("Not sent yet", `YesList couldn't be reached${L.alum.sid ? `, so ${first(L.alum.name)} doesn't have this yet` : ""}. It sends by itself when your connection is back and YesList is open.`);
   else if (going) header("Sending…", "Keep YesList open until this says it's sent.");
@@ -1510,7 +1512,8 @@ const told = r => !r.real;
 const noteTo = (r, f) => told(r) ? `${f} gets a note so nobody's left waiting.` : `${f} will see it in their inbox.`;
 const quiet = (r, f) => told(r) ? `<b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.`
   : `<b>No answer from ${f} in 3 days.</b> YesList can't text or email mentors yet, so ${f} will see your request the next time they open their inbox.`;
-const offLine = f => `${f} isn't on YesList right now, so your request wasn't sent. Other alumni said yes to helping students too.`;
+const offLine = (f, full) => full ? `${f} can't take more requests this month, so yours wasn't sent. Check back next month, or ask another alum.`
+  : `${f} isn't on YesList right now, so your request wasn't sent. Other alumni said yes to helping students too.`;
 // Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
 function reqCard(r){
   const f = esc(first(r.name)), k = esc(r.name), m = r.meet, late = unsent(r);
@@ -1557,7 +1560,7 @@ function reqCard(r){
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni said yes to helping students too.</p>`;
   else if (r.status === "cancelled" && r.off) body = `<div class="status"><span class="pill no">Not sent</span></div>
-    <p class="mini" style="margin:8px 0 0">${offLine(f)}</p>`;
+    <p class="mini" style="margin:8px 0 0">${offLine(f, r.full)}</p>`;
   else if (r.status === "cancelled" && r.cancelledBy === "alum"){ const o = r.moveFrom && r.cancelledFrom === "move" ? r.moveFrom : m;
     body = `<div class="status"><span class="pill no">${f} cancelled</span></div>
     <p class="mini" style="margin:8px 0 0">${o ? `<b>Your ${esc(o.type.toLowerCase())} on ${esc(meetWhen(o))} is off.</b> ` : ""}${["confirmed", "move"].includes(r.cancelledFrom) ? "If it's on your calendar, delete it. " : ""}You can ask ${f} again, or find another alum.</p>`; }
@@ -1681,7 +1684,7 @@ function alumAnswer(yes){
     const md = $("md"), mt = $("mt"), di = dateIssue(r, md ? md.value : m.date, mt ? mt.value : m.time);
     if (di){ $("mdmsg").textContent = di; const el = /time/.test(di) && mt ? mt : md; if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_fix", {day: true, contact: false}); return; }
     if (md) m.date = md.value; if (mt) m.time = mt.value; }
-  if (yes && r.inbox){ const clash = inboxClash(r, m.date, m.time);
+  if (yes && r.inbox){ const clash = inboxClash(r, m.date, m.time, givenTimes);
     if (clash){ $("mdmsg").textContent = `You already have ${clash.first || "another student"} at that time. Pick another time.`; const el = $("mt"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_clash"); return; } }
   if (yes){ const di = dateIssue(r, m.date, m.time), ni = noteIssue(m);
     if (di || ni){ $("mdmsg").textContent = di; $("mnmsg").textContent = ni; const el = $(di ? "md" : "mn"); if (el){ el.scrollIntoView({block: "center"}); el.focus({preventScroll: true}); } track("alum_fix", {day: !!di, contact: !!ni}); return; } }
@@ -2047,7 +2050,7 @@ function programStats(P){
   const asked = new Set(reqs.map(r => r.aid).filter(Boolean));
   const unasked = mentors.filter(a => !asked.has(a.id)).map(a => String(a.name || "")).filter(Boolean).sort();
   const now = new Date(), thisMonth = d => { const x = new Date(d); return x.getFullYear() === now.getFullYear() && x.getMonth() === now.getMonth(); };
-  const room = mentors.map(a => Math.max(0, (Number(a.cap) || 3) - reqs.filter(r => r.aid === a.id && r.status !== "cancelled" && thisMonth(r.received)).length));
+  const room = mentors.map(a => Math.max(0, capOf(a) - reqs.filter(r => r.aid === a.id && r.status !== "cancelled" && thisMonth(r.received)).length));
   const waiting = reqs.filter(r => !r.status || ["wait", "waiting"].includes(r.status)).length;
   const reqByMajor = Object.create(null); ctx.forEach(c => { const m = c.major || "Not given"; reqByMajor[m] = (reqByMajor[m] || 0) + 1; });
   // Under each major: which class years those requests came from ("2 sophomores, 1 junior").
@@ -2177,7 +2180,8 @@ function inboxCard(r){
   else if (r.status === "no") body = `<div class="status"><span class="pill no">You said not this month</span></div>`;
   else if (r.cancelledBy === "alum") body = `<div class="status"><span class="pill no">You cancelled</span></div>
     <p class="mini" style="margin:8px 0 0">${sf} will see it in My requests.${["confirmed", "move"].includes(r.cancelledFrom) ? " If it's on your calendar, delete it." : ""}</p>`;
-  else body = `<div class="status"><span class="pill no">${st} cancelled</span></div>`;
+  else body = `<div class="status"><span class="pill no">${st} cancelled</span></div>${r.tooLate ? `
+    <p class="mini" role="status" style="margin:8px 0 0">${sf} cancelled before your answer got there, so nothing is set.${r.tooLate === "cal" ? " If it's on your calendar, delete it." : ""}</p>` : ""}`;
   // A mentor can cancel too, any time before the meeting: one tap, then a quick "are you sure" (same as the student's).
   const was = !r.sending && canCancel(r) ? (r.status === "move" && r.moveFrom) || m : null;
   const sent = r.sending ? `<p class="mini" role="status" style="margin:10px 0 0">Sending your answer…</p>` : r.sendErr ? `<p class="need warn" role="status" style="text-align:left">Your answer didn't send. Check your connection, then answer again.</p>` : "";
@@ -2365,11 +2369,11 @@ const storing = new WeakSet();
 function reach(url, opt){ const c = new AbortController(), t = setTimeout(() => c.abort(), 20000), off = () => clearTimeout(t);
   return fetch(url, Object.assign({signal: c.signal}, opt)).then(r => r.json()).then(j => { off(); return j; }, e => { off(); throw e; }); }
 // {ok, id, again}: saved. {ok: false}: the script said no. {ok: false, lost: true}: no answer, so nobody knows whether it was saved.
-const REFUSED = /cancelled by|not yours|not found|bad key|unknown kind|too long|mentor is off/i;
+const REFUSED = /cancelled by|not yours|not found|bad key|unknown kind|too long|mentor is (off|full)/i;
 function tell(kind, data, extra = {}){
   // text/plain body keeps it a simple request (no preflight), which Apps Script needs.
   return reach(STORE, {method: "POST", body: JSON.stringify(Object.assign({key: STORE_KEY, kind, data}, extra))})
-    .then(j => j && j.ok ? {ok: true, id: j.id, again: !!j.again} : {ok: false, lost: !REFUSED.test(String(j && j.error)), off: /mentor is off/i.test(String(j && j.error))}).catch(() => ({ok: false, lost: true}));
+    .then(j => j && j.ok ? {ok: true, id: j.id, again: !!j.again} : {ok: false, lost: !REFUSED.test(String(j && j.error)), off: /mentor is (off|full)/i.test(String(j && j.error)), full: /mentor is full/i.test(String(j && j.error)), gone: /cancelled by the student/i.test(String(j && j.error))}).catch(() => ({ok: false, lost: true}));
 }
 const store = (kind, data, extra) => STORE_ON ? tell(kind, data, extra).then(x => x.ok ? x.id || true : null) : Promise.resolve(null);
 // What both sides need to show a request. Written to the sheet's State column by whoever changed it last (By).
@@ -2408,13 +2412,14 @@ function addRow(r){
       Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || "", By: "student"}), {rid: r.rid});
   }).then(x => { storing.delete(r);
     if (x.ok && typeof x.id === "string"){ const was = r.lost; r.sid = x.id; r.due = !!x.again; reached(r); if (!was) showSent(r); if (r.due) checkThenSend(r); }
-    else if (x.lost) missed(r); else { r.over = true; if (r.status === "cancelled") r.lost = false; if (x.off) mentorOff(r); }
+    else if (x.lost) missed(r); else { r.over = true; if (r.status === "cancelled") r.lost = false; if (x.off) mentorOff(r, x.full); }
     save(); });
 }
-// The mentor was taken off YesList after this page loaded, so the request was turned away. Say so, and get a fresh list.
-function mentorOff(r){
-  if (r.status !== "cancelled"){ Object.assign(r, {status: "cancelled", cancelledBy: "yeslist", off: true, skip: false}); S.requested.delete(r.name); const a = alumOf(r); if (a && a.used) a.used -= 1; }
-  r.lost = false; retry.delete(r); track("mentor_off"); showSent(r); loadStoredAlumni();
+// The mentor was taken off YesList after this page loaded, or got their last request for the month first, so this one was turned away. Say so, and get a fresh list.
+function mentorOff(r, full){
+  if (r.status !== "cancelled"){ Object.assign(r, {status: "cancelled", cancelledBy: "yeslist", off: true, full: !!full, skip: false}); S.requested.delete(r.name); const a = alumOf(r); if (a) a.used = full ? Math.max(a.used || 0, capOf(a)) : Math.max(0, (a.used || 0) - 1); }
+  if (blank(S.q) && r.q && S.view !== "request") S.q = r.q;   // what they typed goes in the next form, the same as when they leave one without sending
+  r.lost = false; retry.delete(r); track(full ? "mentor_full" : "mentor_off"); showSent(r); loadStoredAlumni();
 }
 function sendState(r){
   storing.add(r); r.synced = r.status; r.sig = sigOf(r); r.due = true;
@@ -2518,7 +2523,9 @@ function heldTimes(x){
   if (x.status === "move") return at(x.slot).concat(at(x.moveFrom));
   return [];
 }
-const inboxClash = (r, date, time) => (S.inbox || []).find(x => x.sid !== r.sid && overlapsAny(date, time, heldTimes(x))) || null;
+// Meetings the mentor really gave someone. A time two students only asked for isn't one, or neither of them could ever get it.
+const givenTimes = x => { const t = ["yes", "confirmed"].includes(x.status) ? x.meet : x.status === "move" ? x.moveFrom : null; return t && t.date && t.time ? [`${t.date} ${t.time}`] : []; };
+const inboxClash = (r, date, time, held = heldTimes) => (S.inbox || []).find(x => x.sid !== r.sid && overlapsAny(date, time, held(x))) || null;
 // The alum's answer goes back to the sheet, checked against their inbox code.
 // After sign-up: look for approval every 20 s while this screen is open, so the clock turns into a check mark.
 let approvalTimer = null;
@@ -2593,10 +2600,12 @@ function sendAnswer(r, before){
   view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; }); r.sending = true; delete r.sendErr; inboxAsk++;
   const yb = view.querySelector("[data-act=alumyes]"); if (yb) yb.textContent = "Sending…";
   const msg0 = $("mnmsg"); if (msg0) msg0.textContent = "";
-  const send = () => store("request", Object.assign(sheetCols(r), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode});
-  send().then(ok => ok || wait(1500).then(() => answerLanded(r))).then(ok => ok || send()).then(ok => ok || wait(1500).then(() => answerLanded(r))).then(ok => {
-    if (!ok) track("answer_send_failed"); else track("answer_sent");
+  let gone = false;   // the student cancelled first: trying again won't help
+  const send = () => STORE_ON ? tell("request", Object.assign(sheetCols(r), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode}).then(x => { gone = !!x.gone; return x.ok; }) : Promise.resolve(false);
+  send().then(ok => ok || gone || wait(1500).then(() => answerLanded(r))).then(ok => ok || send()).then(ok => ok || gone || wait(1500).then(() => answerLanded(r))).then(ok => {
+    track(gone ? "answer_too_late" : ok ? "answer_sent" : "answer_send_failed");
     const was = here(); delete r.sending;
+    if (gone){ const tooLate = r.status === "confirmed" ? "cal" : "yes"; Object.keys(r).forEach(k => { delete r[k]; }); Object.assign(r, before, {status: "cancelled", cancelledBy: "student", tooLate}); }
     if (ok){ if (S.reply && S.reply.for === key) S.reply = null; if (!(S.inbox || []).includes(r)) loadInbox();
       if (was) S.flash = key; save(); if (was) history.back(); else if (S.view === "inbox") render(); return; }
     Object.keys(r).forEach(k => { delete r[k]; }); Object.assign(r, before);
@@ -2623,7 +2632,7 @@ const rowName = r => unflip(r.name).trim();
 function alumFromRow(r){
   const arr = v => { if (Array.isArray(v)) return v; try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return v ? String(v).split(/,\s*/) : []; } };
   return {name: rowName(r), year: Number(r.year) || "", major: String(r.major || ""), major2: tidy(r.major2), major3: tidy(r.major3), concentration: tidy(r.concentration), minor: tidy(r.minor), minor2: tidy(r.minor2), minor3: tidy(r.minor3), campus: tidy(r.campus), job: String(r.job || ""), at: String(r.at || ""), city: String(r.city || ""),
-    areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: Number(r.cap) || 3, used: Number(r.usedNow) || 0,
+    areas: arr(r.areas), field: String(r.field || ""), helps: arr(r.helps), offers: arr(r.offers), fit: arr(r.fit), cap: capOf(r), used: Number(r.usedNow) || 0,
     opt: String(r.opt || ""), linkedin: liUrl(String(r.linkedin || "")) || "", photo: "", extra: String(r.extra || ""), avail: cleanAvail(r.avail), stored: true, sid: String(r.Id || "")};
 }
 // Alumni approved in the sheet (Approved = yes) show up for students like everyone else.
