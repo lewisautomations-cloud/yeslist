@@ -1480,6 +1480,9 @@ const calBtns = (kind, key = "") => `<div class="rbtns"><button type="button" cl
 
 function sentView(){
   const L = S.last, rq = reqOf(L.alum.name), late = unsent(rq), going = sending(rq);
+  if (rq && rq.off){ header("Not sent", offLine(first(L.alum.name)));
+    view.innerHTML = `<div class="stack"><button class="btn" data-act="toalumni">${L.fromSearch ? "Back to search" : "Back to alumni"}</button>
+      <button class="btn ghost" data-act="mine">See my requests</button></div>`; return; }
   if (late) header("Not sent yet", `YesList couldn't be reached${L.alum.sid ? `, so ${first(L.alum.name)} doesn't have this yet` : ""}. It sends by itself when your connection is back and YesList is open.`);
   else if (going) header("Sending…", "Keep YesList open until this says it's sent.");
   else header(`Request sent to ${L.alum.name}`, `Here's a copy of what ${first(L.alum.name)} sees.`);
@@ -1507,6 +1510,7 @@ const told = r => !r.real;
 const noteTo = (r, f) => told(r) ? `${f} gets a note so nobody's left waiting.` : `${f} will see it in their inbox.`;
 const quiet = (r, f) => told(r) ? `<b>No answer from ${f} in 3 days,</b> so YesList sent ${f} a reminder. You'll hear as soon as there's an answer.`
   : `<b>No answer from ${f} in 3 days.</b> YesList can't text or email mentors yet, so ${f} will see your request the next time they open their inbox.`;
+const offLine = f => `${f} isn't on YesList right now, so your request wasn't sent. Other alumni said yes to helping students too.`;
 // Each request: waiting -> the alum says yes and picks the time -> the student confirms (or asks for another time) -> calendar with reminders.
 function reqCard(r){
   const f = esc(first(r.name)), k = esc(r.name), m = r.meet, late = unsent(r);
@@ -1552,6 +1556,8 @@ function reqCard(r){
   }
   else if (r.status === "no") body = `<div class="status"><span class="pill no">${f} can't this month</span></div>
     <p class="mini" style="margin:8px 0 0">No worries. Other alumni said yes to helping students too.</p>`;
+  else if (r.status === "cancelled" && r.off) body = `<div class="status"><span class="pill no">Not sent</span></div>
+    <p class="mini" style="margin:8px 0 0">${offLine(f)}</p>`;
   else if (r.status === "cancelled" && r.cancelledBy === "alum"){ const o = r.moveFrom && r.cancelledFrom === "move" ? r.moveFrom : m;
     body = `<div class="status"><span class="pill no">${f} cancelled</span></div>
     <p class="mini" style="margin:8px 0 0">${o ? `<b>Your ${esc(o.type.toLowerCase())} on ${esc(meetWhen(o))} is off.</b> ` : ""}${["confirmed", "move"].includes(r.cancelledFrom) ? "If it's on your calendar, delete it. " : ""}You can ask ${f} again, or find another alum.</p>`; }
@@ -1599,9 +1605,9 @@ function backToList(name){
 }
 function mineView(){
   const n = S.sent.length; pullAnswers();
-  header("My requests", n ? `${plural(n, "request", "requests")} ${S.sent.some(r => unsent(r) && !r.sid) ? "on" : "sent from"} this phone.` : "Requests you send show up here.");
+  header("My requests", n ? `${plural(n, "request", "requests")} ${S.sent.some(r => (unsent(r) || r.off) && !r.sid) ? "on" : "sent from"} this phone.` : "Requests you send show up here.");
   view.innerHTML = n ? `<div class="cards">${[...S.sent].sort((x, y) => (x.status === "cancelled") - (y.status === "cancelled")).map(reqCard).join("")}</div>
-      ${S.sent.some(r => r.status === "no" || (r.status === "cancelled" && r.cancelledBy === "alum")) ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
+      ${S.sent.some(r => r.status === "no" || (r.status === "cancelled" && (r.off || r.cancelledBy === "alum"))) ? `<div class="stack"><button class="btn ghost" data-act="tostudents">Find another alum</button></div>` : ""}
       ${S.sent.some(r => !r.real) ? `<p class="demo">These alumni are made up, so they don't get your requests. To try it, tap "Answer as" to see what the alum does: say yes and pick the time. Tap "Skip ahead 3 days" to see what happens when an alum hasn't answered. In the real app, these come as a text or email.</p>` : ""}
       ${S.sent.some(r => r.real) ? `<p class="demo">Alumni who signed up answer from their own inbox. Their answer shows up here.</p>` : ""}`
     : `<div class="empty">No requests yet. Pick your major to find an alum who already said yes.</div>
@@ -2022,7 +2028,7 @@ function readCtx(ctx){
 function programStats(P){
   const was = r => [r.status, r.from];
   const any = (r, list) => was(r).some(s => list.includes(s));
-  const reqs = P.requests, mentors = P.alumni.filter(a => a.approved), waitingOk = P.alumni.length - mentors.length;
+  const reqs = P.requests, mentors = P.alumni.filter(a => a.approved), waitingOk = P.alumni.filter(a => !a.approved && !a.off).length;   // off: someone typed "no", so they aren't waiting
   const arr = v => Array.isArray(v) ? v : (parseJSON(v) || []);
   const sent = reqs.length, answered = reqs.filter(r => any(r, ["yes", "confirmed", "no", "again", "move"])).length;
   const yes = reqs.filter(r => any(r, ["yes", "confirmed", "again", "move"])).length, met = reqs.filter(r => ["confirmed", "move"].includes(r.status)).length;
@@ -2124,7 +2130,8 @@ function inboxView(){
   if (!S.inbox){ view.innerHTML = st === "error" ? `<div class="empty">Couldn't reach YesList. Check your connection, then try again.</div>
       <div class="stack"><button class="btn" data-act="ibrefresh">Try again</button></div>` : `<div class="empty">Loading your requests…</div>`; return; }
   const due = list.filter(r => alumTurn(r.status)).length;
-  const appr = a && a.approved === false ? `<p class="appr apprbox" role="status">${ico("clock")}<span><b>Waiting for approval.</b> Students can't see your card yet. YesList checks each sign-up, usually within a day.</span></p>`
+  const appr = a && a.off ? `<p class="appr apprbox" role="status">${ico("clock")}<span><b>Your card is turned off.</b> Students can't find you or send you new requests right now.</span></p>`
+    : a && a.approved === false ? `<p class="appr apprbox" role="status">${ico("clock")}<span><b>Waiting for approval.</b> Students can't see your card yet. YesList checks each sign-up, usually within a day.</span></p>`
     : a && a.approved ? `<p class="appr apprbox ok" role="status">${ico("check")}<span><b>Approved.</b> Students can find you.</span></p>` : "";
   view.innerHTML = `${appr}${list.length ? `<p class="ibcount">${due ? `<b>${plural(due, "request needs", "requests need")} your answer.</b>` : "You're all caught up."}</p>
       <div class="cards">${list.map(inboxCard).join("")}</div>`
@@ -2185,11 +2192,11 @@ function joinedView(){
   const a = S.joined;
   if (a.inbox){
     const ok = !!a.approved;
-    header(`Thanks, ${first(a.name)}`, ok ? `You're approved. Students in ${helpCount(a)} can now send you requests.` : "Your sign-up is in. Next, YesList approves it.");
+    header(`Thanks, ${first(a.name)}`, ok ? `You're approved. Students in ${helpCount(a)} can now send you requests.` : a.off ? "Your sign-up is saved." : "Your sign-up is in. Next, YesList approves it.");
     if (!ok) watchApproval();
   } else header("You're on the list", `Students in ${helpCount(a)} can now send you requests.`);
   view.innerHTML = `${a.inbox ? (a.approved ? `${tick}<p class="appr ok" role="status"><b>Approved.</b> Students can find you now.</p>`
-      : `${waitMark}<p class="appr" role="status"><b>Waiting for approval.</b> YesList checks each sign-up, usually within a day. This turns into a check mark once you're approved, here and at the top of your inbox.</p>`) : tick}
+      : a.off ? `${waitMark}<p class="appr" role="status"><b>Your card is turned off.</b> Students can't find you right now.</p>` : `${waitMark}<p class="appr" role="status"><b>Waiting for approval.</b> YesList checks each sign-up, usually within a day. This turns into a check mark once you're approved, here and at the top of your inbox.</p>`) : tick}
     ${a.inbox ? `<div class="ibsave"><p><b>Save your inbox link.</b> It's where you see students' requests and answer them. In the real app, YesList emails it to you.</p>
       <p class="ilink" id="ilink">${esc(inboxLink(a.inbox))}</p>
       <div class="rbtns"><button type="button" class="btn sm" data-act="ibcopy">Copy my inbox link</button><button type="button" class="btn ghost sm" data-act="ibopen">Open my inbox</button></div>
@@ -2358,11 +2365,11 @@ const storing = new WeakSet();
 function reach(url, opt){ const c = new AbortController(), t = setTimeout(() => c.abort(), 20000), off = () => clearTimeout(t);
   return fetch(url, Object.assign({signal: c.signal}, opt)).then(r => r.json()).then(j => { off(); return j; }, e => { off(); throw e; }); }
 // {ok, id, again}: saved. {ok: false}: the script said no. {ok: false, lost: true}: no answer, so nobody knows whether it was saved.
-const REFUSED = /cancelled by|not yours|not found|bad key|unknown kind|too long/i;
+const REFUSED = /cancelled by|not yours|not found|bad key|unknown kind|too long|mentor is off/i;
 function tell(kind, data, extra = {}){
   // text/plain body keeps it a simple request (no preflight), which Apps Script needs.
   return reach(STORE, {method: "POST", body: JSON.stringify(Object.assign({key: STORE_KEY, kind, data}, extra))})
-    .then(j => j && j.ok ? {ok: true, id: j.id, again: !!j.again} : {ok: false, lost: !REFUSED.test(String(j && j.error))}).catch(() => ({ok: false, lost: true}));
+    .then(j => j && j.ok ? {ok: true, id: j.id, again: !!j.again} : {ok: false, lost: !REFUSED.test(String(j && j.error)), off: /mentor is off/i.test(String(j && j.error))}).catch(() => ({ok: false, lost: true}));
 }
 const store = (kind, data, extra) => STORE_ON ? tell(kind, data, extra).then(x => x.ok ? x.id || true : null) : Promise.resolve(null);
 // What both sides need to show a request. Written to the sheet's State column by whoever changed it last (By).
@@ -2401,8 +2408,13 @@ function addRow(r){
       Time: r.slot ? `${r.slot.date} ${r.slot.time}` : (r.freeNote ? `None work: ${r.freeNote}` : ""), Resume: r.resume || "", By: "student"}), {rid: r.rid});
   }).then(x => { storing.delete(r);
     if (x.ok && typeof x.id === "string"){ const was = r.lost; r.sid = x.id; r.due = !!x.again; reached(r); if (!was) showSent(r); if (r.due) checkThenSend(r); }
-    else if (x.lost) missed(r); else { r.over = true; if (r.status === "cancelled") r.lost = false; }
+    else if (x.lost) missed(r); else { r.over = true; if (r.status === "cancelled") r.lost = false; if (x.off) mentorOff(r); }
     save(); });
+}
+// The mentor was taken off YesList after this page loaded, so the request was turned away. Say so, and get a fresh list.
+function mentorOff(r){
+  if (r.status !== "cancelled"){ Object.assign(r, {status: "cancelled", cancelledBy: "yeslist", off: true, skip: false}); S.requested.delete(r.name); const a = alumOf(r); if (a && a.used) a.used -= 1; }
+  r.lost = false; retry.delete(r); track("mentor_off"); showSent(r); loadStoredAlumni();
 }
 function sendState(r){
   storing.add(r); r.synced = r.status; r.sig = sigOf(r); r.due = true;
@@ -2476,6 +2488,7 @@ setInterval(() => { if (document.visibilityState === "visible" && S.view === "mi
 // The code never ends in - or _: some apps leave those out when they turn text into a link.
 const newCode = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); const c = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); return /[-_]$/.test(c) ? newCode() : c; };
 const inboxLink = code => `${location.origin}${location.pathname}#inbox=${code}`;
+const marked = alum => String((alum && alum.Approved) || "").trim().toLowerCase();   // what staff typed in the Sheet's Approved column
 let inboxAsk = 0;
 function loadInbox(){
   if (!S.inboxCode) return;
@@ -2486,7 +2499,7 @@ function loadInbox(){
     if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
     const a = alumFromRow(j.alum), cby = String(j.alum["Contact by"] || ""), cval = String(j.alum[cby] || "").trim();
     S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null,
-      approved: String(j.alum.Approved || "").trim().toLowerCase() === "yes"};
+      approved: marked(j.alum) === "yes", off: marked(j.alum) === "no"};
     const have = ALUMNI.find(x => x.name === a.name); if (have){ if (!have.avail && a.avail) have.avail = a.avail; } else ALUMNI.push(a);
     S.inbox = (j.requests || []).map(row => { const st = cleanState(row.State, row.Status);
       return Object.assign({first: unflip(row.Student), ctx: String(row.Context || ""), offer: String(row.Offer || "Advice"), q: String(row.Questions || ""), resume: String(row.Resume || "")},
@@ -2512,7 +2525,8 @@ let approvalTimer = null;
 function checkApproval(){
   const a = S.joined; if (!a || !a.inbox || a.approved || !STORE_ON) return Promise.resolve(false);
   return reach(`${STORE}?kind=inbox&code=${encodeURIComponent(a.inbox)}`).then(j => {
-    const yes = !!(j && j.ok && j.alum && String(j.alum.Approved || "").trim().toLowerCase() === "yes");
+    const yes = !!(j && j.ok) && marked(j.alum) === "yes", off = !!(j && j.ok) && marked(j.alum) === "no";
+    if (j && j.ok && !!a.off !== off){ a.off = off; save(); if (!yes && S.view === "joined") render(); }
     if (yes){ a.approved = true; track("alum_approved_seen"); save(); if (S.view === "joined") render(); }
     return yes;
   }).catch(() => false);
@@ -2613,13 +2627,14 @@ function alumFromRow(r){
     opt: String(r.opt || ""), linkedin: liUrl(String(r.linkedin || "")) || "", photo: "", extra: String(r.extra || ""), avail: cleanAvail(r.avail), stored: true, sid: String(r.Id || "")};
 }
 // Alumni approved in the sheet (Approved = yes) show up for students like everyone else.
-let listAsk = 0, listMissed = false;
+let listAsk = 0, listMissed = false, listGot = Date.now();
+const LIST_OLD = 10 * 6e4;   // a page left open (phones keep tabs for days) checks the list again when someone comes back to it
 function loadStoredAlumni(){
   if (!STORE_ON) return;
   listAsk++; listMissed = false;
   reach(STORE + "?kind=alum").then(j => { listAsk = 0;
     if (!j || !j.ok || !Array.isArray(j.alumni)) return;
-    let added = 0;
+    let added = 0; listGot = Date.now();
     j.alumni.forEach(r => {
       const a = alumFromRow(r); if (!a.name) return;
       const have = ALUMNI.find(x => x.name === a.name);
@@ -2630,13 +2645,13 @@ function loadStoredAlumni(){
       added++;
     });
     const ok = new Set(j.alumni.map(rowName));   // no longer approved: out of the list
-    for (let i = ALUMNI.length - 1; i >= 0; i--) if (ALUMNI[i].stored && !ok.has(ALUMNI[i].name) && S.alum !== ALUMNI[i] && !(S.inboxAlum && S.inboxAlum.name === ALUMNI[i].name)) ALUMNI.splice(i, 1);
+    for (let i = ALUMNI.length - 1; i >= 0; i--) if (ALUMNI[i].stored && !ok.has(ALUMNI[i].name) && S.alum !== ALUMNI[i] && !(S.inboxAlum && S.inboxAlum.name === ALUMNI[i].name)){ ALUMNI.splice(i, 1); added++; }
     if (S.view === "request" && S.alum) updateSend();
     if (added && ["majors", "where", "interests", "alumni", "mine"].includes(S.view) && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) render();   // never while they're typing
   }).catch(() => { listMissed = true; if (listAsk < 6) setTimeout(() => { if (listMissed) loadStoredAlumni(); }, 3000 * listAsk); });
 }
 addEventListener("online", () => { if (listMissed) loadStoredAlumni(); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && listMissed) loadStoredAlumni(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (listMissed || Date.now() - listGot > LIST_OLD)) loadStoredAlumni(); });
 
 // This phone remembers a student's real requests (the ones saved to YesList), so they're still there when the
 // student opens YesList again days later, in a new tab. Not an account: another phone or cleared browser data starts fresh.
