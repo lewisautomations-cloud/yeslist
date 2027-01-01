@@ -367,7 +367,7 @@ if (splash && !document.documentElement.classList.contains("nosplash")){
 // Same key goes in both index.html (page) and app/index.html (app).
 window.POSTHOG_KEY = "phc_m3kqDvPWk8jDub7UEWu8a8MErH9sezByQcx9bY6z7xGJ";
 window.scrubUsage = function scrub(v, deep){
-  if (typeof v === "string") return v.replace(/(inbox|program)(=|%3D)[A-Za-z0-9_-]+/gi, "$1").replace(/#(ag|cx|rq|mv|ib)-[A-Za-z0-9_-]+/g, "#$1");
+  if (typeof v === "string") return v.replace(/(inbox|program)(=|%(?:25)*3D)[A-Za-z0-9_%-]+/gi, "$1").replace(/#(ag|cx|rq|mv|ib)-[A-Za-z0-9_-]+/g, "#$1");
   if (!v || typeof v !== "object" || (deep = deep || 0) > 9) return v;
   if (Array.isArray(v)) return v.map(x => scrub(x, deep + 1));
   return Object.prototype.toString.call(v) !== "[object Object]" ? v : Object.fromEntries(Object.entries(v).map(([k, x]) => [scrub(k), scrub(x, deep + 1)]));
@@ -865,12 +865,13 @@ function go(v, replace, y){
   render(); window.scrollTo(0, y || 0);
   if (y) requestAnimationFrame(() => window.scrollTo(0, y));
 }
-// An inbox or program link. Email and text apps can add a period or a space at the end, or turn = into %3D, so the code is picked out of whatever arrives.
+// An inbox or program link. Email and text apps can add a period, a space or a _ at the end, or turn = into %3D or =3D, so the code is picked out of whatever arrives.
 // A link that got cut off still opens that page, which says the link didn't work, instead of the first screen with no reason why.
 function codeLink(){
-  let h = location.hash; try { h = decodeURIComponent(h); } catch (e) {}
-  const m = /^#(inbox|program)(?:=\s*([A-Za-z0-9_-]*)|$)/i.exec(h); if (!m) return null;
-  const kind = m[1].toLowerCase(); return [m[0], kind, m[2] || (kind === "inbox" ? S.inboxCode : S.programCode) || "none"];
+  let h = location.hash.replace(/%(?:25)*3D/i, "="); try { h = decodeURIComponent(h); } catch (e) {}
+  const m = /^#(inbox|program)(?:=[\s\u200B-\u200F\u2060]*(?:3D(?=[\w-]{24}(?![\w-])))?([\w-]*)|$)/i.exec(h); if (!m) return null;
+  const kind = m[1].toLowerCase(), code = (m[2] || "").replace(/^(.{24})[-_]+$/, "$1");   // the app's codes are 24 long
+  return [m[0], kind, code || (kind === "inbox" ? S.inboxCode : S.programCode) || "none"];
 }
 function openCodeLink(kind, code){
   if (kind === "inbox"){ if (code === S.inboxCode && S.view === "inbox") return;
@@ -2152,10 +2153,11 @@ function alumCancel(v, btn){
   const box = btn.closest(".cxbox"), btns = [...box.querySelectorAll(".btn")], msg = box.querySelector(".cxmsg");
   const up = Object.assign({}, r, {cancelledFrom: r.status, cancelledBy: "alum", status: "cancelled", skip: false});
   btns.forEach(b => { b.disabled = true; }); btn.textContent = "Cancelling…"; msg.textContent = "";
-  const send = () => store("request", Object.assign(sheetCols(up), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode});
-  send().then(ok => ok || wait(1500).then(() => answerLanded(up))).then(ok => ok || send()).then(ok => ok || wait(1500).then(() => answerLanded(up))).then(ok => {
+  let no = false;   // this link or request doesn't work anymore: look at the inbox again instead of blaming the connection
+  const send = () => STORE_ON ? tell("request", Object.assign(sheetCols(up), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode}).then(x => { no = !x.ok && !x.lost; return x.ok; }) : Promise.resolve(false);
+  send().then(ok => ok || no || wait(1500).then(() => answerLanded(up))).then(ok => ok || send()).then(ok => ok || no || wait(1500).then(() => answerLanded(up))).then(ok => { if (no) ok = false;
     track(ok ? "alum_cancel" : "alum_cancel_failed", {from: up.cancelledFrom});
-    if (!ok){ btns.forEach(b => { b.disabled = false; }); btn.textContent = "Yes, cancel"; msg.textContent = "Couldn't cancel. Check your connection, then try again."; return; }
+    if (!ok){ btns.forEach(b => { b.disabled = false; }); btn.textContent = "Yes, cancel"; msg.textContent = no ? "Checking your inbox…" : "Couldn't cancel. Check your connection, then try again."; if (no) loadInbox(); return; }
     inboxAsk++; const q = (S.inbox || []).find(x => x.sid === up.sid); if (q) Object.assign(q, up);
     if (S.reply && S.reply.for === v) S.reply = null;
     save(); if (S.view === "inbox"){ S.flash = v; render(); }
@@ -2253,7 +2255,7 @@ document.addEventListener("click", e => {
       else selectText(t.previousElementSibling); track("copy_email"); break; }
     case "pgrefresh": loadProgram(); track("program_refresh"); break;
     case "ibrefresh": S.inboxState = S.inbox ? "ok" : "loading"; if (!S.inbox) render(); loadInbox(); track("inbox_refresh"); break;
-    case "ibopen": if (S.joined && S.joined.inbox){ S.inboxCode = S.joined.inbox; S.inbox = null; S.inboxState = "loading"; go("inbox"); loadInbox(); track("inbox_open", {from: "joined"}); } break;
+    case "ibopen": if (S.joined && S.joined.inbox){ S.inboxCode = S.joined.inbox; S.inbox = null; S.inboxAlum = null; S.inboxState = "loading"; go("inbox"); loadInbox(); track("inbox_open", {from: "joined"}); } break;
     case "ibcopy": { const link = $("ilink") ? $("ilink").textContent : ""; const done = () => { t.textContent = "Copied"; setTimeout(() => { t.textContent = "Copy my inbox link"; }, 2000); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done).catch(() => selectText($("ilink")));
       else selectText($("ilink")); track("inbox_copy"); break; }
@@ -2500,8 +2502,11 @@ function loadInbox(){
   if (!STORE_ON){ S.inboxState = "off"; if (S.view === "inbox") render(); return; }
   if (!S.inbox) S.inboxState = "loading";
   const n = ++inboxAsk;   // only the newest check counts, and one that started before an answer was sent doesn't
-  reach(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(j => { if (n !== inboxAsk) return; S.inboxMiss = false;
-    if (!j || !j.ok || !j.alum){ S.inboxState = "bad"; S.inbox = null; if (S.view === "inbox") render(); return; }
+  return reach(`${STORE}?kind=inbox&code=${encodeURIComponent(S.inboxCode)}`).then(j => { if (n !== inboxAsk) return; S.inboxMiss = false;
+    if (!j || !j.ok || !j.alum){   // the link doesn't work, or staff turned it off while it was open: nothing from that inbox stays on the screen or in this tab
+      S.inboxState = "bad"; S.inbox = null; S.inboxAlum = null; const at = S.view === "reply" && /^inbox:/.test(S.replyTo);
+      if (/^inbox:/.test(S.replyTo)){ S.replyTo = null; S.reply = null; }
+      if (at) go("inbox", true); else if (S.view === "inbox") render(); else save(); return; }
     const a = alumFromRow(j.alum), cby = String(j.alum["Contact by"] || ""), cval = String(j.alum[cby] || "").trim();
     S.inboxAlum = {name: a.name, contact: (cby === "Email" || cby === "Phone") && cval ? {by: cby, value: cval} : null,
       approved: marked(j.alum) === "yes", off: marked(j.alum) === "no"};
@@ -2600,18 +2605,19 @@ function sendAnswer(r, before){
   view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = true; }); r.sending = true; delete r.sendErr; inboxAsk++;
   const yb = view.querySelector("[data-act=alumyes]"); if (yb) yb.textContent = "Sending…";
   const msg0 = $("mnmsg"); if (msg0) msg0.textContent = "";
-  let gone = false;   // the student cancelled first: trying again won't help
-  const send = () => STORE_ON ? tell("request", Object.assign(sheetCols(r), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode}).then(x => { gone = !!x.gone; return x.ok; }) : Promise.resolve(false);
-  send().then(ok => ok || gone || wait(1500).then(() => answerLanded(r))).then(ok => ok || send()).then(ok => ok || gone || wait(1500).then(() => answerLanded(r))).then(ok => {
+  let gone = false, no = false;   // gone: the student cancelled first. no: this link or request doesn't work anymore. Trying again won't help either one
+  const send = () => STORE_ON ? tell("request", Object.assign(sheetCols(r), {By: "alum"}), {action: "update", id: r.sid, code: S.inboxCode}).then(x => { gone = !!x.gone; no = !x.ok && !x.lost && !gone; return x.ok; }) : Promise.resolve(false);
+  send().then(ok => ok || gone || no || wait(1500).then(() => answerLanded(r))).then(ok => ok || send()).then(ok => ok || gone || no || wait(1500).then(() => answerLanded(r))).then(ok => { if (no) ok = false;
     track(gone ? "answer_too_late" : ok ? "answer_sent" : "answer_send_failed");
     const was = here(); delete r.sending;
     if (gone){ const tooLate = r.status === "confirmed" ? "cal" : "yes"; Object.keys(r).forEach(k => { delete r[k]; }); Object.assign(r, before, {status: "cancelled", cancelledBy: "student", tooLate}); }
     if (ok){ if (S.reply && S.reply.for === key) S.reply = null; if (!(S.inbox || []).includes(r)) loadInbox();
       if (was) S.flash = key; save(); if (was) history.back(); else if (S.view === "inbox") render(); return; }
     Object.keys(r).forEach(k => { delete r[k]; }); Object.assign(r, before);
-    if (!was){ r.sendErr = true; save(); if (S.view === "inbox") render(); return; }
+    if (!was){ r.sendErr = true; save(); if (S.view === "inbox") render(); if (no) loadInbox(); return; }
     view.querySelectorAll(".stack .btn").forEach(b => { b.disabled = false; }); if (yb) yb.textContent = "Yes, send this time";
-    const msg = $("mnmsg"); if (msg) msg.textContent = "Couldn't send your answer. Check your connection, then try again.";
+    const msg = $("mnmsg"); if (msg) msg.textContent = no ? "Checking your inbox…" : "Couldn't send your answer. Check your connection, then try again.";
+    if (no) loadInbox().then(() => { const el = here() && $("mnmsg"); if (el) el.textContent = "Couldn't send your answer. Try again in a few minutes."; });
   });
 }
 // Inbox links need storage script v2, which keeps inbox codes private. An older script would hand them out
