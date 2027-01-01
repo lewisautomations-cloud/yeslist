@@ -1527,7 +1527,7 @@ function reqCard(r){
   else if (r.status === "yes") body = `<div class="status"><span class="pill yes">${f} said yes</span></div>
     <div class="meet">${r.slot && !r.againAt ? `<p class="mini" style="margin:0 0 6px">${f} suggested a different time:</p>` : ""}${when}
       <label class="remindopt"><input type="checkbox" class="mrem" data-k="${k}" ${m.remind === false ? "" : "checked"}>
-        <span>Remind me 3 days before and 2 hours before</span></label>
+        <span>Remind me 3 days and 2 hours before (Apple Calendar)</span></label>
       <div class="mrow"><button type="button" class="btn" data-act="confirm" data-v="${k}">Confirm</button>
         <button type="button" class="btn ghost" data-act="againopen" data-v="${k}">Ask for another time</button></div>
       <div class="again" id="ag-${slug(r.name)}" hidden><label class="mlbl">When works better? <span class="lite">(optional)</span>
@@ -1537,7 +1537,7 @@ function reqCard(r){
     <div class="meet">${when}
       ${r.keptOld ? `<p class="mini" style="margin:0 0 10px">${f} can't move it, so it stays at this time. Can't make it? Cancel the meeting below.</p>`
         : `${r.moveFrom ? `<p class="mini moved"><b>Moved from ${esc(meetWhen(r.moveFrom))}.</b> If that one's on your calendar, delete it there.</p>` : ""}
-      <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar, with reminders 3 days before and 2 hours before:` : m.remind === false ? "No reminders set." : "Reminders 3 days before and 2 hours before. If you didn't see the calendar screen, add it here:"}</p>`}
+      <p class="mini" style="margin:0 0 10px">${r.direct ? `${f} said yes to your ${r.moveFrom ? "new " : ""}time. Add it to your calendar. Apple Calendar reminds you 3 days and 2 hours before. Google Calendar uses your own alerts.` : m.remind === false ? "No reminders set." : "Apple Calendar reminds you 3 days and 2 hours before. Google Calendar uses your own alerts. If you didn't see the calendar screen, add it here:"}</p>`}
       ${calBtns("meeting", r.name)}
       ${!r.real && !r.direct && r.alumLater ? `<div class="demolinks"><button type="button" class="linklike" data-act="cal" data-v="alum" data-k="${k}">Try it: add it to ${f}'s calendar</button></div>` : ""}
       ${reachLine(m, f, r)}
@@ -1653,7 +1653,7 @@ function replyView(){
       ${again ? "" : r.slot ? `<dt>Picked</dt><dd>${esc(meetWhen(r.slot))}</dd>` : r.freeNote ? `<dt>Free</dt><dd>None of your times worked. ${esc(r.freeNote)}</dd>` : ""}
       ${r.resume ? `<dt>Résumé</dt><dd>${esc(r.resume)}</dd>` : ""}</dl>${r.q ? `<p class="q">${esc(r.q)}</p>` : ""}</div>
     <div class="remind mtg"><p class="rl">${gone ? `<b>The time ${st} picked has passed.</b> Pick a new one. ${st} confirms, then it goes on both calendars.` : move ? (r.slot ? `<b>Say yes to the new time,</b> or pick another. ${st} confirms if you change it.` : `<b>Pick a new time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`)
-      : r.status === "again" ? `<b>Pick another time.</b> ${st} confirms, then it goes on both calendars with reminders.`
+      : r.status === "again" ? `<b>Pick another time.</b> ${st} confirms, then it goes on both calendars.`
       : r.slot ? `<b>Say yes.</b> ${st} picked one of your open times. Change it only if you need to.`
       : `<b>Say yes and pick a time</b> that fits when ${st} is free. ${st} confirms, then it goes on both calendars.`}</p>
       <div class="chips" role="radiogroup" aria-label="Meeting or call">${MTG_TYPES.map(t => `<button type="button" class="chip" role="radio" data-act="mtype" data-v="${t}" aria-checked="${m.type === t}">${t}</button>`).join("")}</div>
@@ -1663,7 +1663,7 @@ function replyView(){
       <label class="mlbl" style="margin:0"><span id="mnl">${noteLabel(m.type)}</span><textarea id="mn" rows="2" maxlength="2000" inputmode="${noteMode(m.type)}" placeholder="${NOTE_PH[m.type]}">${esc(m.note)}</textarea></label>
       <p class="need warn mdmsg" id="mnmsg" aria-live="polite"></p></div>
     <label class="remindopt"><input type="checkbox" id="acal" ${m.cal === false ? "" : "checked"}>
-      <span>Add it to my calendar too<small>Added once the time is final, with reminders 3 days before and 2 hours before.</small></span></label>
+      <span>Add it to my calendar too<small>Added once the time is final. Apple Calendar reminds you 3 days and 2 hours before. Google Calendar uses your own alerts.</small></span></label>
     ${r.inbox && S.inboxAlum && S.inboxAlum.contact ? `<p class="mini" style="margin:0 0 10px">When you say yes, ${esc(r.first || "the student")} gets your ${S.inboxAlum.contact.by === "Phone" ? "phone number" : "email"} so they can reach you before the meeting.</p>` : ""}
     <div class="stack"><button class="btn" data-act="alumyes">Yes, send this time</button>
       ${move && !timePast(r.moveFrom) ? `<button class="btn ghost" data-act="alumkeep">Keep the original time</button>` : `<button class="btn ghost" data-act="alumno">Not this month</button>`}</div>
@@ -1796,7 +1796,7 @@ function joinView(){
       <div class="chipset" role="group" aria-label="Days">${DAYS.map(([l, n]) =>
         `<button type="button" class="chip" role="checkbox" data-act="jday" data-v="${n}" aria-checked="${d.days.includes(n)}">${l}</button>`).join("")}</div>
       <div id="jtimes"></div>
-      <p class="mini" style="margin:10px 0 0">Add each meeting to your calendar with reminders 3 days and 2 hours before. In the real app, YesList also nudges you if a request has waited 3 days.</p></div>
+      <p class="mini" style="margin:10px 0 0">Add each meeting to your calendar. Apple Calendar reminds you 3 days and 2 hours before. Google Calendar uses your own alerts. In the real app, YesList also nudges you if a request has waited 3 days.</p></div>
     <div class="field"><span class="lbl" id="optlb">Does your employer hire international students on OPT or CPT?<span class="hint">OPT and CPT let international students work in their field during or after school. If you say yes, your card shows "OPT/CPT friendly, as far as you know."</span></span>
       <div class="chipset" role="radiogroup" aria-labelledby="optlb">${[["yes","Yes"],["no","No"],["unsure","Not sure"]].map(([v, l]) =>
         `<button type="button" class="chip" role="radio" data-act="jopt" data-v="${v}" aria-checked="${d.opt === v}">${l}</button>`).join("")}</div></div>
